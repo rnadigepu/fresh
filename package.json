@@ -3,11 +3,16 @@
   "private": true,
   "version": "0.0.0",
   "packageManager": "pnpm@9.15.0",
-  "engines": { "node": "^22.13.0 || >=24.3.0" },
+  "engines": {
+    "node": "^22.13.0 || >=24.3.0"
+  },
   "scripts": {
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "pnpm -r --if-present lint",
     "check": "pnpm typecheck && pnpm test && pnpm lint"
+  },
+  "devDependencies": {
+    "supabase": "3.4.0"
   }
 }
