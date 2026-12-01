@@ -39,10 +39,10 @@ export default function RootLayout() {
 // Which part of the app is reachable: signed out -> welcome and sign-in; signed in but not finished ->
 // the sign-up steps; finished -> the main app. Expo Router redirects away from screens whose guard is false.
 function Gate() {
-  const { session, loading: sessionLoading } = useSession();
+  const { session, loading: sessionLoading, linkPending, linkError, clearLinkError } = useSession();
   const household = useHousehold();
   const signedIn = !!session;
-  const loading = sessionLoading || (signedIn && household.loading);
+  const loading = sessionLoading || linkPending || (signedIn && household.loading);
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
@@ -58,6 +58,9 @@ function Gate() {
         <ActivityIndicator color={colors.basil} />
       </View>
     );
+  if (!signedIn && linkError) {
+    return <Message text={linkError} action={{ label: 'OK', onPress: clearLinkError }} />;
+  }
   if (signedIn && household.error) {
     return <Message text={household.error} action={{ label: 'Try again', onPress: () => void household.refresh() }} />;
   }

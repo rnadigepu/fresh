@@ -7,7 +7,8 @@ import { StepScreen } from '@/components/step-screen';
 import { TextField } from '@/components/text-field';
 import { sendSignInCode, verifySignInCode } from '@/lib/auth';
 
-const RESEND_SECONDS = 60;
+// The free email service allows only a few emails per hour, so resending is slowed down on purpose.
+const RESEND_SECONDS = 120;
 
 export default function Verify() {
   const { email = '' } = useLocalSearchParams<{ email: string }>();
@@ -16,6 +17,7 @@ export default function Verify() {
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(RESEND_SECONDS);
+  const [showCode, setShowCode] = useState(false);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -43,19 +45,19 @@ export default function Verify() {
     const r = await sendSignInCode(email);
     if (r.ok) {
       setWait(RESEND_SECONDS);
-      setInfo('A new code is on its way.');
+      setInfo('A new email is on its way. Only the newest email works.');
     } else setError(r.message);
   }
 
   return (
     <StepScreen
       title="Check your email"
-      subtitle={`We sent a sign-in code to ${email}.`}
+      subtitle={`We sent a sign-in link to ${email}. Open the email on this phone and tap the link to sign in.`}
       footer={
         <>
-          <Button label="Sign in" onPress={() => verify()} busy={busy} />
+          {showCode ? <Button label="Sign in" onPress={() => verify()} busy={busy} /> : null}
           <Button
-            label={wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}
+            label={wait > 0 ? `Send a new email in ${wait}s` : 'Send a new email'}
             variant="text"
             disabled={wait > 0}
             onPress={resend}
@@ -64,27 +66,37 @@ export default function Verify() {
         </>
       }
     >
-      <TextField
-        label="Code"
-        value={code}
-        onChangeText={(t) => {
-          const digits = t.replace(/\D/g, '').slice(0, 8);
-          setCode(digits);
-          setError(null);
-        }}
-        placeholder="12345678"
-        keyboardType="number-pad"
-        autoComplete="one-time-code"
-        textContentType="oneTimeCode"
-        maxLength={8}
-        error={error}
-        autoFocus
-      />
-      {info ? <AppText color="basil">{info}</AppText> : null}
-      <AppText variant="caption" color="muted">
-        If the email has a sign-in link instead, open it on this phone and the app will sign you in. Not there? Check
-        your spam folder.
+      <AppText color="muted">
+        Tap the newest email only: asking for another email makes the earlier links stop working. Not there? Check your
+        spam folder.
       </AppText>
+      {!showCode ? (
+        <Button label="Got a code instead? Enter it" variant="text" onPress={() => setShowCode(true)} />
+      ) : null}
+      {showCode ? (
+        <TextField
+          label="Code"
+          value={code}
+          onChangeText={(t) => {
+            const digits = t.replace(/\D/g, '').slice(0, 8);
+            setCode(digits);
+            setError(null);
+          }}
+          placeholder="12345678"
+          keyboardType="number-pad"
+          autoComplete="one-time-code"
+          textContentType="oneTimeCode"
+          maxLength={8}
+          error={error}
+          autoFocus
+        />
+      ) : null}
+      {!showCode && error ? (
+        <AppText variant="caption" color="tomato" accessibilityLiveRegion="polite">
+          {error}
+        </AppText>
+      ) : null}
+      {info ? <AppText color="basil">{info}</AppText> : null}
     </StepScreen>
   );
 }
