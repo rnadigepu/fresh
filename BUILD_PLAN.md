@@ -19,7 +19,7 @@ This package already contains tested starter code. **Do not rewrite it; review i
 - Done when: app runs on a phone via Expo, CI is green, empty screens exist for all 18 (17 core plus the fridge screen, which is built in Milestone 7).
 
 ## Milestone 1: accounts and household
-- Auth, household and member model, invites.
+- Auth: **email one-time code only** for now (see `docs/decisions/0006-email-sign-in-first.md`). Apple and Google sign-in come later, together. Household and member model, invites.
 - Sign-up flow (4 steps) saving diet, allergies, avoided foods, health needs, tastes. Required fields enforced.
 - Account deletion.
 
@@ -35,6 +35,8 @@ This package already contains tested starter code. **Do not rewrite it; review i
 ## Milestone 4: recipes and cooking
 - Recipe candidates always go through `filterRecipes` in `@fresh/domain` before display. Suggestions filtered by every member's diet, allergies and avoided foods; ranked by expiry.
 - Cook view, steps with timers, atomic deduction, calories (needs a nutrition data source: owner decision).
+
+**After Milestone 4 is merged: remind the owner to enrol in the Apple Developer Program** (needed for Sign in with Apple, iOS builds and TestFlight). Then add Sign in with Apple and Google sign-in together, and do an iOS pass on a real iPhone before Milestone 6.
 
 ## Milestone 5: alerts, savings, monetisation
 - Push notifications (low stock, expiry), savings and waste screens, tour, paywall and subscriptions.
@@ -55,6 +57,9 @@ Goal: an old phone mounted on a non-smart fridge door becomes a shared, always-o
 - **Privacy:** the screen is visible to anyone in the kitchen. Hide health conditions and calorie goals in this mode by default; show allergy warnings only as item-level notes.
 - **Cheap validation first:** before building it, the owner puts an old phone on a fridge with a plain web view of the inventory for a week. Ask for the result before starting this milestone.
 - Done when: a second device pairs, shows live stock from the household, edits sync both ways within a few seconds, and the screen survives 24 hours on a charger without crashing.
+
+## Testing devices until Apple enrolment
+Use Android (Expo Go, or an Android development build when a native module needs one). No iOS development builds or TestFlight until the owner has enrolled (see above).
 
 ## Suggestions
 1. **Build the allergy filter first and test it hardest.** A wrong allergen suggestion is a safety problem. Write tests with real examples (nuts, shellfish, dairy) and include a "check labels" note in the UI.

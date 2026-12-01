@@ -21,10 +21,11 @@
 | 17 | Fridge screen mode is a role chosen in Settings and paired by QR or short code; no second app | One codebase, one ledger, simpler support |
 | 18 | Fridge screen mode is **free for now**; plan decided later | Owner choice. Do not build any gating for it; keep a config flag so it can be gated later |
 | 19 | On the fridge screen, Scan an item opens the front camera directly for receipts and barcodes | Mounted phone's back camera faces the fridge door |
-| 20 | Auth: Supabase Auth with Sign in with Apple, Google and email one-time code; behind one wrapper file | In the stack already; RLS keys off the user id; passwordless. See `docs/decisions/0002-auth.md` |
+| 20 | Auth: Supabase Auth with Sign in with Apple, Google and email one-time code; behind one wrapper file (phased: see 24) | In the stack already; RLS keys off the user id; passwordless. See `docs/decisions/0002-auth.md` |
 | 21 | Monorepo (pnpm workspaces) with a pure `packages/domain` for business rules | One rule set shared by app, server and fridge screen; cheap to test. See `docs/decisions/0003` |
 | 22 | Stock is an append-only ledger with transactional `post_ledger` | History, undo, savings, safe concurrency. See `docs/decisions/0004` |
 | 23 | Allergy safety enforced in code; unknown allergen data counts as unsafe | A wrong suggestion can hurt someone |
+| 24 | Email one-time code sign-in only at first; Apple and Google later, together. Enrol in Apple Developer after Milestone 4; test on Android and Expo Go until then | Defers the Apple fee until the core loop works. See `docs/decisions/0006-email-sign-in-first.md` |
 
 ## Open questions (do not guess; ask the owner)
 - Final app name.
