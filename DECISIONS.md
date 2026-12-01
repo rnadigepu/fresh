@@ -4,7 +4,7 @@
 |---|---|---|
 | 1 | Expo (React Native), iOS and Android | One codebase, handles builds, store submission, push and over-the-air updates |
 | 2 | Supabase backend (Postgres, auth, storage, realtime) | Fastest for a data-heavy app with logins; standard SQL. Cloudflare considered, not chosen |
-| 3 | Claude API for photo scan and recipes | Vision plus recipe generation. Use a cheaper model for scans and a stronger one for recipes; keep model names in config |
+| 3 | Claude API for photo scan and recipes | Vision plus recipe generation. Use a cheaper model for scans and a stronger one for recipes; keep model names in config (scans: see 27) |
 | 4 | Claude API key lives **server-side only** (Supabase edge function) | A key in the app can be extracted |
 | 5 | Household model from day one | Selling to families; single user is a household of one |
 | 6 | User confirms every scan | Scan errors erode trust and affect allergies |
@@ -28,6 +28,7 @@
 | 24 | Email one-time code sign-in only at first; Apple and Google later, together. Enrol in Apple Developer after Milestone 4; test on Android and Expo Go until then | Defers the Apple fee until the core loop works. See `docs/decisions/0006-email-sign-in-first.md` |
 | 25 | Accounts: health data private to the person (or the owner for people without an account); owner leaving hands over to the earliest member; people without an account allowed; sign in right after Welcome | Owner choices for Milestone 1. See `docs/decisions/0007-accounts-and-household-data.md` |
 | 26 | Stock: one server function per action with retry-safe ids; automatic low-stock shopping list in the database; expiry by local date; live updates | See `docs/decisions/0008-stock-actions.md` |
+| 27 | Scanning: start on Claude Haiku 5.5 (move up later if needed); photos never stored; one scan function, answer checked by the domain; sample answer until the key is set | Owner choices for Milestone 3. See `docs/decisions/0009-scanning.md` |
 
 ## Open questions (do not guess; ask the owner)
 - Final app name.

@@ -1,0 +1,15 @@
+{
+  "store": "Corner Market",
+  "total": 22.0,
+  "items": [
+    { "name": "Milk 1L", "quantity": 1, "unit": "l", "category": "dairy", "confidence": 0.97, "price": 2.1, "expiresInDays": null },
+    { "name": "Eggs x12", "quantity": 12, "unit": "each", "category": "dairy", "confidence": 0.95, "price": 4.8, "expiresInDays": 21 },
+    { "name": "  lettuce ", "quantity": 1, "unit": "each", "category": "produce", "confidence": 0.9, "price": 2.4, "expiresInDays": null },
+    { "name": "Cheddar 200g", "quantity": 200, "unit": "g", "category": "dairy", "confidence": 0.93, "price": 5.2, "expiresInDays": 30 },
+    { "name": "Greek yogurt", "quantity": null, "unit": null, "category": "dairy", "confidence": 0.55, "price": 3.9, "expiresInDays": null },
+    { "name": "Bread", "quantity": 1, "unit": "each", "category": "bakery", "confidence": 0.92, "price": 3.5, "expiresInDays": null },
+    { "name": "", "quantity": 1, "unit": "each", "category": "other", "confidence": 0.99, "price": 1 },
+    { "name": "Plastic bag", "quantity": -2, "unit": "lbs", "category": "garden", "confidence": 2, "price": -0.15, "expiresInDays": 9999 },
+    "not an object"
+  ]
+}

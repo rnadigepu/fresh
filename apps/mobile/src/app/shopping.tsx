@@ -21,11 +21,12 @@ export default function Shopping() {
   const [filter, setFilter] = useState<Filter>('all');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [openedAt] = useState(Date.now); // read the clock once, when the screen opens
 
   // Open entries, plus anything ticked off in the last day so a mis-tap is easy to undo.
   const visible = useMemo(
-    () => s.shopping.filter((x) => !x.doneAt || Date.now() - new Date(x.doneAt).getTime() < DAY),
-    [s.shopping],
+    () => s.shopping.filter((x) => !x.doneAt || openedAt - new Date(x.doneAt).getTime() < DAY),
+    [s.shopping, openedAt],
   );
   const open = visible.filter((x) => !x.doneAt);
   const shown = visible

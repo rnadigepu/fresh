@@ -372,12 +372,74 @@ do $$ declare n int; begin
   if n < 4 then raise exception 'FAIL: history lost on removal'; end if;
 end $$;
 
+-- ---------------------------------------------------------------------------
+-- Milestone 3: confirming a scan
+-- ---------------------------------------------------------------------------
+
+-- 24. A confirmed receipt restocks an existing item and adds a new one in one step; a retry changes nothing.
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select public.confirm_scan('a0000000-0000-0000-0000-00000000000a', 'bought', '[
+  {"entry_id":"66666666-0000-0000-0000-000000000001","item_id":"11111111-0000-0000-0000-000000000001","quantity":1000,"expiry":"2030-02-01","price_cents":210},
+  {"entry_id":"66666666-0000-0000-0000-000000000002","new_item_id":"77777777-0000-0000-0000-000000000001","name":"Bread","category":"bakery","dimension":"count","display_unit":"each","quantity":1,"low_threshold":0,"expiry":null,"price_cents":350}
+]'::jsonb);
+select public.confirm_scan('a0000000-0000-0000-0000-00000000000a', 'bought', '[
+  {"entry_id":"66666666-0000-0000-0000-000000000001","item_id":"11111111-0000-0000-0000-000000000001","quantity":1000,"expiry":"2030-02-01","price_cents":210},
+  {"entry_id":"66666666-0000-0000-0000-000000000002","new_item_id":"77777777-0000-0000-0000-000000000001","name":"Bread","category":"bakery","dimension":"count","display_unit":"each","quantity":1,"low_threshold":0,"expiry":null,"price_cents":350}
+]'::jsonb);
+do $$ declare b numeric; n int; d date; p int; begin
+  select balance into b from public.stock_balances where item_id = '11111111-0000-0000-0000-000000000001';
+  if b <> 1300 then raise exception 'FAIL: milk should be 300 + 1000 = 1300 after a retried confirm, got %', b; end if;
+  select count(*) into n from public.items where id = '77777777-0000-0000-0000-000000000001';
+  if n <> 1 then raise exception 'FAIL: retried confirm created % breads', n; end if;
+  select expiry_date, last_price_cents into d, p from public.items where id = '11111111-0000-0000-0000-000000000001';
+  if d is distinct from date '2030-02-01' or p is distinct from 210 then raise exception 'FAIL: expiry or price not saved'; end if;
+  select count(*) into n from public.stock_ledger where id in ('66666666-0000-0000-0000-000000000001','66666666-0000-0000-0000-000000000002') and reason = 'bought';
+  if n <> 2 then raise exception 'FAIL: expected two bought entries, got %', n; end if;
+end $$;
+
+-- 25. Bad confirmations are rejected whole: an empty list, a zero quantity, a wrong reason.
+do $$ declare n int; begin
+  begin
+    perform public.confirm_scan('a0000000-0000-0000-0000-00000000000a', 'bought', '[]'::jsonb);
+    raise exception 'FAIL: empty confirm accepted';
+  exception when sqlstate 'FR003' then null; end;
+  begin
+    perform public.confirm_scan('a0000000-0000-0000-0000-00000000000a', 'bought', '[
+      {"entry_id":"66666666-0000-0000-0000-000000000003","new_item_id":"77777777-0000-0000-0000-000000000002","name":"Jam","category":"pantry","dimension":"count","display_unit":"each","quantity":1,"low_threshold":0},
+      {"entry_id":"66666666-0000-0000-0000-000000000004","item_id":"11111111-0000-0000-0000-000000000001","quantity":0}
+    ]'::jsonb);
+    raise exception 'FAIL: zero quantity accepted';
+  exception when sqlstate 'FR003' then null; end;
+  select count(*) into n from public.items where id = '77777777-0000-0000-0000-000000000002';
+  if n <> 0 then raise exception 'FAIL: a rejected confirm still added an item'; end if;
+  begin
+    perform public.confirm_scan('a0000000-0000-0000-0000-00000000000a', 'used_up', '[
+      {"entry_id":"66666666-0000-0000-0000-000000000005","item_id":"11111111-0000-0000-0000-000000000001","quantity":1}
+    ]'::jsonb);
+    raise exception 'FAIL: wrong reason accepted';
+  exception when sqlstate 'FR003' then null; end;
+end $$;
+
+-- 26. Outsiders cannot confirm a scan into someone else's household.
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+do $$ begin
+  begin
+    perform public.confirm_scan('a0000000-0000-0000-0000-00000000000a', 'bought', '[
+      {"entry_id":"66666666-0000-0000-0000-000000000006","item_id":"11111111-0000-0000-0000-000000000001","quantity":5}
+    ]'::jsonb);
+    raise exception 'FAIL: outsider confirmed a scan';
+  exception when sqlstate 'FR004' then null; end;
+end $$;
+
 -- 10. Deleting a household cascades cleanly, including ledger rows (account deletion path).
 select pg_temp.as_super();
 delete from public.households where id = 'a0000000-0000-0000-0000-00000000000a';
 do $$ declare n int; begin
-  select count(*) into n from public.stock_ledger;
+  -- Scoped to household A so the test also runs on a database that holds other households' real data.
+  select count(*) into n from public.stock_ledger where household_id = 'a0000000-0000-0000-0000-00000000000a';
   if n <> 0 then raise exception 'FAIL: ledger rows remain after household delete'; end if;
+  select count(*) into n from public.items where household_id = 'a0000000-0000-0000-0000-00000000000a';
+  if n <> 0 then raise exception 'FAIL: items remain after household delete'; end if;
 end $$;
 
 rollback;

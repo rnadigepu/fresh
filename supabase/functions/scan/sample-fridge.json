@@ -1,0 +1,10 @@
+{
+  "store": null,
+  "total": null,
+  "items": [
+    { "name": "Milk", "quantity": 1, "unit": "l", "category": "dairy", "confidence": 0.96, "price": null, "expiresInDays": null },
+    { "name": "Lettuce", "quantity": 1, "unit": "each", "category": "produce", "confidence": 0.91, "price": null, "expiresInDays": null },
+    { "name": "Carrots", "quantity": 5, "unit": "each", "category": "produce", "confidence": 0.62, "price": null, "expiresInDays": null },
+    { "name": "Cheddar", "quantity": 200, "unit": "g", "category": "dairy", "confidence": 0.88, "price": null, "expiresInDays": null }
+  ]
+}

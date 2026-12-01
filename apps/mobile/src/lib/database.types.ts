@@ -233,6 +233,7 @@ export type Database = {
           expiry_date: string | null;
           household_id: string;
           id: string;
+          last_price_cents: number | null;
           low_threshold: number;
           name: string;
         };
@@ -247,6 +248,7 @@ export type Database = {
           expiry_date?: string | null;
           household_id: string;
           id?: string;
+          last_price_cents?: number | null;
           low_threshold?: number;
           name: string;
         };
@@ -260,6 +262,7 @@ export type Database = {
           expiry_date?: string | null;
           household_id?: string;
           id?: string;
+          last_price_cents?: number | null;
           low_threshold?: number;
           name?: string;
         };
@@ -514,6 +517,10 @@ export type Database = {
       can_manage_health: {
         Args: { hid: string; pid: string };
         Returns: boolean;
+      };
+      confirm_scan: {
+        Args: { p_household: string; p_lines: Json; p_reason: string };
+        Returns: number;
       };
       create_household: { Args: { p_display_name: string }; Returns: string };
       create_invite: { Args: { p_household: string }; Returns: string };

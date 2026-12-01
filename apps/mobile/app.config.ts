@@ -28,6 +28,16 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-font',
     ['expo-splash-screen', { backgroundColor: colors.cream, image: './assets/splash-icon.png', imageWidth: 160 }],
+    [
+      'expo-image-picker',
+      {
+        cameraPermission:
+          'The camera is used only when you scan your fridge or a receipt. Photos are read and then discarded, never stored.',
+        photosPermission:
+          'Choose a photo of your fridge or a receipt to scan. Photos are read and then discarded, never stored.',
+        microphonePermission: false,
+      },
+    ],
   ],
   experiments: { typedRoutes: true },
   // EAS project @rnadigepus-team/fresh. Not a secret.
