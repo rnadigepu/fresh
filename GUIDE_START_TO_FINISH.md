@@ -6,7 +6,7 @@ Written for the owner. Follow in order. Costs and store rules change; check each
 | Account | Why | Notes |
 |---|---|---|
 | GitHub (personal) | Private repo, CI | Free. Turn on two-factor sign-in |
-| Apple Developer Program | iOS builds, TestFlight, App Store, Sign in with Apple | About 99 USD per year (verified earlier). Approval can take days: **start now** |
+| Apple Developer Program | iOS builds, TestFlight, App Store, Sign in with Apple | About 99 USD per year (verified earlier). **Enrol once Milestone 4 is merged** (decision 0006); approval can take days. Until then, test on Android and Expo Go |
 | Google Play Console | Android release | One-time registration fee (check the current amount). New personal accounts may need a closed test period before production: check Google's current rules |
 | Supabase | Backend | Create **three** projects later: dev, staging, production. Free tier is fine for dev |
 | Expo (EAS) | Cloud builds and updates | Free tier to start; check current plans before launch |
@@ -43,7 +43,7 @@ Keep every password in a password manager. Never paste keys into chat or into gi
 | # | What gets built | Your review check |
 |---|---|---|
 | 0 | Repo, CI, Expo app shell, theme, database projects | App opens on your phone; CI green; tests green |
-| 1 | Sign-in, household, 4-step setup | Sign up three ways; allergies cannot be skipped; delete account works |
+| 1 | Sign-in, household, 4-step setup | Sign up with an email code (Apple and Google come after Milestone 4); allergies cannot be skipped; delete account works |
 | 2 | Fridge, stock edit, ledger, shopping list | Add, edit, cook-style deduction; two phones agree |
 | 3 | Fridge and receipt scan | Real receipt works; every scan is confirmed before saving; cost limit visible |
 | 4 | Recipes and cooking | **Try a nut allergy and a "no mushrooms" profile: unsafe recipes never appear** |

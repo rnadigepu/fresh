@@ -42,7 +42,7 @@ screens  ->  features (hooks, state)  ->  @fresh/domain (pure rules)
 - Cap cost: per-user and per-household limits, a global monthly limit, a limit in the AI provider's console, and a dashboard.
 
 ## Auth
-Supabase Auth with Sign in with Apple, Google, and email one-time code (see `docs/decisions/0002-auth.md`). Keep access to it behind one small wrapper (`apps/mobile/src/lib/auth.ts`) so a provider change touches one file. Fridge screens use a device-code pairing flow and a revocable limited session.
+Supabase Auth: email one-time code first; Sign in with Apple and Google added later, together (see `docs/decisions/0002-auth.md` and `0006-email-sign-in-first.md`). Keep access to it behind one small wrapper (`apps/mobile/src/lib/auth.ts`) so a provider change touches one file. Fridge screens use a device-code pairing flow and a revocable limited session.
 
 ## Environments
 dev, staging, production: three separate Supabase projects. The app reads `EXPO_PUBLIC_APP_ENV`. Staging uses a copy of production's schema and fake data only; never copy real user data down.
