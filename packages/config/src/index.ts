@@ -17,6 +17,8 @@ export const appConfig = {
     freeScansPerMonth: 5,
     maxPhotosPerReceipt: 4,
     maxScanImageMegabytes: 8,
+    // Safety cap on AI spend, not a plan limit: scans per household per calendar month (UTC).
+    maxScansPerHouseholdPerMonth: 200,
   },
 
   features: {
@@ -27,7 +29,10 @@ export const appConfig = {
 
   ai: {
     // Model names change; keep them here only. Check current names in Anthropic's documentation before setting.
-    scanModel: 'CONFIGURE_ME',
+    // OWNER DECISION (2026-12-02): start scans on the cheaper model and move up if accuracy is not good enough.
+    scanModel: 'claude-haiku-5-5',
+    // Extraction is simple work; low effort keeps scans fast and cheap. Raise if results are poor.
+    scanEffort: 'low',
     recipeModel: 'CONFIGURE_ME',
     promptVersion: { scan: 1, recipes: 1 },
     monthlySpendLimitUsd: 50, // OWNER DECISION: also set a hard limit in the Anthropic console
@@ -35,6 +40,7 @@ export const appConfig = {
 
   privacy: {
     // OWNER DECISION: retention for scan images. Default: delete right after the user confirms the list.
+    // OWNER DECISION (2026-12-02): never store scan photos. They are read in memory and discarded in the same request.
     scanImageRetentionHours: 0,
   },
 } as const;
