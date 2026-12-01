@@ -20,3 +20,6 @@ google-services.json
 GoogleService-Info.plist
 supabase/.temp/
 supabase/.branches/
+
+# Local Claude Code settings
+.claude/settings.local.json
