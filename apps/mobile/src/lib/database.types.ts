@@ -496,6 +496,21 @@ export type Database = {
       };
     };
     Functions: {
+      add_item: {
+        Args: {
+          p_calories_per_100?: number;
+          p_category: string;
+          p_dimension: string;
+          p_display_unit: string;
+          p_expiry?: string;
+          p_household: string;
+          p_item_id: string;
+          p_low_threshold: number;
+          p_name: string;
+          p_quantity: number;
+        };
+        Returns: string;
+      };
       can_manage_health: {
         Args: { hid: string; pid: string };
         Returns: boolean;
@@ -516,6 +531,22 @@ export type Database = {
         Args: { p_entries: Json; p_household: string };
         Returns: undefined;
       };
+      record_stock_change: {
+        Args: {
+          p_delta: number;
+          p_entry_id: string;
+          p_expiry?: string;
+          p_item: string;
+          p_reason: string;
+          p_set_expiry?: boolean;
+        };
+        Returns: number;
+      };
+      remove_item: {
+        Args: { p_entry_id: string; p_item: string; p_reason: string };
+        Returns: undefined;
+      };
+      sync_low_stock: { Args: { p_item: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

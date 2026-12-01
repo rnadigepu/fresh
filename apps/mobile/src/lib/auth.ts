@@ -52,7 +52,15 @@ function linkParams(url: string): Record<string, string> {
       if (!pair) continue;
       const i = pair.indexOf('=');
       const key = decodeURIComponent(i < 0 ? pair : pair.slice(0, i));
-      const value = i < 0 ? '' : decodeURIComponent(pair.slice(i + 1).split('+').join(' '));
+      const value =
+        i < 0
+          ? ''
+          : decodeURIComponent(
+              pair
+                .slice(i + 1)
+                .split('+')
+                .join(' '),
+            );
       out[key] = value;
     }
   }

@@ -10,6 +10,7 @@ import { colors, space } from '@fresh/ui';
 import { SessionProvider, useSession } from '@/lib/auth';
 import { supabaseConfigured } from '@/lib/supabase';
 import { HouseholdProvider, useHousehold } from '@/features/household/household';
+import { StockProvider } from '@/features/stock/stock';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 
@@ -29,8 +30,10 @@ export default function RootLayout() {
   return (
     <SessionProvider>
       <HouseholdProvider>
-        <StatusBar style="dark" />
-        <Gate />
+        <StockProvider>
+          <StatusBar style="dark" />
+          <Gate />
+        </StockProvider>
       </HouseholdProvider>
     </SessionProvider>
   );
@@ -84,6 +87,11 @@ function Gate() {
         <Stack.Screen name="fridge-screen" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="settings" />
         <Stack.Screen name="edit-safety" />
+        <Stack.Screen name="shopping" />
+        <Stack.Screen name="add-item" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="stock/[itemId]" />
+        <Stack.Screen name="recipe/[id]/index" />
+        <Stack.Screen name="recipe/[id]/steps" />
       </Stack.Protected>
       <Stack.Screen name="tour" />
       <Stack.Screen name="auth/callback" />

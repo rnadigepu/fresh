@@ -27,6 +27,7 @@
 | 23 | Allergy safety enforced in code; unknown allergen data counts as unsafe | A wrong suggestion can hurt someone |
 | 24 | Email one-time code sign-in only at first; Apple and Google later, together. Enrol in Apple Developer after Milestone 4; test on Android and Expo Go until then | Defers the Apple fee until the core loop works. See `docs/decisions/0006-email-sign-in-first.md` |
 | 25 | Accounts: health data private to the person (or the owner for people without an account); owner leaving hands over to the earliest member; people without an account allowed; sign in right after Welcome | Owner choices for Milestone 1. See `docs/decisions/0007-accounts-and-household-data.md` |
+| 26 | Stock: one server function per action with retry-safe ids; automatic low-stock shopping list in the database; expiry by local date; live updates | See `docs/decisions/0008-stock-actions.md` |
 
 ## Open questions (do not guess; ask the owner)
 - Final app name.

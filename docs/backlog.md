@@ -10,3 +10,6 @@ Do not build these until the core loop works end to end on a real phone.
 - Grocer integrations and price data
 - Shared household chat or notes
 - Sign-in, Settings, permission and empty/error screens (design first; see DESIGN.md "Missing screens")
+- Sign-up process changes the owner wants (details to come from the owner)
+- Offline queue for stock edits (server functions are already retry-safe)
+- Count nouns for items ("1 head", "1 loaf")
