@@ -1,0 +1,37 @@
+import type { ExpoConfig } from 'expo/config';
+import { appConfig } from '@fresh/config';
+import { colors } from '@fresh/ui';
+
+// App name comes from packages/config (OWNER DECISION: final name not chosen).
+// Bundle identifiers are added once the owner chooses them.
+const config: ExpoConfig = {
+  name: appConfig.appName,
+  owner: 'rnadigepus-team', // Expo account chosen by the owner
+  slug: 'fresh',
+  scheme: 'fresh',
+  version: '0.0.0',
+  orientation: 'portrait',
+  icon: './assets/icon.png',
+  userInterfaceStyle: 'light',
+  backgroundColor: colors.cream,
+  ios: { supportsTablet: false },
+  android: {
+    adaptiveIcon: {
+      backgroundColor: colors.cream,
+      foregroundImage: './assets/android-icon-foreground.png',
+      backgroundImage: './assets/android-icon-background.png',
+      monochromeImage: './assets/android-icon-monochrome.png',
+    },
+    predictiveBackGestureEnabled: false,
+  },
+  plugins: [
+    'expo-router',
+    'expo-font',
+    ['expo-splash-screen', { backgroundColor: colors.cream, image: './assets/splash-icon.png', imageWidth: 160 }],
+  ],
+  experiments: { typedRoutes: true },
+  // EAS project @rnadigepus-team/fresh. Not a secret.
+  extra: { eas: { projectId: '11f477a1-7e14-40d9-8a51-ac401d07d443' } },
+};
+
+export default config;

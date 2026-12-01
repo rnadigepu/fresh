@@ -1,5 +1,5 @@
-# Replace @YOUR-GITHUB-USERNAME with the owner's GitHub username.
-* @YOUR-GITHUB-USERNAME
-/supabase/migrations/ @YOUR-GITHUB-USERNAME
-/packages/domain/ @YOUR-GITHUB-USERNAME
-/.github/ @YOUR-GITHUB-USERNAME
+# Code owners: every change needs the owner's review.
+* @rnadigepu
+/supabase/migrations/ @rnadigepu
+/packages/domain/ @rnadigepu
+/.github/ @rnadigepu
