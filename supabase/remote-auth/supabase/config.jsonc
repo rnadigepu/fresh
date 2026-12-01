@@ -1,0 +1,17 @@
+// Minimal config pushed to HOSTED projects. Declares only what the app needs, so nothing else changes.
+// Do NOT push ../config.jsonc (the local-dev defaults) to a hosted project: it would turn off email
+// confirmations and MFA. Properties not declared here are left unchanged by `config push`.
+// Apply with: npx supabase config push --workdir supabase/remote-auth --remote=<project-ref>
+{
+  "project_id": "fresh",
+  "auth": {
+    // Where sign-in links in emails may send people back to: the app's own scheme, and Expo Go during
+    // development (exp://<computer IP>:8081/--/...). Remove "exp://**" for staging and production.
+    "additional_redirect_urls": ["fresh://**", "exp://**"]
+    // Email templates (supabase/templates/sign-in-code.html) can only be changed once custom SMTP is set up
+    // (Supabase blocks template edits on free projects using the built-in sender). Add them back then:
+    // "email": { "template": {
+    //   "confirmation": { "subject": "Your sign-in code", "content_path": "./supabase/templates/sign-in-code.html" },
+    //   "magic_link": { "subject": "Your sign-in code", "content_path": "./supabase/templates/sign-in-code.html" } } }
+  }
+}
