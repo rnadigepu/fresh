@@ -10,14 +10,17 @@ import { AppText } from '@/components/app-text';
 
 type Props = {
   step?: number;
-  title: string;
+  /** Big heading. Optional for screens that only use a small header label (headerLabel). */
+  title?: string;
+  /** Small centred label in the header, used instead of "Step N of 4" (for example "Update stock"). */
+  headerLabel?: string;
   subtitle?: string;
   children: ReactNode;
   footer?: ReactNode;
   onBack?: (() => void) | null; // null hides the back button
 };
 
-export function StepScreen({ step, title, subtitle, children, footer, onBack }: Props) {
+export function StepScreen({ step, title, headerLabel, subtitle, children, footer, onBack }: Props) {
   const back = onBack === undefined ? (router.canGoBack() ? () => router.back() : null) : onBack;
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -32,17 +35,19 @@ export function StepScreen({ step, title, subtitle, children, footer, onBack }: 
           ) : (
             <View style={styles.backSpacer} />
           )}
-          {step ? (
+          {step || headerLabel ? (
             <AppText variant="body" color="muted" style={styles.stepLabel}>
-              Step {step} of 4
+              {headerLabel ?? `Step ${step} of 4`}
             </AppText>
           ) : null}
           <View style={styles.backSpacer} />
         </View>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <AppText variant="display" style={styles.title}>
-            {title}
-          </AppText>
+          {title ? (
+            <AppText variant="display" style={styles.title}>
+              {title}
+            </AppText>
+          ) : null}
           {subtitle ? <AppText color="muted">{subtitle}</AppText> : null}
           {children}
         </ScrollView>
