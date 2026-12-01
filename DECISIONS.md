@@ -1,0 +1,40 @@
+# Decisions so far
+
+| # | Decision | Why |
+|---|---|---|
+| 1 | Expo (React Native), iOS and Android | One codebase, handles builds, store submission, push and over-the-air updates |
+| 2 | Supabase backend (Postgres, auth, storage, realtime) | Fastest for a data-heavy app with logins; standard SQL. Cloudflare considered, not chosen |
+| 3 | Claude API for photo scan and recipes | Vision plus recipe generation. Use a cheaper model for scans and a stronger one for recipes; keep model names in config |
+| 4 | Claude API key lives **server-side only** (Supabase edge function) | A key in the app can be extracted |
+| 5 | Household model from day one | Selling to families; single user is a household of one |
+| 6 | User confirms every scan | Scan errors erode trust and affect allergies |
+| 7 | Allergies and foods to avoid are required at sign-up | Safety |
+| 8 | Health conditions optional, with a not-medical-advice note | Privacy and liability |
+| 9 | Push notifications only for v1 | User choice |
+| 10 | Original palette (tomato, basil, butter on cream) | User chose it over oak, marble and gold |
+| 11 | Main problem is food waste; loop is shop, track, cook, save | Focus; other features are secondary |
+| 12 | Features go in an interactive tour, not in the main flow | Keep the core simple |
+| 13 | Private GitHub repo on the user's personal account | User choice |
+| 14 | Build in milestones, pausing for review after each | User choice |
+| 15 | Monetisation: free tier plus subscription; prices **undecided** | Decide later |
+| 16 | Fridge screen mode: old phones can become an always-on screen for non-smart fridges, as a mode of the same app, built as Milestone 7 | Removes the update-friction that makes inventory apps fail; a low-cost answer to smart-fridge screens. Not proven yet, so validate cheaply first |
+| 17 | Fridge screen mode is a role chosen in Settings and paired by QR or short code; no second app | One codebase, one ledger, simpler support |
+| 18 | Fridge screen mode is **free for now**; plan decided later | Owner choice. Do not build any gating for it; keep a config flag so it can be gated later |
+| 19 | On the fridge screen, Scan an item opens the front camera directly for receipts and barcodes | Mounted phone's back camera faces the fridge door |
+| 20 | Auth: Supabase Auth with Sign in with Apple, Google and email one-time code; behind one wrapper file | In the stack already; RLS keys off the user id; passwordless. See `docs/decisions/0002-auth.md` |
+| 21 | Monorepo (pnpm workspaces) with a pure `packages/domain` for business rules | One rule set shared by app, server and fridge screen; cheap to test. See `docs/decisions/0003` |
+| 22 | Stock is an append-only ledger with transactional `post_ledger` | History, undo, savings, safe concurrency. See `docs/decisions/0004` |
+| 23 | Allergy safety enforced in code; unknown allergen data counts as unsafe | A wrong suggestion can hurt someone |
+
+## Open questions (do not guess; ask the owner)
+- Final app name.
+- Prices and free-tier limits.
+- Nutrition data source for calories (needs a licensed or open database).
+- Which store or grocer partners, if any.
+- Which old phones and OS versions to support for fridge screen mode (needs testing on real devices).
+- Whether to ever sell or recommend a physical mount.
+
+## Costs to be aware of
+- Apple Developer Program: about 99 USD per year (verified against Apple's enrolment page earlier).
+- Expo plans and Supabase Pro: check current pricing pages before committing; do not assume.
+- Claude API cost per scan and per recipe should be capped and cached. Set a monthly spend limit.

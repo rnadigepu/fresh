@@ -1,0 +1,22 @@
+node_modules/
+.expo/
+dist/
+build/
+ios/
+android/
+*.log
+.DS_Store
+coverage/
+
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+*.keystore
+google-services.json
+GoogleService-Info.plist
+supabase/.temp/
+supabase/.branches/

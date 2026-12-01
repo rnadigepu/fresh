@@ -1,0 +1,23 @@
+name: Release
+# Runs when you push a version tag like v1.0.0. Store builds come from tags only.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+  # Claude Code: add EAS build and submit jobs here in Milestone 6 (needs EXPO_TOKEN as a GitHub secret).
+  # Keep the owner's approval step (a protected "production" environment) before any store submission.
