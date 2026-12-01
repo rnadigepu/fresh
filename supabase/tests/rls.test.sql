@@ -282,6 +282,96 @@ do $$ begin
   exception when insufficient_privilege then null; end;
 end $$;
 
+-- ---------------------------------------------------------------------------
+-- Milestone 2: stock functions and the automatic shopping list
+-- ---------------------------------------------------------------------------
+
+-- 17. add_item creates the item with its starting stock in one step, and a retry does not add it twice.
+select pg_temp.as_super(); -- test 16 left the session as anon
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select public.add_item('33333333-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-00000000000a',
+  'Greek yogurt', 'dairy', 'mass', 'g', 500, 200);
+select public.add_item('33333333-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-00000000000a',
+  'Greek yogurt', 'dairy', 'mass', 'g', 500, 200);
+do $$ declare n int; b numeric; begin
+  select count(*) into n from public.items where id = '33333333-0000-0000-0000-000000000003';
+  if n <> 1 then raise exception 'FAIL: add_item retry created % items', n; end if;
+  select balance into b from public.stock_balances where item_id = '33333333-0000-0000-0000-000000000003';
+  if b <> 500 then raise exception 'FAIL: expected 500 g after add_item retry, got %', b; end if;
+  select count(*) into n from public.shopping_items where item_id = '33333333-0000-0000-0000-000000000003';
+  if n <> 0 then raise exception 'FAIL: item above its limit was put on the shopping list'; end if;
+end $$;
+
+-- 18. Going low adds the item to the shopping list exactly once; a retried change does not count twice.
+select public.record_stock_change('44444444-0000-0000-0000-000000000001', '33333333-0000-0000-0000-000000000003', -350, 'used_up');
+select public.record_stock_change('44444444-0000-0000-0000-000000000001', '33333333-0000-0000-0000-000000000003', -350, 'used_up');
+select public.record_stock_change('44444444-0000-0000-0000-000000000002', '33333333-0000-0000-0000-000000000003', -50, 'used_up');
+do $$ declare n int; b numeric; begin
+  select balance into b from public.stock_balances where item_id = '33333333-0000-0000-0000-000000000003';
+  if b <> 100 then raise exception 'FAIL: expected 100 g (retry must not double count), got %', b; end if;
+  select count(*) into n from public.shopping_items
+  where item_id = '33333333-0000-0000-0000-000000000003' and source = 'low_stock' and done_at is null;
+  if n <> 1 then raise exception 'FAIL: expected one open low-stock entry, got %', n; end if;
+end $$;
+
+-- 19. Buying it back above the limit ticks the automatic entry off.
+select public.record_stock_change('44444444-0000-0000-0000-000000000003', '33333333-0000-0000-0000-000000000003', 400, 'bought');
+do $$ declare n int; begin
+  select count(*) into n from public.shopping_items
+  where item_id = '33333333-0000-0000-0000-000000000003' and source = 'low_stock' and done_at is null;
+  if n <> 0 then raise exception 'FAIL: low-stock entry still open after restocking'; end if;
+end $$;
+
+-- 20. A change that would go below zero is rejected and changes nothing.
+do $$ declare b numeric; begin
+  begin
+    perform public.record_stock_change('44444444-0000-0000-0000-000000000004', '33333333-0000-0000-0000-000000000003', -600, 'used_up');
+    raise exception 'FAIL: stock went below zero';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if; end;
+  select balance into b from public.stock_balances where item_id = '33333333-0000-0000-0000-000000000003';
+  if b <> 500 then raise exception 'FAIL: rejected change still altered stock, got %', b; end if;
+end $$;
+
+-- 21. Changing only the expiry date writes no ledger row.
+select public.record_stock_change('44444444-0000-0000-0000-000000000005', '33333333-0000-0000-0000-000000000003', 0, 'correction', date '2030-01-15', true);
+do $$ declare n int; d date; begin
+  select expiry_date into d from public.items where id = '33333333-0000-0000-0000-000000000003';
+  if d is distinct from date '2030-01-15' then raise exception 'FAIL: expiry not updated'; end if;
+  select count(*) into n from public.stock_ledger where id = '44444444-0000-0000-0000-000000000005';
+  if n <> 0 then raise exception 'FAIL: expiry-only change wrote a ledger row'; end if;
+end $$;
+
+-- 22. Outsiders cannot change, add or remove items in someone else's household.
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+do $$ begin
+  begin
+    perform public.record_stock_change('44444444-0000-0000-0000-000000000006', '33333333-0000-0000-0000-000000000003', -10, 'used_up');
+    raise exception 'FAIL: outsider changed stock';
+  exception when sqlstate 'FR005' then null; end;
+  begin
+    perform public.remove_item('44444444-0000-0000-0000-000000000007', '33333333-0000-0000-0000-000000000003', 'thrown_away');
+    raise exception 'FAIL: outsider removed an item';
+  exception when sqlstate 'FR005' then null; end;
+  begin
+    perform public.add_item('55555555-0000-0000-0000-000000000005', 'a0000000-0000-0000-0000-00000000000a',
+      'Hack', 'other', 'count', 'each', 1, 0);
+    raise exception 'FAIL: outsider added an item';
+  exception when insufficient_privilege then null; end;
+end $$;
+
+-- 23. Removing an item records what was left as thrown away, archives it, and keeps the history.
+select pg_temp.as_user('cccccccc-0000-0000-0000-000000000003'); -- Eve, a member
+select public.remove_item('44444444-0000-0000-0000-000000000008', '33333333-0000-0000-0000-000000000003', 'thrown_away');
+do $$ declare n int; begin
+  select count(*) into n from public.stock_balances where item_id = '33333333-0000-0000-0000-000000000003';
+  if n <> 0 then raise exception 'FAIL: removed item still listed in the fridge'; end if;
+  select count(*) into n from public.stock_ledger
+  where item_id = '33333333-0000-0000-0000-000000000003' and reason = 'thrown_away' and delta = -500;
+  if n <> 1 then raise exception 'FAIL: removal did not record the 500 g thrown away'; end if;
+  select count(*) into n from public.stock_ledger where item_id = '33333333-0000-0000-0000-000000000003';
+  if n < 4 then raise exception 'FAIL: history lost on removal'; end if;
+end $$;
+
 -- 10. Deleting a household cascades cleanly, including ledger rows (account deletion path).
 select pg_temp.as_super();
 delete from public.households where id = 'a0000000-0000-0000-0000-00000000000a';
