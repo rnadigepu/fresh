@@ -1,0 +1,131 @@
+// New screen (not in the prototype): minimal Settings for Milestone 1. Household, invites, people without
+// an account, editing allergies, sign out and in-app account deletion (required by Apple). Owner to review.
+import { useState } from 'react';
+import { Alert, Share, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { formatInviteCode, normaliseDisplayName } from '@fresh/domain';
+import { appConfig } from '@fresh/config';
+import { colors, radii, space } from '@fresh/ui';
+import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
+import { StepScreen } from '@/components/step-screen';
+import { TextField } from '@/components/text-field';
+import { deleteAccount, signOut } from '@/lib/auth';
+import { useHousehold } from '@/features/household/household';
+
+export default function Settings() {
+  const h = useHousehold();
+  const [newPerson, setNewPerson] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const isOwner = h.household?.role === 'owner';
+
+  async function run(key: string, fn: () => Promise<void>) {
+    setBusy(key);
+    try {
+      await fn();
+    } catch (e) {
+      Alert.alert('Something went wrong', (e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const invite = () =>
+    run('invite', async () => {
+      const code = await h.createInvite();
+      await Share.share({
+        message: `Join my household on ${appConfig.appName}. Install the app, sign in, choose "Join a household" and enter this code: ${formatInviteCode(code)} (valid for 7 days, works once).`,
+      });
+    });
+
+  // Adding someone sends the user back through the required allergy step for that person.
+  const add = () =>
+    run('add', async () => {
+      const nm = normaliseDisplayName(newPerson);
+      if (!nm) return;
+      await h.addPerson(nm);
+      setNewPerson('');
+    });
+
+  const remove = (id: string, name: string) =>
+    Alert.alert(`Remove ${name}?`, 'Their allergies and preferences will be deleted.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => void run('remove', () => h.removePerson(id)) },
+    ]);
+
+  const confirmDelete = () => {
+    const others = h.people.filter((p) => p.userId && p.userId !== h.userId).length;
+    const detail = others
+      ? `Your profile, allergies and health data are deleted. The household and its fridge stay for the others${isOwner ? ', and the next member becomes the owner' : ''}.`
+      : 'You are the only member, so the household, its fridge and its history are deleted too.';
+    Alert.alert('Delete your account?', `${detail} This cannot be undone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete account',
+        style: 'destructive',
+        onPress: () =>
+          void run('delete', async () => {
+            const r = await deleteAccount();
+            if (!r.ok) throw new Error(r.message);
+          }),
+      },
+    ]);
+  };
+
+  return (
+    <StepScreen title="Settings">
+      <View style={styles.card}>
+        <AppText variant="title">{h.household?.name}</AppText>
+        {h.people.map((p) => (
+          <View key={p.id} style={styles.row}>
+            <AppText style={styles.flex}>
+              {p.userId === h.userId ? `${p.displayName} (you)` : p.displayName}
+              {p.userId ? '' : '  ·  no app'}
+            </AppText>
+            {p.userId === null ? (
+              <Button label="Remove" variant="danger" onPress={() => remove(p.id, p.displayName)} />
+            ) : null}
+          </View>
+        ))}
+        {isOwner ? (
+          <Button label="Invite someone" variant="secondary" onPress={invite} busy={busy === 'invite'} />
+        ) : null}
+        <TextField
+          value={newPerson}
+          onChangeText={setNewPerson}
+          placeholder="Add a person without the app"
+          maxLength={60}
+          onSubmitEditing={add}
+          returnKeyType="done"
+        />
+        {newPerson.trim() ? (
+          <Button label="Add person" variant="secondary" onPress={add} busy={busy === 'add'} />
+        ) : null}
+      </View>
+
+      <View style={styles.card}>
+        <AppText variant="title">Allergies and foods to avoid</AppText>
+        <AppText color="muted">For you and anyone without the app.</AppText>
+        <Button label="Edit allergies" variant="secondary" onPress={() => router.push('/edit-safety')} />
+      </View>
+
+      <View style={styles.card}>
+        <Button label="Sign out" variant="text" onPress={() => void signOut()} />
+        <Button label="Delete account" variant="danger" onPress={confirmDelete} busy={busy === 'delete'} />
+      </View>
+    </StepScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    padding: space.lg,
+    gap: space.md,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  flex: { flex: 1 },
+});

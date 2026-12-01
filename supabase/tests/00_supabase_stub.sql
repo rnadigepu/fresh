@@ -1,5 +1,8 @@
 -- LOCAL TEST ONLY. Mimics the parts of Supabase the migration depends on. Never run this on a real Supabase project.
 create schema if not exists auth;
+-- Supabase installs extensions such as pgcrypto in the "extensions" schema.
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
 create table if not exists auth.users (id uuid primary key default gen_random_uuid(), email text);
 create or replace function auth.uid() returns uuid language sql stable as $$
   select coalesce(

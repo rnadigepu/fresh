@@ -1,11 +1,17 @@
 import { useEffect } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import { Fraunces_600SemiBold, Fraunces_700Bold } from '@expo-google-fonts/fraunces';
 import { DMSans_400Regular, DMSans_500Medium, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
-import { colors } from '@fresh/ui';
+import { colors, space } from '@fresh/ui';
+import { SessionProvider, useSession } from '@/lib/auth';
+import { supabaseConfigured } from '@/lib/supabase';
+import { HouseholdProvider, useHousehold } from '@/features/household/household';
+import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -18,24 +24,90 @@ export default function RootLayout() {
     DMSans_500Medium,
     DMSans_700Bold,
   });
-
-  useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync();
-  }, [loaded, error]);
-
   if (!loaded && !error) return null;
 
   return (
-    <>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>
-        <Stack.Screen name="(tabs)" />
+    <SessionProvider>
+      <HouseholdProvider>
+        <StatusBar style="dark" />
+        <Gate />
+      </HouseholdProvider>
+    </SessionProvider>
+  );
+}
+
+// Which part of the app is reachable: signed out -> welcome and sign-in; signed in but not finished ->
+// the sign-up steps; finished -> the main app. Expo Router redirects away from screens whose guard is false.
+function Gate() {
+  const { session, loading: sessionLoading, linkPending, linkError, clearLinkError } = useSession();
+  const household = useHousehold();
+  const signedIn = !!session;
+  const loading = sessionLoading || linkPending || (signedIn && household.loading);
+
+  useEffect(() => {
+    if (!loading) SplashScreen.hideAsync();
+  }, [loading]);
+
+  if (!supabaseConfigured)
+    return (
+      <Message text="The app is not connected to a database yet. Copy .env.example to apps/mobile/.env and fill it in." />
+    );
+  if (loading)
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.basil} />
+      </View>
+    );
+  if (!signedIn && linkError) {
+    return <Message text={linkError} action={{ label: 'OK', onPress: clearLinkError }} />;
+  }
+  if (signedIn && household.error) {
+    return <Message text={household.error} action={{ label: 'Try again', onPress: () => void household.refresh() }} />;
+  }
+
+  const onboarding = signedIn && household.step !== 'done';
+  const ready = signedIn && household.step === 'done';
+
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={onboarding}>
         <Stack.Screen name="(onboarding)" />
+      </Stack.Protected>
+      <Stack.Protected guard={ready}>
+        <Stack.Screen name="(tabs)" />
         <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="receipt" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
         <Stack.Screen name="fridge-screen" options={{ presentation: 'fullScreenModal' }} />
-      </Stack>
-    </>
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="edit-safety" />
+      </Stack.Protected>
+      <Stack.Screen name="tour" />
+      <Stack.Screen name="auth/callback" />
+    </Stack>
   );
 }
+
+function Message({ text, action }: { text: string; action?: { label: string; onPress: () => void } }) {
+  return (
+    <View style={styles.center}>
+      <AppText style={styles.message}>{text}</AppText>
+      {action ? <Button label={action.label} variant="secondary" onPress={action.onPress} /> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.cream,
+    padding: space.xl,
+    gap: space.lg,
+  },
+  message: { textAlign: 'center' },
+});

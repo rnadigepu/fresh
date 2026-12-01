@@ -1,0 +1,61 @@
+name: Preview
+# Publishes the app with EAS Update so it can be opened in Expo Go without the laptop.
+# - Each pull request publishes to its own branch (pr-<number>) and comments a QR code on the PR.
+# - Each merge to main publishes to the "preview" branch.
+# Needs the EXPO_TOKEN repository secret (an Expo access token). Skipped when it is not available,
+# for example on Dependabot pull requests.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # to post the QR code comment
+    env:
+      HAS_EXPO_TOKEN: ${{ secrets.EXPO_TOKEN != '' }}
+    steps:
+      - name: Explain skip
+        if: env.HAS_EXPO_TOKEN != 'true'
+        run: echo "EXPO_TOKEN secret is not set; skipping the Expo Go preview."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.HAS_EXPO_TOKEN == 'true'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: env.HAS_EXPO_TOKEN == 'true'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: env.HAS_EXPO_TOKEN == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: env.HAS_EXPO_TOKEN == 'true'
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
+        if: env.HAS_EXPO_TOKEN == 'true'
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      # Public Supabase values come from the EAS "preview" environment, not from GitHub.
+      - name: Publish pull request preview
+        if: env.HAS_EXPO_TOKEN == 'true' && github.event_name == 'pull_request'
+        uses: expo/expo-github-action/preview@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
+        with:
+          working-directory: apps/mobile
+          qr-target: expo-go
+          command: >-
+            eas update --branch pr-${{ github.event.pull_request.number }}
+            --message "PR #${{ github.event.pull_request.number }}"
+            --environment preview --platform all --non-interactive
+      - name: Publish main to the preview branch
+        if: env.HAS_EXPO_TOKEN == 'true' && github.event_name == 'push'
+        working-directory: apps/mobile
+        run: eas update --branch preview --message "main ${GITHUB_SHA::7}" --environment preview --platform all --non-interactive

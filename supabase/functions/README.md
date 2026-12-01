@@ -7,8 +7,8 @@ Keep each function thin: validate input, call the domain logic or the database, 
 | `scan-fridge` | Receive a photo, call the vision model, return a structured item list for the confirmation screen | 3 |
 | `scan-receipt` | Same for receipts (supports several photos per receipt) | 3 |
 | `suggest-recipes` | Generate candidates from stock, then run them through the allergy filter in `packages/domain` before returning | 4 |
-| `join-household` | Validate an invite code and add the member | 1 |
-| `delete-account` | Delete the user, cascade their data (uses the service role) | 1 |
+| ~~`join-household`~~ | Done as the Postgres function `join_household` (decision 0007) | 1 |
+| ~~`delete-account`~~ | Done as the Postgres function `delete_my_account` (decision 0007) | 1 |
 | `send-push` | Low-stock and expiry notifications (scheduled) | 5 |
 | `pair-device` / `approve-device` | Device-code pairing for the fridge screen | 7 |
 

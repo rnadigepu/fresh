@@ -32,6 +32,9 @@ const config: ExpoConfig = {
   experiments: { typedRoutes: true },
   // EAS project @rnadigepus-team/fresh. Not a secret.
   extra: { eas: { projectId: '11f477a1-7e14-40d9-8a51-ac401d07d443' } },
+  // EAS Update (values from `eas update:configure`). Lets Expo Go open published versions without the laptop.
+  updates: { url: 'https://u.expo.dev/11f477a1-7e14-40d9-8a51-ac401d07d443' },
+  runtimeVersion: { policy: 'appVersion' },
 };
 
 export default config;

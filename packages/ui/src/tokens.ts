@@ -13,6 +13,9 @@ export const colors = {
   warnTint: '#FCE7A8', // use-soon background
   okTint: '#DDF0E4', // fresh background
   surface: '#FFFFFF', // cards on cream
+  // Decorative illustration shapes only (Welcome screen). Never use for text.
+  leaf: '#7EBF6B',
+  carrot: '#F08A4B',
 } as const;
 
 export type ColorToken = keyof typeof colors;

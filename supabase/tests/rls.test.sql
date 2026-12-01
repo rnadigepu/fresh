@@ -25,8 +25,12 @@ end $$;
 select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
 insert into public.households (id, name, created_by) values ('a0000000-0000-0000-0000-00000000000a', 'Alice home', 'aaaaaaaa-0000-0000-0000-000000000001');
 insert into public.household_members (household_id, user_id, role) values ('a0000000-0000-0000-0000-00000000000a', 'aaaaaaaa-0000-0000-0000-000000000001', 'owner');
-insert into public.household_people (household_id, display_name, allergies, health_conditions)
-  values ('a0000000-0000-0000-0000-00000000000a', 'Alice', array['peanuts'], array['diabetes']);
+insert into public.household_people (id, household_id, user_id, display_name, allergies, safety_confirmed_at)
+  values ('a1000000-0000-0000-0000-00000000000a', 'a0000000-0000-0000-0000-00000000000a',
+          'aaaaaaaa-0000-0000-0000-000000000001', 'Alice', array['peanuts'], now());
+-- Health data lives in its own private table (migration 20261201020000).
+insert into public.person_health (person_id, household_id, health_conditions)
+  values ('a1000000-0000-0000-0000-00000000000a', 'a0000000-0000-0000-0000-00000000000a', array['diabetes']);
 insert into public.items (id, household_id, name, dimension, display_unit, low_threshold)
   values ('11111111-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-00000000000a', 'Milk', 'volume', 'l', 500);
 select public.post_ledger('a0000000-0000-0000-0000-00000000000a',
@@ -42,7 +46,9 @@ do $$ declare n int; begin
   select count(*) into n from public.households where id = 'a0000000-0000-0000-0000-00000000000a';
   if n <> 0 then raise exception 'FAIL: Bob can see Alice household'; end if;
   select count(*) into n from public.household_people;
-  if n <> 0 then raise exception 'FAIL: Bob can see Alice people (health data!)'; end if;
+  if n <> 0 then raise exception 'FAIL: Bob can see Alice people (allergies!)'; end if;
+  select count(*) into n from public.person_health;
+  if n <> 0 then raise exception 'FAIL: Bob can see Alice health data'; end if;
   select count(*) into n from public.items;
   if n <> 0 then raise exception 'FAIL: Bob can see Alice items'; end if;
   select count(*) into n from public.stock_ledger;
@@ -132,6 +138,148 @@ do $$ begin
     insert into public.household_people (household_id, display_name, allergies) values ('a0000000-0000-0000-0000-00000000000a', 'Kid', array['pollen']);
     raise exception 'FAIL: unknown allergen accepted';
   exception when check_violation then null; end;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Milestone 1: accounts, invites, private health data, account deletion
+-- ---------------------------------------------------------------------------
+
+-- 11. Every new account gets a profile automatically.
+select pg_temp.as_super();
+do $$ begin
+  if not exists (select 1 from public.profiles where id = 'cccccccc-0000-0000-0000-000000000003') then
+    raise exception 'FAIL: profile not created for a new user';
+  end if;
+end $$;
+
+-- 12. Invites: only the owner can create one, and it lets exactly one person join, once.
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select set_config('test.invite', public.create_invite('a0000000-0000-0000-0000-00000000000a'), true);
+select pg_temp.as_user('cccccccc-0000-0000-0000-000000000003'); -- Eve, not in any household yet
+do $$ begin
+  begin
+    perform public.create_invite('a0000000-0000-0000-0000-00000000000a');
+    raise exception 'FAIL: non-member created an invite';
+  exception when sqlstate 'FR004' then null; end;
+  begin
+    perform public.join_household('NOTACODE', 'Eve');
+    raise exception 'FAIL: made-up invite code accepted';
+  exception when sqlstate 'FR002' then null; end;
+end $$;
+select public.join_household(lower(current_setting('test.invite')), 'Eve'); -- codes are case-insensitive
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+do $$ begin
+  begin
+    perform public.join_household(current_setting('test.invite'), 'Bob');
+    raise exception 'FAIL: a used invite was accepted again';
+  exception when sqlstate 'FR002' then null; end;
+end $$;
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select set_config('test.invite2', public.create_invite('a0000000-0000-0000-0000-00000000000a'), true);
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002'); -- Bob already has household B
+do $$ begin
+  begin
+    perform public.join_household(current_setting('test.invite2'), 'Bob');
+    raise exception 'FAIL: joined a second household';
+  exception when sqlstate 'FR001' then null; end;
+  begin
+    perform public.create_household('Bob again');
+    raise exception 'FAIL: created a second household';
+  exception when sqlstate 'FR001' then null; end;
+end $$;
+
+-- 13. Health data is private: Eve, now in Alice's household, sees Alice's allergies but not her health data,
+--     and cannot change Alice's answers.
+select pg_temp.as_user('cccccccc-0000-0000-0000-000000000003');
+do $$ declare n int; begin
+  select count(*) into n from public.household_people where display_name = 'Alice' and 'peanuts' = any (allergies);
+  if n <> 1 then raise exception 'FAIL: co-member cannot see allergies (needed for safe recipes)'; end if;
+  select count(*) into n from public.person_health;
+  if n <> 0 then raise exception 'FAIL: co-member can see another adult''s health data'; end if;
+  update public.household_people set allergies = '{}' where display_name = 'Alice';
+  select count(*) into n from public.household_people where display_name = 'Alice' and 'peanuts' = any (allergies);
+  if n <> 1 then raise exception 'FAIL: co-member changed another adult''s allergies'; end if;
+end $$;
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+do $$ declare n int; begin
+  select count(*) into n from public.person_health;
+  if n <> 1 then raise exception 'FAIL: Alice cannot see her own health data'; end if;
+end $$;
+
+-- 14. A person without an account (a child): any member can add and edit them; only the owner manages their health.
+select pg_temp.as_user('cccccccc-0000-0000-0000-000000000003');
+insert into public.household_people (id, household_id, display_name, allergies, safety_confirmed_at)
+  values ('d1000000-0000-0000-0000-00000000000a', 'a0000000-0000-0000-0000-00000000000a', 'Sam', array['milk'], now());
+update public.household_people set avoided_foods = array['olives'] where id = 'd1000000-0000-0000-0000-00000000000a';
+do $$ begin
+  if not exists (select 1 from public.household_people where id = 'd1000000-0000-0000-0000-00000000000a' and avoided_foods = array['olives']) then
+    raise exception 'FAIL: member could not edit a child''s foods to avoid';
+  end if;
+  begin
+    insert into public.person_health (person_id, household_id, health_conditions)
+      values ('d1000000-0000-0000-0000-00000000000a', 'a0000000-0000-0000-0000-00000000000a', array['other']);
+    raise exception 'FAIL: non-owner wrote a child''s health data';
+  exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+insert into public.person_health (person_id, household_id, health_conditions)
+  values ('d1000000-0000-0000-0000-00000000000a', 'a0000000-0000-0000-0000-00000000000a', array['other']);
+do $$ declare n int; begin
+  select count(*) into n from public.person_health;
+  if n <> 2 then raise exception 'FAIL: owner should see own and child health rows, got %', n; end if;
+end $$;
+
+-- 15. Deleting an account: the earliest other member becomes owner, the leaver's data goes, shared history stays.
+select pg_temp.as_super();
+insert into auth.users (id, email) values
+  ('dddddddd-0000-0000-0000-000000000004', 'dave@example.test'),
+  ('ffffffff-0000-0000-0000-000000000006', 'fay@example.test');
+select pg_temp.as_user('dddddddd-0000-0000-0000-000000000004');
+select set_config('test.hc', public.create_household('Dave')::text, true);
+insert into public.items (id, household_id, name, dimension, display_unit)
+  values ('22222222-0000-0000-0000-000000000002', current_setting('test.hc')::uuid, 'Rice', 'mass', 'g');
+select public.post_ledger(current_setting('test.hc')::uuid,
+  '[{"item_id":"22222222-0000-0000-0000-000000000002","delta":500,"reason":"bought"}]'::jsonb);
+select set_config('test.invite3', public.create_invite(current_setting('test.hc')::uuid), true);
+select pg_temp.as_user('ffffffff-0000-0000-0000-000000000006');
+select public.join_household(current_setting('test.invite3'), 'Fay');
+select pg_temp.as_user('dddddddd-0000-0000-0000-000000000004');
+select public.delete_my_account();
+select pg_temp.as_super();
+do $$ declare n int; r text; begin
+  select count(*) into n from auth.users where id = 'dddddddd-0000-0000-0000-000000000004';
+  if n <> 0 then raise exception 'FAIL: account not deleted'; end if;
+  select count(*) into n from public.profiles where id = 'dddddddd-0000-0000-0000-000000000004';
+  if n <> 0 then raise exception 'FAIL: profile left behind'; end if;
+  select count(*) into n from public.household_people where household_id = current_setting('test.hc')::uuid and display_name = 'Dave';
+  if n <> 0 then raise exception 'FAIL: leaver''s person row left behind'; end if;
+  select role into r from public.household_members where user_id = 'ffffffff-0000-0000-0000-000000000006';
+  if r is distinct from 'owner' then raise exception 'FAIL: next member did not become owner'; end if;
+  select count(*) into n from public.stock_ledger where household_id = current_setting('test.hc')::uuid;
+  if n = 0 then raise exception 'FAIL: shared household history was lost'; end if;
+end $$;
+-- The last member leaving deletes the household and everything in it.
+select pg_temp.as_user('ffffffff-0000-0000-0000-000000000006');
+select public.delete_my_account();
+select pg_temp.as_super();
+do $$ declare n int; begin
+  select count(*) into n from public.households where id = current_setting('test.hc')::uuid;
+  if n <> 0 then raise exception 'FAIL: empty household not deleted'; end if;
+  select count(*) into n from public.stock_ledger where household_id = current_setting('test.hc')::uuid;
+  if n <> 0 then raise exception 'FAIL: ledger rows remain after last member left'; end if;
+end $$;
+
+-- 16. Anonymous users cannot call the account functions.
+set local role anon;
+do $$ begin
+  begin
+    perform public.create_household('Anon');
+    raise exception 'FAIL: anon called create_household';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.join_household('ABCDEFGH', 'Anon');
+    raise exception 'FAIL: anon called join_household';
+  exception when insufficient_privilege then null; end;
 end $$;
 
 -- 10. Deleting a household cascades cleanly, including ledger rows (account deletion path).

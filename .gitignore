@@ -23,3 +23,6 @@ supabase/.branches/
 
 # Local Claude Code settings
 .claude/settings.local.json
+
+# Expo Go preview QR codes (regenerated on every publish)
+docs/preview/
