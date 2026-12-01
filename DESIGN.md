@@ -50,6 +50,8 @@ Core loop:
 Bottom bar: **Home, Fridge, Scan (raised gold button), Recipes, Savings**. The shopping list is reached from the fridge low-stock banner and from the loop strip. (The prototype used a four-tab bar on some screens; unify to this five-item bar in the build.)
 
 ## Missing screens (design before building)
+Built in Milestone 1 in the existing style, by owner decision (0007): sign-in with email, code entry, join a household, a minimal Settings with delete account. Still to design: permission explainers, empty states, error states, fridge-screen pairing.
+
 Sign-in (Apple, Google, email code), Settings and profile (notifications, units, household members, data export, delete account, fridge screen pairing), camera and push permission explainers, empty states (first launch, no scan results), error states (scan failed, offline), join a household, and fridge-screen pairing.
 
 ## Known prototype gaps to fix in the build
