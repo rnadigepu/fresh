@@ -15,7 +15,7 @@ export const screens: ScreenInfo[] = [
   { n: 1, title: 'Welcome', href: '/welcome', screenshot: '01-Welcome.png', milestone: 1 },
   { n: 2, title: 'Interactive tour', href: '/tour', screenshot: '16-Tour.png', milestone: 5 },
   { n: 3, title: 'Household and diet', href: '/household', screenshot: '02-Household.png', milestone: 1 },
-  { n: 4, title: 'Allergies and foods to avoid', href: '/allergies', screenshot: '03-Safety.png', milestone: 1 },
+  { n: 4, title: 'Allergies and foods to avoid', href: '/safety', screenshot: '03-Safety.png', milestone: 1 },
   { n: 5, title: 'Health needs', href: '/health', screenshot: '04-Health.png', milestone: 1 },
   { n: 6, title: 'Tastes and kitchen', href: '/tastes', screenshot: '05-Tastes.png', milestone: 1 },
   { n: 7, title: 'Home', href: '/', screenshot: '17-Dashboard.png', milestone: 2, tab: true },
