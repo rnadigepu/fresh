@@ -4,8 +4,7 @@ Keep each function thin: validate input, call the domain logic or the database, 
 
 | Function | Purpose | Milestone |
 |---|---|---|
-| `scan-fridge` | Receive a photo, call the vision model, return a structured item list for the confirmation screen | 3 |
-| `scan-receipt` | Same for receipts (supports several photos per receipt) | 3 |
+| `scan` | Done (decision 0009): fridge photo or up to 4 receipt photos in, structured item list out; photos never stored; sample answer until the key is set | 3 |
 | `suggest-recipes` | Generate candidates from stock, then run them through the allergy filter in `packages/domain` before returning | 4 |
 | ~~`join-household`~~ | Done as the Postgres function `join_household` (decision 0007) | 1 |
 | ~~`delete-account`~~ | Done as the Postgres function `delete_my_account` (decision 0007) | 1 |
