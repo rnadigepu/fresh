@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '@/components/placeholder-screen';
+import { ScanFlow } from '@/features/scan/scan-flow';
 
 export default function Scan() {
-  return <PlaceholderScreen n={8} />;
+  return <ScanFlow kind="fridge" />;
 }

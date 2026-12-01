@@ -1,5 +1,5 @@
-import { PlaceholderScreen } from '@/components/placeholder-screen';
+import { ScanFlow } from '@/features/scan/scan-flow';
 
 export default function Receipt() {
-  return <PlaceholderScreen n={9} />;
+  return <ScanFlow kind="receipt" />;
 }

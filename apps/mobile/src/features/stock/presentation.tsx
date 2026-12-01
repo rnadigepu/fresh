@@ -1,14 +1,25 @@
 // How stock is shown: categories, tile colours, unit names, quantity text and the status badge.
 // Copy and colours only; the rules (low, expiring, readable units) come from @fresh/domain.
 import { StyleSheet, View } from 'react-native';
-import { bestDisplay, daysUntil, expiryBadge, expiryStatusOn, isLow, type Dimension, type Unit } from '@fresh/domain';
+import {
+  CATEGORIES,
+  bestDisplay,
+  daysUntil,
+  expiryBadge,
+  expiryStatusOn,
+  isLow,
+  type Category as DomainCategory,
+  type Dimension,
+  type Unit,
+} from '@fresh/domain';
 import { appConfig } from '@fresh/config';
 import { colors, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import type { Item } from '@/features/stock/stock';
 
-export const categories = ['produce', 'dairy', 'meat', 'bakery', 'pantry', 'frozen', 'drinks', 'other'] as const;
-export type Category = (typeof categories)[number];
+// The category list itself lives in the domain package (shared with scan rules).
+export const categories = CATEGORIES;
+export type Category = DomainCategory;
 
 export const categoryLabel: Record<Category, string> = {
   produce: 'Fruit and veg',

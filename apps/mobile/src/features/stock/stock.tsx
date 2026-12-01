@@ -33,6 +33,21 @@ export type NewItem = {
   expiryDate: string | null;
 };
 
+/** One confirmed scan line, ready for confirm_scan. Ids are made once per line so a retry changes nothing. */
+export type ScanConfirmLine = {
+  entryId: string;
+  itemId: string | null;
+  newItemId: string;
+  name: string;
+  category: string;
+  dimension: Dimension;
+  displayUnit: Unit;
+  quantityBase: number;
+  lowThresholdBase: number;
+  expiryDate: string | null;
+  priceCents: number | null;
+};
+
 type StockState = { loading: boolean; error: string | null; items: Item[]; shopping: ShoppingItem[] };
 
 type StockApi = StockState & {
@@ -47,6 +62,7 @@ type StockApi = StockState & {
   removeItem: (itemId: string, reason: 'used_up' | 'thrown_away') => Promise<void>;
   setShoppingDone: (id: string, done: boolean) => Promise<void>;
   addShoppingItem: (name: string, quantityText: string | null) => Promise<void>;
+  confirmScan: (reason: 'scan_confirmed' | 'bought', lines: ScanConfirmLine[]) => Promise<void>;
 };
 
 function check(error: { code?: string; message?: string } | null): void {
@@ -67,10 +83,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<StockState>({ loading: true, error: null, items: [], shopping: [] });
 
   const refresh = useCallback(async () => {
-    if (!householdId) {
-      setState({ loading: false, error: null, items: [], shopping: [] });
-      return;
-    }
+    if (!householdId) return; // no household: the provider shows empty data (see below)
     const [items, balances, shopping] = await Promise.all([
       supabase.from('items').select('*').eq('household_id', householdId).is('archived_at', null),
       supabase.from('stock_balances').select('item_id, balance').eq('household_id', householdId),
@@ -108,11 +121,8 @@ export function StockProvider({ children }: { children: ReactNode }) {
     });
   }, [householdId]);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  // Live updates: another phone in the household changed something. Refresh, coalescing bursts.
+  // Load, then stay live: the first load runs once the live channel is ready (or has failed, so data still
+  // loads without live updates); after that another phone's change triggers a refresh, coalescing bursts.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (!householdId) return;
@@ -126,7 +136,9 @@ export function StockProvider({ children }: { children: ReactNode }) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_ledger', filter }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'items', filter }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items', filter }, onChange)
-      .subscribe();
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') void refresh();
+      });
     return () => {
       void supabase.removeChannel(channel);
       if (timer.current) clearTimeout(timer.current);
@@ -135,7 +147,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo<StockApi>(
     () => ({
-      ...state,
+      ...(householdId ? state : { loading: false, error: null, items: [], shopping: [] }),
       refresh,
       async addItem(input) {
         if (!householdId) throw new Error('No household yet.');
@@ -189,6 +201,37 @@ export function StockProvider({ children }: { children: ReactNode }) {
           .eq('id', id);
         if (error) await refresh();
         check(error);
+      },
+      async confirmScan(reason, lines) {
+        if (!householdId) throw new Error('No household yet.');
+        const { error } = await supabase.rpc('confirm_scan', {
+          p_household: householdId,
+          p_reason: reason,
+          p_lines: lines.map((l) =>
+            l.itemId
+              ? {
+                  entry_id: l.entryId,
+                  item_id: l.itemId,
+                  quantity: l.quantityBase,
+                  expiry: l.expiryDate,
+                  price_cents: l.priceCents,
+                }
+              : {
+                  entry_id: l.entryId,
+                  new_item_id: l.newItemId,
+                  name: l.name,
+                  category: l.category,
+                  dimension: l.dimension,
+                  display_unit: l.displayUnit,
+                  quantity: l.quantityBase,
+                  low_threshold: l.lowThresholdBase,
+                  expiry: l.expiryDate,
+                  price_cents: l.priceCents,
+                },
+          ),
+        });
+        check(error);
+        await refresh();
       },
       async addShoppingItem(name, quantityText) {
         if (!householdId) throw new Error('No household yet.');

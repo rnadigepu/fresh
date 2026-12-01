@@ -1,5 +1,5 @@
 // Update stock (design 09): what is LEFT, in the unit of your choice; the ledger records the difference.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -23,7 +23,7 @@ import { Chip, ChipRow } from '@/components/chip';
 import { StepScreen } from '@/components/step-screen';
 import { TextField } from '@/components/text-field';
 import { useHousehold } from '@/features/household/household';
-import { useStock } from '@/features/stock/stock';
+import { useStock, type Item } from '@/features/stock/stock';
 import {
   categoryLabel,
   quantityText,
@@ -52,33 +52,7 @@ const problemText: Record<StockChangeProblem, string> = {
 export default function UpdateStock() {
   const { itemId } = useLocalSearchParams<{ itemId: string }>();
   const s = useStock();
-  const h = useHousehold();
   const item = s.items.find((i) => i.id === itemId) ?? s.items[0];
-
-  const [unit, setUnit] = useState<Unit>('each');
-  const [amount, setAmount] = useState(0);
-  const [typed, setTyped] = useState('');
-  const [reason, setReason] = useState<ManualReason>('used_up');
-  const [reasonPicked, setReasonPicked] = useState(false);
-  const [expiry, setExpiry] = useState<string | null>(null);
-  const [pickingDate, setPickingDate] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  // Reset the form whenever another item is chosen.
-  useEffect(() => {
-    if (!item) return;
-    setUnit(item.displayUnit);
-    setAmount(roundForDisplay(fromBase(item.balance, item.displayUnit), 3));
-    setTyped('');
-    setReason('used_up');
-    setReasonPicked(false);
-    setExpiry(item.expiryDate);
-    setProblem(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item?.id]);
-
-  const targetBase = useMemo(() => (item ? toBase(amount, unit) : 0), [amount, unit, item]);
   if (!item) {
     return (
       <StepScreen headerLabel="Update stock">
@@ -86,6 +60,26 @@ export default function UpdateStock() {
       </StepScreen>
     );
   }
+  // A new key gives a fresh form whenever another item is chosen.
+  return <StockForm key={item.id} item={item} />;
+}
+
+function StockForm({ item }: { item: Item }) {
+  const s = useStock();
+  const h = useHousehold();
+
+  const [unit, setUnit] = useState<Unit>(item.displayUnit);
+  const [amount, setAmount] = useState(() => roundForDisplay(fromBase(item.balance, item.displayUnit), 3));
+  const [typed, setTyped] = useState('');
+  const [reason, setReason] = useState<ManualReason>('used_up');
+  const [reasonPicked, setReasonPicked] = useState(false);
+  const [expiry, setExpiry] = useState<string | null>(item.expiryDate);
+  const [pickingDate, setPickingDate] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+
+  const targetBase = useMemo(() => toBase(amount, unit), [amount, unit]);
 
   const setTarget = (value: number) => {
     setAmount(value);
@@ -108,11 +102,11 @@ export default function UpdateStock() {
 
   async function save() {
     if (typed.trim() && parseQuantity(typed) === null) return setProblem(problemText.not_a_number);
-    const plan = planStockChange({ currentBase: item!.balance, target: amount, unit, reason });
+    const plan = planStockChange({ currentBase: item.balance, target: amount, unit, reason });
     if (!plan.ok && !(plan.problem === 'no_change' && expiryChanged)) return setProblem(problemText[plan.problem]);
     setBusy(true);
     try {
-      await s.recordChange(item!.id, plan.ok ? plan.delta : 0, reason, expiryChanged ? { date: expiry } : undefined);
+      await s.recordChange(item.id, plan.ok ? plan.delta : 0, reason, expiryChanged ? { date: expiry } : undefined);
       router.back();
     } catch (e) {
       setProblem((e as Error).message);
@@ -133,7 +127,7 @@ export default function UpdateStock() {
     );
   async function doRemove(r: 'used_up' | 'thrown_away') {
     try {
-      await s.removeItem(item!.id, r);
+      await s.removeItem(item.id, r);
       router.back();
     } catch (e) {
       Alert.alert('Could not remove', (e as Error).message);
