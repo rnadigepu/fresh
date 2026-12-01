@@ -13,12 +13,13 @@
 ## Decisions
 - Expo SDK 58 (current) with Expo Router; navigation uses a custom tab bar so Scan can be a raised button that opens a full-screen flow instead of a tab.
 - ESLint pinned to 9.x: `eslint-plugin-react` (used by Expo's lint config) does not support ESLint 10 yet.
+- Expo account: `rnadigepus-team` (owner's choice). EAS project `@rnadigepus-team/fresh` created and linked in `app.config.ts`.
 - Commits use the owner's GitHub no-reply email so the real address stays out of history.
 
 ## Not done yet / blocked
 - **Push and PR:** the GitHub CLI login lacks the `workflow` scope, so GitHub refuses pushes that include `.github/workflows/`. The owner needs to run `gh auth refresh -h github.com -s workflow`.
 - **Supabase:** the CLI is signed in, but the account has no organisation or project yet. The migration and RLS tests have not been run on real Supabase. CI runs them on plain Postgres 16.
-- **Expo project link (`eas init`) and bundle identifiers:** waiting on the owner to choose the Expo account and app identifiers.
+- **Bundle identifiers:** not set yet (needed before the first EAS build; owner to choose).
 - **Not run on a real phone yet.** The visual check was in a browser at phone size; native rendering (fonts, safe areas, the raised button) still needs Expo Go on a device.
 - Branch protection, secret scanning and Dependabot alerts must be turned on in the GitHub repo settings once code is pushed.
 
