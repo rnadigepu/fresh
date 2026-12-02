@@ -42,6 +42,7 @@ const errorText: Record<string, string> = {
   not_signed_in: 'Please sign in again.',
   no_household: 'Set up your household first.',
   monthly_limit: 'Your household has reached this month’s limit for new recipe ideas.',
+  too_fast: 'That was a lot in a few minutes. Please wait about 10 minutes and try again.',
   no_recipes: 'We could not find recipes that are safe for everyone with what is in your fridge. Try again later.',
   busy: 'Recipe ideas are busy right now. Please try again in a minute.',
   not_configured: 'Recipe ideas are not set up yet.',

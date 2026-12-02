@@ -43,6 +43,7 @@ const errorText: Record<string, string> = {
   bad_request: 'That photo could not be sent. Try another one.',
   photo_too_large: 'That photo is too large. Try again with a smaller one.',
   monthly_limit: 'Your household has reached this month’s scan limit. You can still add items by hand.',
+  too_fast: 'That was a lot in a few minutes. Please wait about 10 minutes and try again.',
   could_not_read: 'We could not read that photo. Try again in better light, holding the phone flat.',
   too_many_items: 'That was too much for one scan. Try fewer items, or a shorter part of the receipt.',
   busy: 'Scanning is busy right now. Please try again in a minute.',
