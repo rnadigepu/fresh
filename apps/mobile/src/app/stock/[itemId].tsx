@@ -5,6 +5,8 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   fromBase,
+  MAX_ITEM_NAME,
+  normaliseItemName,
   parseQuantity,
   planStockChange,
   roundForDisplay,
@@ -77,7 +79,10 @@ function StockForm({ item }: { item: Item }) {
   const [pickingDate, setPickingDate] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
+  const [editingName, setEditingName] = useState(false);
+  const [name, setName] = useState(item.name);
+  const [nameProblem, setNameProblem] = useState<string | null>(null);
+  const [savingName, setSavingName] = useState(false);
 
   const targetBase = useMemo(() => toBase(amount, unit), [amount, unit]);
 
@@ -112,6 +117,25 @@ function StockForm({ item }: { item: Item }) {
       setProblem((e as Error).message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function saveName() {
+    const clean = normaliseItemName(name);
+    if (!clean) return setNameProblem('Enter a name of 1 to 80 characters.');
+    if (clean === item.name) {
+      setEditingName(false);
+      return;
+    }
+    setSavingName(true);
+    try {
+      await s.renameItem(item.id, clean);
+      setEditingName(false);
+      setNameProblem(null);
+    } catch (e) {
+      setNameProblem((e as Error).message);
+    } finally {
+      setSavingName(false);
     }
   }
 
@@ -170,7 +194,51 @@ function StockForm({ item }: { item: Item }) {
             {calories}
           </AppText>
         </View>
+        {!editingName ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Edit name of ${item.name}`}
+            onPress={() => {
+              setName(item.name);
+              setNameProblem(null);
+              setEditingName(true);
+            }}
+            style={styles.editName}
+          >
+            <AppText style={styles.editNameText}>Edit name</AppText>
+          </Pressable>
+        ) : null}
       </View>
+      {editingName ? (
+        <View style={styles.card}>
+          <AppText variant="title">Name</AppText>
+          <TextField
+            value={name}
+            onChangeText={(t) => {
+              setName(t);
+              setNameProblem(null);
+            }}
+            placeholder="For example Greek yogurt"
+            maxLength={MAX_ITEM_NAME}
+            autoFocus
+            returnKeyType="done"
+            onSubmitEditing={saveName}
+          />
+          {nameProblem ? (
+            <AppText color="tomato" accessibilityLiveRegion="polite">
+              {nameProblem}
+            </AppText>
+          ) : null}
+          <View style={styles.row}>
+            <View style={styles.flex}>
+              <Button label="Cancel" variant="text" onPress={() => setEditingName(false)} />
+            </View>
+            <View style={styles.flex}>
+              <Button label="Save name" variant="secondary" onPress={saveName} busy={savingName} />
+            </View>
+          </View>
+        </View>
+      ) : null}
 
       <View style={styles.card}>
         <View style={styles.row}>
@@ -314,4 +382,14 @@ const styles = StyleSheet.create({
   },
   alert: { backgroundColor: colors.alertTint, borderRadius: radii.lg, padding: space.lg, gap: space.xs },
   alertTitle: { fontSize: 18 },
+  editName: {
+    minHeight: 44,
+    paddingHorizontal: space.md,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.cream,
+    justifyContent: 'center',
+  },
+  editNameText: { fontWeight: '700', color: colors.basil },
 });

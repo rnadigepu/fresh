@@ -502,6 +502,31 @@ do $$ declare n int; begin
   if n <> 1 then raise exception 'FAIL: member cannot read their recipe ideas'; end if;
 end $$;
 
+-- 30. Renaming an item tidies the name, updates its open shopping list line, and refuses empty names.
+--     Milk is low after test 27, so it has an open low-stock line.
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select public.rename_item('11111111-0000-0000-0000-000000000001', '  Oat   milk ');
+do $$ declare n text; c int; begin
+  select name into n from public.items where id = '11111111-0000-0000-0000-000000000001';
+  if n <> 'Oat milk' then raise exception 'FAIL: rename stored %', n; end if;
+  select count(*) into c from public.shopping_items
+  where item_id = '11111111-0000-0000-0000-000000000001' and done_at is null and name <> 'Oat milk';
+  if c <> 0 then raise exception 'FAIL: open shopping line kept the old name'; end if;
+  begin
+    perform public.rename_item('11111111-0000-0000-0000-000000000001', '   ');
+    raise exception 'FAIL: empty name accepted';
+  exception when sqlstate 'FR003' then null; end;
+end $$;
+
+-- 31. Outsiders cannot rename another household's item (RLS hides it, so it is "not found").
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+do $$ begin
+  begin
+    perform public.rename_item('11111111-0000-0000-0000-000000000001', 'Hacked');
+    raise exception 'FAIL: outsider renamed an item';
+  exception when sqlstate 'FR005' then null; end;
+end $$;
+
 -- 10. Deleting a household cascades cleanly, including ledger rows (account deletion path).
 select pg_temp.as_super();
 delete from public.households where id = 'a0000000-0000-0000-0000-00000000000a';

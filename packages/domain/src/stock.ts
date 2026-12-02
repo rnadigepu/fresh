@@ -160,3 +160,14 @@ export function filterInventory(items: readonly StockItem[], filter: InventoryFi
     return days(a) - days(b) || a.name.localeCompare(b.name);
   });
 }
+
+// ---------------------------------------------------------------------------
+// Renaming an item
+// ---------------------------------------------------------------------------
+export const MAX_ITEM_NAME = 80;
+
+/** A tidy item name (spaces collapsed, trimmed), or null when it is empty or longer than 80 characters. */
+export function normaliseItemName(input: string): string | null {
+  const name = input.replace(/\s+/g, ' ').trim();
+  return name.length >= 1 && name.length <= MAX_ITEM_NAME ? name : null;
+}
