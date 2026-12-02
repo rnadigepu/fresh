@@ -269,6 +269,7 @@ export type Database = {
           display_unit: string;
           expiry_date: string | null;
           household_id: string;
+          icon: string | null;
           id: string;
           last_price_cents: number | null;
           low_threshold: number;
@@ -286,6 +287,7 @@ export type Database = {
           display_unit: string;
           expiry_date?: string | null;
           household_id: string;
+          icon?: string | null;
           id?: string;
           last_price_cents?: number | null;
           low_threshold?: number;
@@ -302,6 +304,7 @@ export type Database = {
           display_unit?: string;
           expiry_date?: string | null;
           household_id?: string;
+          icon?: string | null;
           id?: string;
           last_price_cents?: number | null;
           low_threshold?: number;

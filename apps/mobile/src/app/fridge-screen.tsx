@@ -152,7 +152,7 @@ export default function FridgeScreen() {
               USE FIRST
             </AppText>
             <View style={styles.row}>
-              <Tile name={use.name} category={use.category} size={88} />
+              <Tile name={use.name} category={use.category} icon={use.icon} size={88} />
               <View style={styles.flex}>
                 <AppText variant="display" style={styles.useName} numberOfLines={2}>
                   {use.name}
@@ -206,7 +206,7 @@ export default function FridgeScreen() {
           ) : (
             summary.runningLow.map((i, n) => (
               <View key={i.id} style={[styles.row, styles.lowRow, n > 0 && styles.divider]}>
-                <Tile name={i.name} category={i.category} size={56} />
+                <Tile name={i.name} category={i.category} icon={i.icon} size={56} />
                 <View style={styles.flex}>
                   <AppText variant="title">{i.name}</AppText>
                   <AppText color="tomato">

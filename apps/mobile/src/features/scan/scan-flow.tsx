@@ -363,7 +363,7 @@ export function ScanFlow({ kind }: { kind: Kind }) {
               onPress={() => setEditing(editing === row.key ? null : row.key)}
               style={styles.line}
             >
-              <Tile name={row.name} category={row.category} size={44} />
+              <Tile name={row.name} category={row.category} icon={match?.icon} size={44} />
               <View style={styles.flex}>
                 <AppText variant="title" style={styles.name}>
                   {row.name || 'New item'}

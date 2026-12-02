@@ -8,7 +8,7 @@ import {
   daysUntil,
   expiryBadge,
   expiryStatusOn,
-  foodIconFor,
+  itemIcon,
   isLow,
   type Category as DomainCategory,
   type Dimension,
@@ -49,9 +49,20 @@ const tileColor: Record<Category, string> = {
 };
 
 /** Food picture (Fluent Emoji) on a soft tile. The name picks the icon; the category is the fallback. */
-export function Tile({ name, category, size = 52 }: { name?: string; category: string | null; size?: number }) {
+export function Tile({
+  name,
+  category,
+  icon,
+  size = 52,
+}: {
+  name?: string;
+  category: string | null;
+  /** A picture a person chose; otherwise automatic from the name. */
+  icon?: FoodIcon | null;
+  size?: number;
+}) {
   const c = (categories as readonly string[]).includes(category ?? '') ? (category as Category) : 'other';
-  return <IconTile icon={foodIconFor(name ?? '', c)} background={tileColor[c]} size={size} />;
+  return <IconTile icon={itemIcon({ name: name ?? '', category: c, icon })} background={tileColor[c]} size={size} />;
 }
 
 /** A food icon on a rounded tile. Decorative: the text next to it says what it is. */
