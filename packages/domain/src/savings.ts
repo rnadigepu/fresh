@@ -159,27 +159,6 @@ export function weeklyWaste(
   return { weeks: list, changePercent };
 }
 
-export type LoopStep = 'shop' | 'track' | 'cook' | 'save';
-
-/**
- * Where the household is in the loop this week (the last 7 days): the first step not done yet.
- * Shop = something bought or scanned in; Track = something used, thrown away or corrected; Cook = a recipe cooked.
- * All three done means Save.
- */
-export function loopProgress(entries: readonly SavingsEntry[], today: string) {
-  const week = entries.filter((e) => inRange(e.date, shiftDate(today, -6), today));
-  const did = (rs: readonly Reason[]) => week.some((e) => rs.includes(e.reason));
-  const done: Record<Exclude<LoopStep, 'save'>, boolean> = {
-    shop: did(['bought', 'scan_confirmed']),
-    track: did(['used_up', 'thrown_away', 'correction']),
-    cook: did(['cooked']),
-  };
-  const current: LoopStep = !done.shop ? 'shop' : !done.track ? 'track' : !done.cook ? 'cook' : 'save';
-  const mealsCooked = new Set(week.filter((e) => e.reason === 'cooked').map((e) => e.refId ?? `${e.date}-${e.itemId}`))
-    .size;
-  return { done, current, mealsCooked };
-}
-
 /** "1.2 kg, 500 ml and 6 items" (empty string when nothing). */
 export function amountsText(a: Amounts): string {
   const parts: string[] = [];

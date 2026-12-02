@@ -15,7 +15,7 @@
 - **When estimates run:** after adding an item or confirming a scan (in the background), and once per visit to Savings. Without the Anthropic key nothing is estimated, and savings show amounts only. Safety cap: 300 requests per household per month.
 - **What counts** (WORKFLOWS.md reason codes): used up and cooked = saved; thrown away = wasted; corrections and purchases count for neither. Removed items still count. Every money figure says it is an estimate.
 - **Weekly waste** uses four seven-day windows ending today. The change compares the latest week with the average of the earlier three.
-- **The loop** shows the first step not done in the last 7 days: shop (bought or scanned), track (used, thrown away or corrected), cook (a recipe cooked). All done shows Save.
+- **No loop section** on Savings (owner decision after review): it was a habit prompt, not a savings figure.
 - New colour tokens `forest` and `forestRaised` for the Upgrade screen, with contrast tests.
 
 ## Not done yet (part 2)

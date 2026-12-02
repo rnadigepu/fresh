@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   amountsText,
-  loopProgress,
   monthSavings,
   normalisePriceEstimates,
   shiftDate,
@@ -121,27 +120,6 @@ test('no earlier waste means no change figure', () => {
 test('dates shift across month and year ends', () => {
   assert.equal(shiftDate('2026-12-31', 1), '2027-01-01');
   assert.equal(shiftDate('2026-03-01', -1), '2026-02-28');
-});
-
-// --- Loop ------------------------------------------------------------------------------------------------
-
-test('the loop shows the first step not done this week, and counts meals by cooking', () => {
-  assert.equal(loopProgress([], TODAY).current, 'shop');
-  const shopped = [e('milk', 1000, 'bought', '2026-12-19')];
-  assert.equal(loopProgress(shopped, TODAY).current, 'track');
-  const tracked = [...shopped, e('milk', -100, 'used_up', '2026-12-19')];
-  assert.equal(loopProgress(tracked, TODAY).current, 'cook');
-  const cooked = [
-    ...tracked,
-    e('eggs', -2, 'cooked', '2026-12-20', 'cook-1'),
-    e('milk', -50, 'cooked', '2026-12-20', 'cook-1'),
-    e('eggs', -1, 'cooked', '2026-12-18', 'cook-2'),
-  ];
-  const p = loopProgress(cooked, TODAY);
-  assert.equal(p.current, 'save');
-  assert.equal(p.mealsCooked, 2);
-  // Older than 7 days does not count.
-  assert.equal(loopProgress([e('milk', 1000, 'bought', '2026-12-10')], TODAY).current, 'shop');
 });
 
 // --- Text --------------------------------------------------------------------------------------------------
