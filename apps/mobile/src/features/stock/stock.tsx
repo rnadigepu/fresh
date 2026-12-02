@@ -87,7 +87,7 @@ type StockApi = StockState & {
   /** Rename an item; its open shopping list lines take the new name too. */
   renameItem: (itemId: string, name: string) => Promise<void>;
   setShoppingDone: (id: string, done: boolean) => Promise<void>;
-  /** Take a line off the shopping list. A low-stock line comes back only if the item runs low again later. */
+  /** Take a line off the shopping list. A low-stock line returns at that item's next stock change if still low. */
   removeShoppingItem: (id: string) => Promise<void>;
   addShoppingItem: (name: string, quantityText: string | null) => Promise<void>;
   confirmScan: (reason: 'scan_confirmed' | 'bought', lines: ScanConfirmLine[]) => Promise<void>;
@@ -247,10 +247,13 @@ export function StockProvider({ children }: { children: ReactNode }) {
         await refresh();
       },
       async removeShoppingItem(id) {
-        // Optimistic: gone at once, then saved.
+        // Optimistic: gone at once, then saved. If saving fails, the line comes straight back.
+        const line = state.shopping.find((x) => x.id === id);
         setState((s) => ({ ...s, shopping: s.shopping.filter((x) => x.id !== id) }));
         const { error } = await supabase.from('shopping_items').delete().eq('id', id);
-        if (error) await refresh();
+        if (error && line) {
+          setState((s) => (s.shopping.some((x) => x.id === id) ? s : { ...s, shopping: [...s.shopping, line] }));
+        }
         check(error);
       },
       async setShoppingDone(id, done) {
