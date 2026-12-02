@@ -527,6 +527,16 @@ do $$ begin
   exception when sqlstate 'FR005' then null; end;
 end $$;
 
+-- 32. A receipt price becomes a real (not estimated) price per base unit. From test 24:
+--     milk 210 cents for 1000 ml = 0.21 cents per ml; bread 350 cents for 1 = 350 cents each.
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+do $$ declare u numeric; e boolean; begin
+  select unit_price_cents, price_is_estimate into u, e from public.items where id = '11111111-0000-0000-0000-000000000001';
+  if u <> 0.21 or e then raise exception 'FAIL: milk unit price %, estimate %', u, e; end if;
+  select unit_price_cents, price_is_estimate into u, e from public.items where id = '77777777-0000-0000-0000-000000000001';
+  if u <> 350 or e then raise exception 'FAIL: bread unit price %, estimate %', u, e; end if;
+end $$;
+
 -- 10. Deleting a household cascades cleanly, including ledger rows (account deletion path).
 select pg_temp.as_super();
 delete from public.households where id = 'a0000000-0000-0000-0000-00000000000a';

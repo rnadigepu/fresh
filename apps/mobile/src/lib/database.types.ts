@@ -261,6 +261,8 @@ export type Database = {
           last_price_cents: number | null;
           low_threshold: number;
           name: string;
+          price_is_estimate: boolean;
+          unit_price_cents: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -276,6 +278,8 @@ export type Database = {
           last_price_cents?: number | null;
           low_threshold?: number;
           name: string;
+          price_is_estimate?: boolean;
+          unit_price_cents?: number | null;
         };
         Update: {
           archived_at?: string | null;
@@ -290,6 +294,8 @@ export type Database = {
           last_price_cents?: number | null;
           low_threshold?: number;
           name?: string;
+          price_is_estimate?: boolean;
+          unit_price_cents?: number | null;
         };
         Relationships: [
           {

@@ -7,3 +7,4 @@ export * from './stock.ts';
 export * from './scan.ts';
 export * from './recipes.ts';
 export * from './food-icons.ts';
+export * from './savings.ts';

@@ -12,15 +12,32 @@ export const appConfig = {
 
   household: { maxPeople: 10 },
 
+  // OWNER DECISION (2026-12-02): Australia and AUD for now; more countries later.
+  money: {
+    country: 'Australia',
+    currency: 'AUD',
+    locale: 'en-AU',
+  },
+
+  // OWNER DECISION: real prices are undecided. The Upgrade screen shows these placeholders and takes no payment.
+  plans: {
+    yearlyPrice: '[YOUR PRICE]',
+    monthlyPrice: '[YOUR PRICE]',
+    purchasesEnabled: false,
+  },
+
   limits: {
     // OWNER DECISION: free-tier limits are undecided. Fridge screen mode is free for now (see DECISIONS.md).
-    freeScansPerMonth: 5,
+    // OWNER DECISION (2026-12-02): scans are unlimited on the free tier for now; null means no limit.
+    freeScansPerMonth: null as number | null,
     maxPhotosPerReceipt: 4,
     maxScanImageMegabytes: 8,
     // Safety cap on AI spend, not a plan limit: scans per household per calendar month (UTC).
     maxScansPerHouseholdPerMonth: 200,
     // Safety cap on AI spend, not a plan limit: new recipe sets per household per calendar month (UTC).
     maxRecipeRequestsPerHouseholdPerMonth: 200,
+    // Safety cap on AI spend: price estimate requests per household per calendar month (UTC).
+    maxPriceRequestsPerHouseholdPerMonth: 300,
   },
 
   features: {
@@ -40,7 +57,10 @@ export const appConfig = {
     recipeEffort: 'low',
     // Same fridge and same safety answers within this window reuse the last answer instead of paying again.
     recipeCacheHours: 6,
-    promptVersion: { scan: 1, recipes: 1 },
+    promptVersion: { scan: 1, recipes: 1, prices: 1 },
+    // Typical-price estimates for items without a receipt price (owner decision 2026-12-02). Cheaper model, low effort.
+    priceModel: 'claude-haiku-5-5',
+    priceEffort: 'low',
     monthlySpendLimitUsd: 50, // OWNER DECISION: also set a hard limit in the Anthropic console
   },
 
