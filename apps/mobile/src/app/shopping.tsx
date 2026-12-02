@@ -1,7 +1,7 @@
 // Shopping list (design 13). Low-stock entries are added and ticked off automatically by the database;
-// people can add their own and tick anything off. Estimated prices wait for receipt scanning (Milestone 3).
+// people can add their own, tick anything off, and swipe left to remove a line. Estimated prices wait for receipt scanning (Milestone 3).
 import { useMemo, useState } from 'react';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { colors, minTouchTarget, radii, space } from '@fresh/ui';
@@ -9,6 +9,7 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { StepScreen } from '@/components/step-screen';
+import { SwipeRow } from '@/components/swipe-row';
 import { TextField } from '@/components/text-field';
 import { useStock, type ShoppingItem } from '@/features/stock/stock';
 import { quantityText } from '@/features/stock/presentation';
@@ -59,6 +60,13 @@ export default function Shopping() {
     }
   }
 
+  // Owner request 2026-12-02: after the shop, scan the receipt now or later.
+  const doneShop = () =>
+    Alert.alert('Done the shop?', 'Scan the receipt to add everything to your fridge in one go.', [
+      { text: 'Later', style: 'cancel' },
+      { text: 'Scan receipt now', onPress: () => router.push('/receipt') },
+    ]);
+
   const share = () =>
     Share.share({
       message: [
@@ -77,7 +85,7 @@ export default function Shopping() {
             <Button label="Share" variant="text" onPress={share} disabled={open.length === 0} />
           </View>
           <View style={styles.flex}>
-            <Button label="I've done the shop" onPress={() => router.push('/receipt')} />
+            <Button label="I've done the shop" onPress={doneShop} />
           </View>
         </View>
       }
@@ -101,37 +109,44 @@ export default function Shopping() {
           {shown.map((x, i) => {
             const d = detail(x);
             return (
-              <Pressable
+              <SwipeRow
                 key={x.id}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: !!x.doneAt }}
-                accessibilityLabel={x.name}
-                onPress={() => void s.setShoppingDone(x.id, !x.doneAt)}
-                style={[styles.row, i > 0 && styles.divider]}
+                actionLabel="Remove"
+                onAction={() =>
+                  void s.removeShoppingItem(x.id).catch((e) => Alert.alert('Could not remove', (e as Error).message))
+                }
               >
-                <View style={[styles.box, x.doneAt ? styles.boxOn : null]}>
-                  {x.doneAt ? (
-                    <Svg width={18} height={18} viewBox="0 0 24 24" aria-hidden>
-                      <Path
-                        d="M5 12l5 5 9-10"
-                        stroke={colors.cream}
-                        strokeWidth={3}
-                        fill="none"
-                        strokeLinecap="round"
-                      />
-                    </Svg>
-                  ) : null}
-                </View>
-                <View style={styles.flex}>
-                  <AppText variant="title" style={[styles.name, x.doneAt ? styles.done : null]}>
-                    {x.name}
-                  </AppText>
-                  <AppText color={d.tone} style={styles.detail}>
-                    {d.text}
-                  </AppText>
-                </View>
-                {x.quantityText ? <AppText color="muted">{x.quantityText}</AppText> : null}
-              </Pressable>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: !!x.doneAt }}
+                  accessibilityLabel={x.name}
+                  onPress={() => void s.setShoppingDone(x.id, !x.doneAt)}
+                  style={[styles.row, i > 0 && styles.divider]}
+                >
+                  <View style={[styles.box, x.doneAt ? styles.boxOn : null]}>
+                    {x.doneAt ? (
+                      <Svg width={18} height={18} viewBox="0 0 24 24" aria-hidden>
+                        <Path
+                          d="M5 12l5 5 9-10"
+                          stroke={colors.cream}
+                          strokeWidth={3}
+                          fill="none"
+                          strokeLinecap="round"
+                        />
+                      </Svg>
+                    ) : null}
+                  </View>
+                  <View style={styles.flex}>
+                    <AppText variant="title" style={[styles.name, x.doneAt ? styles.done : null]}>
+                      {x.name}
+                    </AppText>
+                    <AppText color={d.tone} style={styles.detail}>
+                      {d.text}
+                    </AppText>
+                  </View>
+                  {x.quantityText ? <AppText color="muted">{x.quantityText}</AppText> : null}
+                </Pressable>
+              </SwipeRow>
             );
           })}
         </View>
