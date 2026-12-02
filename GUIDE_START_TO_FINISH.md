@@ -34,7 +34,7 @@ Keep every password in a password manager. Never paste keys into chat or into gi
 
 ## Phase 3: the milestone loop (repeat for each milestone)
 1. Claude Code works on a branch and opens a PR.
-2. **You review**: read the PR description; open the preview or run the app on your phone; compare against `docs/design/screens/`.
+2. **You review**: read the PR description; open the preview or run the app on your phone; compare against `docs/design/bento/`.
 3. Check the PR template boxes honestly. CI must be green.
 4. Reply with changes, or merge (squash).
 5. Say: "Milestone N is merged. Start Milestone N+1 only."

@@ -16,10 +16,10 @@
 |---|---|---|---|
 | Contact info: email address | Sign-in | Yes | No |
 | Contact info: name | Household display name | Yes | No |
-| Health & fitness: health | Optional health conditions and calorie goal | Yes | No |
+| Health & fitness: health | Optional nutrition goals, health conditions and calorie goal | Yes | No |
 | Sensitive info | Allergies, foods to avoid, diets: [LEGAL: confirm whether these count as health or sensitive info; declare under Health to be safe] | Yes | No |
 | User content: photos | Fridge and receipt photos, processed and not stored: [check Apple's rule on data collected only transiently; if it counts as collected, declare it] | Yes, during the request | No |
-| User content: other user content | Fridge items, shopping list, stock history, tastes | Yes | No |
+| User content: other user content | Fridge items (with optional shelf), shopping list, stock history, tastes | Yes | No |
 | Usage data: product interaction | Counts of scans and AI requests (cost limits) | Yes | No |
 | Purchases [when subscriptions start] | Subscription status from the store | Yes | No |
 | Identifiers: device ID [when push starts] | Push notification token | Yes | No |
@@ -31,7 +31,7 @@ Not collected: location, contacts, browsing or search history, financial info, d
 |---|---|---|---|---|
 | Email address | Yes | No | Required | Account management |
 | Name | Yes | No | Required | App functionality |
-| Health info | Yes | No | Optional (health conditions); required (allergy answers) | App functionality |
+| Health info | Yes | No | Optional (nutrition goals, health conditions); required (allergy answers) | App functionality |
 | Photos | Yes, processed in transit [Play allows "processed ephemerally": confirm] | Sent to the AI service provider to process (service providers do not count as sharing; confirm wording) | Optional | App functionality |
 | Other user-generated content | Yes | No | Required | App functionality |
 | App interactions | Yes | No | Required | App functionality (cost limits) |

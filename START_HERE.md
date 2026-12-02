@@ -16,7 +16,7 @@
 | `docs/` | Design screenshots (18), decisions, runbooks, activity log, backlog |
 
 Design reference: https://claude.ai/artifact/F91xLmH1AgX39K6jgPidYY
-Screenshots of all 18 screens are in `docs/design/screens/` (numbered in flow order, 390x844 at 2x). Look at them before building each screen.
+All 18 screens (HTML) and the design system are in `docs/design/bento/`. Look at them before building each screen.
 
 ## First message for Claude Code
 See Phase 2 in `GUIDE_START_TO_FINISH.md` (it includes the full text to paste).

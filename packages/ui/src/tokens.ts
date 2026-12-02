@@ -48,7 +48,7 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 32 } as const;
 
 export const radii = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;
 
-// Accessibility minimums (the new design asks for 48, above the 44 in DESIGN.md).
+// Accessibility minimums (48, from the Bento design system).
 export const minTouchTarget = 48;
 export const minContrastRatio = 4.5;
 
