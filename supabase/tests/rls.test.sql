@@ -678,6 +678,27 @@ do $$ declare n int; begin
   if n <> 0 then raise exception 'FAIL: unpaired screen account still exists'; end if;
 end $$;
 
+-- 39. A member can choose a picture for an item or set it back to automatic; junk values are refused;
+--     outsiders cannot change it.
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+do $$ declare i text; begin
+  update public.items set icon = 'coffee' where id = '11111111-0000-0000-0000-000000000001';
+  select icon into i from public.items where id = '11111111-0000-0000-0000-000000000001';
+  if i is distinct from 'coffee' then raise exception 'FAIL: chosen picture not saved'; end if;
+  update public.items set icon = null where id = '11111111-0000-0000-0000-000000000001';
+  begin
+    update public.items set icon = '<svg>' where id = '11111111-0000-0000-0000-000000000001';
+    raise exception 'FAIL: junk picture value accepted';
+  exception when check_violation then null; end;
+end $$;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+update public.items set icon = 'beer' where id = '11111111-0000-0000-0000-000000000001';
+select pg_temp.as_super();
+do $$ declare i text; begin
+  select icon into i from public.items where id = '11111111-0000-0000-0000-000000000001';
+  if i is not null then raise exception 'FAIL: outsider changed the picture to %', i; end if;
+end $$;
+
 -- 10. Deleting a household cascades cleanly, including ledger rows (account deletion path).
 select pg_temp.as_super();
 delete from public.households where id = 'a0000000-0000-0000-0000-00000000000a';

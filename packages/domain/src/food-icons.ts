@@ -222,3 +222,13 @@ export function recipeIconFor(recipe: {
   }
   return 'plate';
 }
+
+/** A picture key from storage or the app, checked against the list. Anything else means automatic (null). */
+export function parseFoodIcon(value: unknown): FoodIcon | null {
+  return typeof value === 'string' && (FOOD_ICONS as readonly string[]).includes(value) ? (value as FoodIcon) : null;
+}
+
+/** The picture to show for an item: the one a person chose, otherwise automatic from its name and category. */
+export function itemIcon(item: { name: string; category: string | null; icon?: string | null }): FoodIcon {
+  return parseFoodIcon(item.icon) ?? foodIconFor(item.name, item.category);
+}

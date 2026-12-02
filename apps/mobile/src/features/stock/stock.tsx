@@ -2,7 +2,15 @@
 // functions from migration 20261202010000 (one transaction each, safe to retry). Rules live in @fresh/domain.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { randomUUID } from 'expo-crypto';
-import { normaliseItemName, type Dimension, type ManualReason, type StockItem, type Unit } from '@fresh/domain';
+import {
+  normaliseItemName,
+  parseFoodIcon,
+  type FoodIcon,
+  type Dimension,
+  type ManualReason,
+  type StockItem,
+  type Unit,
+} from '@fresh/domain';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/features/household/household';
 import { estimateMissingPrices } from '@/features/savings/savings';
@@ -11,6 +19,8 @@ export type Item = StockItem & {
   category: string | null;
   displayUnit: Unit;
   caloriesPer100: number | null;
+  /** A picture a person chose; null means automatic from the name. */
+  icon: FoodIcon | null;
 };
 
 export type ShoppingItem = {
@@ -72,6 +82,8 @@ type StockApi = StockState & {
     entryId?: string,
   ) => Promise<void>;
   removeItem: (itemId: string, reason: 'used_up' | 'thrown_away') => Promise<void>;
+  /** Choose a picture for an item, or null to go back to automatic. */
+  setItemIcon: (itemId: string, icon: FoodIcon | null) => Promise<void>;
   /** Rename an item; its open shopping list lines take the new name too. */
   renameItem: (itemId: string, name: string) => Promise<void>;
   setShoppingDone: (id: string, done: boolean) => Promise<void>;
@@ -132,6 +144,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
         lowThreshold: Number(r.low_threshold),
         caloriesPer100: r.calories_per_100 === null ? null : Number(r.calories_per_100),
         expiryDate: r.expiry_date,
+        icon: parseFoodIcon(r.icon),
         balance: bal.get(r.id) ?? 0,
       })),
       shopping: (shopping.data ?? []).map((r) => ({
@@ -215,6 +228,14 @@ export function StockProvider({ children }: { children: ReactNode }) {
           p_item: itemId,
           p_reason: reason,
         });
+        check(error);
+        await refresh();
+      },
+      async setItemIcon(itemId, icon) {
+        const { error } = await supabase
+          .from('items')
+          .update({ icon: parseFoodIcon(icon) })
+          .eq('id', itemId);
         check(error);
         await refresh();
       },

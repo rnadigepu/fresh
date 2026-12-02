@@ -100,6 +100,7 @@ function Gate() {
         <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
         <Stack.Screen name="settings" />
         <Stack.Screen name="edit-safety" />
+        <Stack.Screen name="edit-tastes" />
       </Stack.Protected>
       <Stack.Protected guard={person || screen}>
         <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal' }} />
