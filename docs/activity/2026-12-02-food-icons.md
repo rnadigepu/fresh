@@ -7,7 +7,7 @@
 - Fridge list, Update stock and scan confirmation tiles now show the food icon on a soft category colour. This closes the placeholder-tile gap in DESIGN.md.
 
 ## Next
-- After Milestone 4 merges, use the same icons on recipe cards.
+- Done after Milestone 4 merged: recipe cards show an icon from the recipe title or main ingredient (`recipeIconFor`). The icon rule now shares the allergy filter's whole-word matcher.
 
 ## PRs
 - Food icons PR (this branch)

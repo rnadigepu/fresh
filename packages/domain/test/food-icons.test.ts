@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CATEGORIES, FOOD_ICONS, foodIconFor } from '../src/index.ts';
+import { CATEGORIES, FOOD_ICONS, foodIconFor, recipeIconFor } from '../src/index.ts';
 
 test('common fridge foods get their own picture', () => {
   assert.equal(foodIconFor('Milk 1L', 'dairy'), 'milk');
@@ -46,4 +46,16 @@ test('every icon key has a downloaded picture', () => {
     'utf8',
   );
   for (const key of FOOD_ICONS) assert.ok(generated.includes(`  ${key}: "`), `missing icon: ${key}`);
+});
+
+test('recipes take their picture from the title, then the main ingredient, never a staple', () => {
+  assert.equal(recipeIconFor({ title: 'Crunchy carrot salad', ingredients: [] }), 'carrot');
+  assert.equal(
+    recipeIconFor({
+      title: 'Weeknight bowl',
+      ingredients: [{ name: 'salt', pantry: true }, { name: 'chicken thighs' }],
+    }),
+    'chicken',
+  );
+  assert.equal(recipeIconFor({ title: 'Mystery', ingredients: [{ name: 'salt', pantry: true }] }), 'plate');
 });

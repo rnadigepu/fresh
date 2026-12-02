@@ -1,22 +1,8 @@
 // Which picture to show for a food. Pure: name and category in, icon key out.
 // Icons are Microsoft Fluent Emoji (fetched by scripts/fetch-food-icons.mjs); keys here must match that script.
+// Same whole-word matching as the allergy filter, so 'eggplant' is never an egg in either place.
+import { mentions } from './allergens.ts';
 import type { Category } from './scan.ts';
-
-const words = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[^a-z ]/g, ' ')
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w));
-
-/** Every word of `food` appears as a whole word in `name` (case and plurals ignored). */
-function mentions(name: string, food: string): boolean {
-  const have = words(name);
-  const want = words(food);
-  return want.length > 0 && want.every((w) => have.includes(w));
-}
 
 export const FOOD_ICONS = [
   'carrot',
@@ -213,8 +199,26 @@ const BY_CATEGORY: Record<Category, FoodIcon> = {
 
 /** The icon for a food: by its name first, then by its category, then a plate. */
 export function foodIconFor(name: string, category: string | null | undefined): FoodIcon {
+  return iconByName(name) ?? BY_CATEGORY[(category ?? 'other') as Category] ?? 'plate';
+}
+
+function iconByName(name: string): FoodIcon | null {
   for (const [icon, words] of RULES) {
     if (words.some((w) => mentions(name, w))) return icon;
   }
-  return BY_CATEGORY[(category ?? 'other') as Category] ?? 'plate';
+  return null;
+}
+
+/** A recipe's picture: from its title ("Carrot salad"), else its first ingredient that is not a staple, else a plate. */
+export function recipeIconFor(recipe: {
+  title: string;
+  ingredients: readonly { name: string; pantry?: boolean }[];
+}): FoodIcon {
+  const fromTitle = iconByName(recipe.title);
+  if (fromTitle) return fromTitle;
+  for (const i of recipe.ingredients) {
+    const icon = i.pantry ? null : iconByName(i.name);
+    if (icon) return icon;
+  }
+  return 'plate';
 }

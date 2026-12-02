@@ -12,6 +12,7 @@ import {
   isLow,
   type Category as DomainCategory,
   type Dimension,
+  type FoodIcon,
   type Unit,
 } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
@@ -50,14 +51,19 @@ const tileColor: Record<Category, string> = {
 /** Food picture (Fluent Emoji) on a soft tile. The name picks the icon; the category is the fallback. */
 export function Tile({ name, category, size = 52 }: { name?: string; category: string | null; size?: number }) {
   const c = (categories as readonly string[]).includes(category ?? '') ? (category as Category) : 'other';
-  const svg = foodIconSvg[foodIconFor(name ?? '', c)];
-  const icon = Math.round(size * 0.62);
+  return <IconTile icon={foodIconFor(name ?? '', c)} background={tileColor[c]} size={size} />;
+}
+
+/** A food icon on a rounded tile. Decorative: the text next to it says what it is. */
+export function IconTile({ icon, background, size = 52 }: { icon: FoodIcon; background: string; size?: number }) {
+  const svg = foodIconSvg[icon];
+  const px = Math.round(size * 0.62);
   return (
     <View
       aria-hidden
-      style={[styles.tile, { width: size, height: size, borderRadius: size / 3.5, backgroundColor: tileColor[c] }]}
+      style={[styles.tile, { width: size, height: size, borderRadius: size / 3.5, backgroundColor: background }]}
     >
-      {svg ? <SvgXml xml={svg} width={icon} height={icon} /> : null}
+      {svg ? <SvgXml xml={svg} width={px} height={px} /> : null}
     </View>
   );
 }
