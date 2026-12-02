@@ -1,12 +1,14 @@
 // How stock is shown: categories, tile colours, unit names, quantity text and the status badge.
 // Copy and colours only; the rules (low, expiring, readable units) come from @fresh/domain.
 import { StyleSheet, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 import {
   CATEGORIES,
   bestDisplay,
   daysUntil,
   expiryBadge,
   expiryStatusOn,
+  foodIconFor,
   isLow,
   type Category as DomainCategory,
   type Dimension,
@@ -15,6 +17,7 @@ import {
 import { appConfig } from '@fresh/config';
 import { colors, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { foodIconSvg } from '@/features/stock/food-icons.generated';
 import type { Item } from '@/features/stock/stock';
 
 // The category list itself lives in the domain package (shared with scan rules).
@@ -32,25 +35,30 @@ export const categoryLabel: Record<Category, string> = {
   other: 'Other',
 };
 
-// Placeholder tiles until real food photos exist (DESIGN.md known gap).
+// Soft background per category, so the coloured food icon stays the thing you notice.
 const tileColor: Record<Category, string> = {
-  produce: colors.leaf,
+  produce: colors.okTint,
   dairy: colors.cream,
   meat: colors.alertTint,
   bakery: colors.warnTint,
-  pantry: colors.butter,
+  pantry: colors.warnTint,
   frozen: colors.okTint,
-  drinks: colors.border,
-  other: colors.border,
+  drinks: colors.cream,
+  other: colors.cream,
 };
 
-export function Tile({ category, size = 52 }: { category: string | null; size?: number }) {
+/** Food picture (Fluent Emoji) on a soft tile. The name picks the icon; the category is the fallback. */
+export function Tile({ name, category, size = 52 }: { name?: string; category: string | null; size?: number }) {
   const c = (categories as readonly string[]).includes(category ?? '') ? (category as Category) : 'other';
+  const svg = foodIconSvg[foodIconFor(name ?? '', c)];
+  const icon = Math.round(size * 0.62);
   return (
     <View
       aria-hidden
       style={[styles.tile, { width: size, height: size, borderRadius: size / 3.5, backgroundColor: tileColor[c] }]}
-    />
+    >
+      {svg ? <SvgXml xml={svg} width={icon} height={icon} /> : null}
+    </View>
   );
 }
 
@@ -124,7 +132,7 @@ function Pill({ text, bg, fg }: { text: string; bg: string; fg: 'tomato' | 'ink'
 }
 
 const styles = StyleSheet.create({
-  tile: { borderWidth: 1, borderColor: colors.border },
+  tile: { borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   pill: {
     paddingHorizontal: space.md,
     paddingVertical: space.xs + 2,

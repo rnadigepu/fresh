@@ -134,7 +134,7 @@ export default function Fridge() {
                 onPress={() => router.push({ pathname: '/stock/[itemId]', params: { itemId: item.id } })}
                 style={[styles.row, i > 0 && styles.divider]}
               >
-                <Tile category={item.category} />
+                <Tile name={item.name} category={item.category} />
                 <View style={styles.flex}>
                   <AppText variant="title" style={styles.name}>
                     {item.name}
