@@ -26,6 +26,15 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
+    [
+      'expo-camera',
+      {
+        cameraPermission:
+          'The camera is used only when you scan your fridge or a receipt. Photos are read and then discarded, never stored.',
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
     'expo-font',
     ['expo-splash-screen', { backgroundColor: colors.cream, image: './assets/splash-icon.png', imageWidth: 160 }],
     [

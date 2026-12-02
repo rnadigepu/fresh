@@ -27,10 +27,12 @@ import { TextField } from '@/components/text-field';
 import { supabase } from '@/lib/supabase';
 import { addDays, localToday } from '@/lib/dates';
 import { useStock, type ScanConfirmLine } from '@/features/stock/stock';
+import { takeScanHandoff } from '@/features/scan/handoff';
+import { useHousehold } from '@/features/household/household';
 import { quantityText, Tile, unitLabel } from '@/features/stock/presentation';
 
 type Kind = 'fridge' | 'receipt';
-type Photo = { uri: string; data: string };
+export type Photo = { uri: string; data: string };
 /** A scan line plus the ids that make confirming it retry-safe. */
 type Row = ScanLine & { key: string; entryId: string; newItemId: string };
 
@@ -51,13 +53,13 @@ const errorText: Record<string, string> = {
   ai_unavailable: 'Scanning is not available right now. Please try again shortly.',
 };
 
-async function shrink(uri: string): Promise<Photo> {
+export async function shrink(uri: string): Promise<Photo> {
   const ref = await ImageManipulator.manipulate(uri).resize({ width: MAX_EDGE }).renderAsync();
   const out = await ref.saveAsync({ base64: true, compress: 0.7, format: SaveFormat.JPEG });
   return { uri: out.uri, data: out.base64 ?? '' };
 }
 
-async function readPhotos(kind: Kind, photos: Photo[]): Promise<{ mock: boolean; result: unknown }> {
+export async function readPhotos(kind: Kind, photos: Photo[]): Promise<{ mock: boolean; result: unknown }> {
   const { data, error } = await supabase.functions.invoke('scan', {
     body: { kind, images: photos.map((p) => ({ mediaType: 'image/jpeg', data: p.data })) },
   });
@@ -76,13 +78,26 @@ async function readPhotos(kind: Kind, photos: Photo[]): Promise<{ mock: boolean;
 
 export function ScanFlow({ kind }: { kind: Kind }) {
   const stock = useStock();
+  const { isScreen } = useHousehold();
   const [photos, setPhotos] = useState<Photo[]>([]);
-  const [stage, setStage] = useState<'pick' | 'reading' | 'confirm'>('pick');
-  const [rows, setRows] = useState<Row[]>([]);
-  const [mock, setMock] = useState(false);
+  // A read already done by the fridge screen camera (fridge-scan) starts straight at the confirmation list.
+  const [handoff] = useState(() => {
+    const h = takeScanHandoff(kind);
+    return h ? { mock: h.mock, clean: normaliseScanResult(h.result) } : null;
+  });
+  const [stage, setStage] = useState<'pick' | 'reading' | 'confirm'>(handoff ? 'confirm' : 'pick');
+  const [rows, setRows] = useState<Row[]>(() =>
+    (handoff?.clean.lines ?? []).map((l) => ({
+      ...l,
+      key: randomUUID(),
+      entryId: randomUUID(),
+      newItemId: randomUUID(),
+    })),
+  );
+  const [mock, setMock] = useState(handoff?.mock ?? false);
   const [meta, setMeta] = useState<{ store: string | null; totalCents: number | null }>({
-    store: null,
-    totalCents: null,
+    store: handoff?.clean.store ?? null,
+    totalCents: handoff?.clean.totalCents ?? null,
   });
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -193,7 +208,7 @@ export function ScanFlow({ kind }: { kind: Kind }) {
     try {
       await stock.confirmScan(kind === 'receipt' ? 'bought' : 'scan_confirmed', lines);
       router.dismissAll();
-      router.navigate('/fridge');
+      router.navigate(isScreen ? '/fridge-screen' : '/fridge');
     } catch (e) {
       setError((e as Error).message);
     } finally {

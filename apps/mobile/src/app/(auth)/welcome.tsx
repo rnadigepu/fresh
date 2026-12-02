@@ -35,6 +35,11 @@ export default function Welcome() {
           <Button label="Get started" variant="secondary" onPress={() => router.push('/sign-in')} />
           <Button label="See how it works" variant="text" onPress={() => router.push('/tour')} />
           <Button label="I already have an account" variant="text" onPress={() => router.push('/sign-in')} />
+          <Button
+            label="Use this phone as a fridge screen"
+            variant="text"
+            onPress={() => router.push('/pair-screen')}
+          />
         </View>
       </SafeAreaView>
     </View>
