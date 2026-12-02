@@ -537,6 +537,28 @@ do $$ declare u numeric; e boolean; begin
   if u <> 350 or e then raise exception 'FAIL: bread unit price %, estimate %', u, e; end if;
 end $$;
 
+-- 33. A ledger row inserted directly (not through a server function) still cannot take food below zero,
+--     and signed-out callers cannot run the membership checks. Milk is 400 ml here.
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+do $$ declare b numeric; begin
+  begin
+    insert into public.stock_ledger (household_id, item_id, delta, reason, created_by)
+    values ('a0000000-0000-0000-0000-00000000000a', '11111111-0000-0000-0000-000000000001', -401, 'used_up',
+            'aaaaaaaa-0000-0000-0000-000000000001');
+    raise exception 'FAIL: direct insert took milk below zero';
+  exception when sqlstate 'P0001' then null; end;
+  select balance into b from public.stock_balances where item_id = '11111111-0000-0000-0000-000000000001';
+  if b <> 400 then raise exception 'FAIL: milk changed to % after a rejected insert', b; end if;
+end $$;
+do $$ begin
+  if has_function_privilege('anon', 'public.is_household_member(uuid)', 'execute') then
+    raise exception 'FAIL: anon can run is_household_member';
+  end if;
+  if has_function_privilege('anon', 'public.is_household_owner(uuid)', 'execute') then
+    raise exception 'FAIL: anon can run is_household_owner';
+  end if;
+end $$;
+
 -- 10. Deleting a household cascades cleanly, including ledger rows (account deletion path).
 select pg_temp.as_super();
 delete from public.households where id = 'a0000000-0000-0000-0000-00000000000a';

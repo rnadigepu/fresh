@@ -7,6 +7,7 @@
 import Anthropic from 'npm:@anthropic-ai/sdk@1.10.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { appConfig } from '../../../packages/config/src/index.ts';
+import { checkLimits } from '../_shared/limits.ts';
 import { normalisePriceEstimates, PRICE_UNIT, type Dimension } from '../../../packages/domain/src/index.ts';
 
 const PROMPT_VERSION = 1;
@@ -85,16 +86,15 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
   if (!apiKey) return reply(200, { estimated: 0, mock: true });
 
-  // Spending safety cap per household per calendar month (UTC).
-  const now = new Date();
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  const { count } = await userDb
-    .from('audit_log')
-    .select('id', { count: 'exact', head: true })
-    .eq('household_id', householdId)
-    .eq('action', 'prices')
-    .gte('created_at', monthStart);
-  if ((count ?? 0) >= appConfig.limits.maxPriceRequestsPerHouseholdPerMonth) return fail(429, 'monthly_limit');
+  // Spending safety caps: a short burst window and the calendar month (packages/config).
+  const limited = await checkLimits(
+    userDb,
+    householdId,
+    'prices',
+    appConfig.limits.maxPriceRequestsPerHouseholdPerMonth,
+    appConfig.burst.priceRequests,
+  );
+  if (limited) return fail(429, limited);
 
   const admin = createClient(url, serviceKey);
   const list = items.map((i) => `- id ${i.id}: ${i.name} (price per ${PRICE_UNIT[i.dimension]})`).join('\n');

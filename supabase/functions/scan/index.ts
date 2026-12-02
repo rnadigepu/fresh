@@ -8,6 +8,7 @@
 import Anthropic from 'npm:@anthropic-ai/sdk@1.10.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { appConfig } from '../../../packages/config/src/index.ts';
+import { checkLimits } from '../_shared/limits.ts';
 import { OUTPUT_SCHEMA, PROMPT_VERSION, SYSTEM_PROMPT, userText } from './prompt-v1.ts';
 import sampleFridge from './sample-fridge.json' with { type: 'json' };
 import sampleReceipt from './sample-receipt.json' with { type: 'json' };
@@ -41,7 +42,11 @@ Deno.serve(async (req) => {
   const { data: userData } = await userDb.auth.getUser();
   const user = userData?.user;
   if (!user) return fail(401, 'not_signed_in');
-  const { data: member } = await userDb.from('household_members').select('household_id').eq('user_id', user.id).maybeSingle();
+  const { data: member } = await userDb
+    .from('household_members')
+    .select('household_id')
+    .eq('user_id', user.id)
+    .maybeSingle();
   if (!member) return fail(403, 'no_household');
   const householdId = member.household_id as string;
 
@@ -66,16 +71,15 @@ Deno.serve(async (req) => {
     photos.push({ mediaType: mediaType as MediaType, data });
   }
 
-  // 3. Spending safety cap per household per calendar month (UTC).
-  const now = new Date();
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  const { count } = await userDb
-    .from('audit_log')
-    .select('id', { count: 'exact', head: true })
-    .eq('household_id', householdId)
-    .eq('action', 'scan')
-    .gte('created_at', monthStart);
-  if ((count ?? 0) >= appConfig.limits.maxScansPerHouseholdPerMonth) return fail(429, 'monthly_limit');
+  // 3. Spending safety caps: a short burst window and the calendar month (packages/config).
+  const limited = await checkLimits(
+    userDb,
+    householdId,
+    'scan',
+    appConfig.limits.maxScansPerHouseholdPerMonth,
+    appConfig.burst.scans,
+  );
+  if (limited) return fail(429, limited);
 
   const admin = createClient(url, serviceKey);
   const audit = (meta: Record<string, unknown>) =>

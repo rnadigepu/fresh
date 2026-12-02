@@ -113,7 +113,12 @@ export default function Cook() {
         {matches.map((m, i) => {
           const note = stockNote(m, s.items);
           return (
-            <View key={`${m.line.name}-${i}`} style={styles.line}>
+            <View
+              key={`${m.line.name}-${i}`}
+              style={styles.line}
+              accessible
+              accessibilityLabel={`${amountText(m)}. ${statusLabel[m.status]}. ${note.text}`}
+            >
               <StatusDot status={m.status} />
               <View style={styles.flex}>
                 <AppText style={styles.amount}>{amountText(m)}</AppText>
@@ -153,18 +158,20 @@ export default function Cook() {
   );
 }
 
+// Read aloud with each ingredient, so the status is not shown by colour alone.
+const statusLabel: Record<IngredientStatus, string> = {
+  have: 'In your fridge',
+  unmeasured: 'In your fridge',
+  short: 'Not enough',
+  missing: 'Missing',
+  pantry: 'Kitchen staple',
+};
+
 function StatusDot({ status }: { status: IngredientStatus }) {
   const ok = status === 'have' || status === 'unmeasured';
-  const label = {
-    have: 'In your fridge',
-    unmeasured: 'In your fridge',
-    short: 'Not enough',
-    missing: 'Missing',
-    pantry: 'Kitchen staple',
-  }[status];
   const bg = ok ? colors.basil : status === 'pantry' ? colors.border : colors.warnTint;
   return (
-    <View accessibilityLabel={label} style={[styles.dot, { backgroundColor: bg }]}>
+    <View aria-hidden style={[styles.dot, { backgroundColor: bg }]}>
       {ok ? (
         <Svg width={16} height={16} viewBox="0 0 24 24" aria-hidden>
           <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={colors.cream} strokeWidth={3} fill="none" strokeLinecap="round" />

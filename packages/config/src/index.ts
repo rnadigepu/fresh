@@ -40,6 +40,14 @@ export const appConfig = {
     maxPriceRequestsPerHouseholdPerMonth: 300,
   },
 
+  // Short-window safety caps on the AI endpoints, per household (Milestone 6 hardening).
+  burst: {
+    windowMinutes: 10,
+    scans: 15,
+    recipeRequests: 10,
+    priceRequests: 10,
+  },
+
   features: {
     // Local defaults; remote flags override these in production.
     fridgeScreenMode: true,
