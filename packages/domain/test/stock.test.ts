@@ -14,6 +14,7 @@ import {
   suggestReason,
   unitsFor,
   type StockItem,
+  normaliseItemName,
 } from '../src/index.ts';
 
 // --- Expiry by local calendar date --------------------------------------------------------------
@@ -139,4 +140,12 @@ test('expiring filter shows soonest first, expired at the top', () => {
 
 test('all items: low first, then by expiry, then by name', () => {
   assert.deepEqual(filterInventory(items, 'all', today).map((i) => i.id), ['eggs', 'milk', 'old', 'lettuce', 'cheddar']);
+});
+
+test('item names are tidied; empty or too long names are refused', () => {
+  assert.equal(normaliseItemName('  Greek   yogurt '), 'Greek yogurt');
+  assert.equal(normaliseItemName('   '), null);
+  assert.equal(normaliseItemName(''), null);
+  assert.equal(normaliseItemName('a'.repeat(80)), 'a'.repeat(80));
+  assert.equal(normaliseItemName('a'.repeat(81)), null);
 });

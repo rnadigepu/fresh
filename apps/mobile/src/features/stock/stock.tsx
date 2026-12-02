@@ -2,7 +2,7 @@
 // functions from migration 20261202010000 (one transaction each, safe to retry). Rules live in @fresh/domain.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { randomUUID } from 'expo-crypto';
-import type { Dimension, ManualReason, StockItem, Unit } from '@fresh/domain';
+import { normaliseItemName, type Dimension, type ManualReason, type StockItem, type Unit } from '@fresh/domain';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/features/household/household';
 
@@ -60,6 +60,8 @@ type StockApi = StockState & {
     expiry?: { date: string | null },
   ) => Promise<void>;
   removeItem: (itemId: string, reason: 'used_up' | 'thrown_away') => Promise<void>;
+  /** Rename an item; its open shopping list lines take the new name too. */
+  renameItem: (itemId: string, name: string) => Promise<void>;
   setShoppingDone: (id: string, done: boolean) => Promise<void>;
   addShoppingItem: (name: string, quantityText: string | null) => Promise<void>;
   confirmScan: (reason: 'scan_confirmed' | 'bought', lines: ScanConfirmLine[]) => Promise<void>;
@@ -186,6 +188,13 @@ export function StockProvider({ children }: { children: ReactNode }) {
           p_item: itemId,
           p_reason: reason,
         });
+        check(error);
+        await refresh();
+      },
+      async renameItem(itemId, name) {
+        const clean = normaliseItemName(name);
+        if (!clean) throw new Error('Enter a name of 1 to 80 characters.');
+        const { error } = await supabase.rpc('rename_item', { p_item: itemId, p_name: clean });
         check(error);
         await refresh();
       },

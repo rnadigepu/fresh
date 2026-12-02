@@ -621,6 +621,7 @@ export type Database = {
         Args: { p_entry_id: string; p_item: string; p_reason: string };
         Returns: undefined;
       };
+      rename_item: { Args: { p_item: string; p_name: string }; Returns: string };
       sync_low_stock: { Args: { p_item: string }; Returns: undefined };
     };
     Enums: {
