@@ -14,6 +14,7 @@ import {
   POPULAR_CUISINES,
   rankRecipes,
   recipeDiets,
+  recipeIconFor,
   type RecipeFilter,
 } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
@@ -25,6 +26,7 @@ import { useHousehold } from '@/features/household/household';
 import { dietLabel } from '@/features/household/labels';
 import { useRecipes } from '@/features/recipes/recipes';
 import { HeroCard, NeedBadge } from '@/features/recipes/presentation';
+import { IconTile } from '@/features/stock/presentation';
 import { useStock } from '@/features/stock/stock';
 import { localToday } from '@/lib/dates';
 
@@ -147,7 +149,11 @@ export default function Recipes() {
                   onPress={() => open(x.recipe.id)}
                   style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
                 >
-                  <View aria-hidden style={[styles.tile, { backgroundColor: i % 2 ? colors.leaf : colors.butter }]} />
+                  <IconTile
+                    icon={recipeIconFor(x.recipe)}
+                    background={i % 2 ? colors.okTint : colors.warnTint}
+                    size={56}
+                  />
                   <View style={styles.flex}>
                     <AppText variant="title">{x.recipe.title}</AppText>
                     <AppText color="muted">
@@ -266,7 +272,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg + 8,
     padding: space.lg,
   },
-  tile: { width: 56, height: 56, borderRadius: radii.md },
   notice: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
