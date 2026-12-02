@@ -162,7 +162,7 @@ function StockForm({ item }: { item: Item }) {
       </ScrollView>
 
       <View style={[styles.card, styles.row]}>
-        <Tile category={item.category} size={56} />
+        <Tile name={item.name} category={item.category} size={56} />
         <View style={styles.flex}>
           <AppText variant="heading">{item.name}</AppText>
           <AppText color="muted">
