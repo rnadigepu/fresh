@@ -1,0 +1,280 @@
+// Rules for recipe ideas and cooking. The AI's answer is untrusted input: it is checked and tidied here, then
+// every recipe must also pass filterRecipes (allergens.ts) before anyone sees it. Pure: no clock, no network.
+import { ALLERGENS, DIETS } from './profile.ts';
+import type { Allergen, Diet, Recipe, RecipeIngredient } from './allergens.ts';
+import { isLow } from './ledger.ts';
+import { matchExistingItem } from './scan.ts';
+import { daysUntil, type StockItem } from './stock.ts';
+import { dimensionOf, toBase, type Unit } from './units.ts';
+
+const RECIPE_UNITS: readonly Unit[] = ['g', 'kg', 'ml', 'l', 'tsp', 'tbsp', 'cup', 'each'];
+export const MAX_RECIPES = 8;
+const MAX_INGREDIENTS = 20;
+const MAX_STEPS = 12;
+const MAX_TIMER_SECONDS = 4 * 60 * 60;
+
+export interface RecipeLine extends RecipeIngredient {
+  /** null means "to taste" or "a pinch": shown, never deducted. */
+  quantity: number | null;
+  unit: Unit | null;
+  /** The fridge item the model says this uses. Checked against the fridge before use. */
+  itemId: string | null;
+  /** Kitchen staple (salt, oil, pepper): not expected to be tracked in the fridge. */
+  pantry: boolean;
+}
+
+export interface RecipeStep {
+  title: string;
+  text: string;
+  /** Countdown for this step, if it has a wait ("cook for 2 minutes"). */
+  timerSeconds: number | null;
+}
+
+export interface FullRecipe extends Recipe {
+  minutes: number;
+  servings: number;
+  ingredients: RecipeLine[];
+  steps: RecipeStep[];
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
+/**
+ * A tag list from the model. Anything malformed means UNKNOWN (undefined), which the safety filter treats as
+ * unsafe. Unknown words are dropped, so "mustard" (not tracked) does not hide the known ones.
+ */
+function tagList<T extends string>(v: unknown, allowed: readonly T[]): T[] | undefined {
+  if (!Array.isArray(v) || !v.every((x) => typeof x === 'string')) return undefined;
+  return [...new Set(v.filter((x): x is T => allowed.includes(x as T)))];
+}
+
+function cleanLine(raw: unknown): RecipeLine | null {
+  if (!isObj(raw)) return null;
+  const name = text(raw.name, 80);
+  if (!name) return null;
+  const q = num(raw.quantity);
+  const unit = RECIPE_UNITS.includes(raw.unit as Unit) ? (raw.unit as Unit) : null;
+  const quantity = q !== null && q > 0 && q < 100000 && unit ? q : null;
+  return {
+    name,
+    quantity,
+    unit: quantity === null ? null : unit,
+    itemId: typeof raw.itemId === 'string' && raw.itemId ? raw.itemId : null,
+    pantry: raw.pantry === true,
+    allergens: tagList<Allergen>(raw.allergens, ALLERGENS),
+    compatibleDiets: tagList<Diet>(raw.compatibleDiets, DIETS),
+  };
+}
+
+function cleanStep(raw: unknown, i: number): RecipeStep | null {
+  if (!isObj(raw)) return null;
+  const body = text(raw.text, 600);
+  if (!body) return null;
+  const t = num(raw.timerSeconds);
+  return {
+    title: text(raw.title, 60) || `Step ${i + 1}`,
+    text: body,
+    timerSeconds: t !== null && t >= 10 && t <= MAX_TIMER_SECONDS ? Math.round(t) : null,
+  };
+}
+
+/** Checks and tidies the model's answer. Recipes without ingredients or steps are dropped. */
+export function normaliseRecipeResult(raw: unknown, batchId: string): FullRecipe[] {
+  const list = isObj(raw) && Array.isArray(raw.recipes) ? raw.recipes : [];
+  const out: FullRecipe[] = [];
+  for (const r of list) {
+    if (!isObj(r)) continue;
+    const title = text(r.title, 80);
+    const ingredients = (Array.isArray(r.ingredients) ? r.ingredients : [])
+      .slice(0, MAX_INGREDIENTS)
+      .map(cleanLine)
+      .filter((x): x is RecipeLine => x !== null);
+    const steps = (Array.isArray(r.steps) ? r.steps : [])
+      .slice(0, MAX_STEPS)
+      .map(cleanStep)
+      .filter((x): x is RecipeStep => x !== null);
+    if (!title || ingredients.length === 0 || steps.length === 0) continue;
+    const minutes = num(r.minutes);
+    const servings = num(r.servings);
+    out.push({
+      id: `${batchId}-${out.length}`,
+      title,
+      minutes: minutes !== null && minutes > 0 && minutes <= 600 ? Math.round(minutes) : 30,
+      servings: servings !== null && servings >= 1 && servings <= 20 ? Math.round(servings) : 2,
+      ingredients,
+      steps,
+    });
+    if (out.length === MAX_RECIPES) break;
+  }
+  return out;
+}
+
+/** Diets every ingredient is tagged with. Display only; safety comes from filterRecipes. */
+export function recipeDiets(recipe: FullRecipe): Diet[] {
+  return DIETS.filter((d) => recipe.ingredients.every((i) => i.compatibleDiets?.includes(d)));
+}
+
+// ---------------------------------------------------------------------------
+// Matching ingredients to the fridge
+// ---------------------------------------------------------------------------
+export type IngredientStatus =
+  | 'have' // in the fridge, enough
+  | 'short' // in the fridge, not enough
+  | 'missing' // not in the fridge
+  | 'pantry' // staple, not tracked
+  | 'unmeasured'; // in the fridge, but no amount we can deduct ("to taste", or a unit that cannot convert)
+
+export interface IngredientMatch {
+  line: RecipeLine;
+  item: StockItem | null;
+  /** Amount needed in the item's base unit, when it can be worked out. */
+  needBase: number | null;
+  status: IngredientStatus;
+}
+
+export function matchIngredients(recipe: FullRecipe, items: readonly StockItem[]): IngredientMatch[] {
+  return recipe.ingredients.map((line) => {
+    const byId = line.itemId ? items.find((i) => i.id === line.itemId) : undefined;
+    const item = byId ?? matchExistingItem(line.name, items);
+    if (!item || item.balance <= 0) {
+      return { line, item: item ?? null, needBase: null, status: line.pantry && !item ? 'pantry' : 'missing' };
+    }
+    if (line.quantity === null || line.unit === null || dimensionOf(line.unit) !== item.dimension) {
+      return { line, item, needBase: null, status: 'unmeasured' };
+    }
+    const needBase = toBase(line.quantity, line.unit);
+    return { line, item, needBase, status: item.balance + 1e-9 >= needBase ? 'have' : 'short' };
+  });
+}
+
+/** How many ingredients you would need to buy ("Need 1"). */
+export const needCount = (matches: readonly IngredientMatch[]) =>
+  matches.filter((m) => m.status === 'missing' || m.status === 'short').length;
+
+// ---------------------------------------------------------------------------
+// Ranking and quick filters
+// ---------------------------------------------------------------------------
+export interface RankedRecipe {
+  recipe: FullRecipe;
+  matches: IngredientMatch[];
+  need: number;
+  /** Fridge items this recipe uses that expire within the "soon" window, soonest first. */
+  usesExpiring: StockItem[];
+  /** How many different fridge items it uses. */
+  usesItems: number;
+}
+
+/**
+ * WORKFLOWS.md: expiring items first, then how much stock is used. Ties: fewer to buy, then quicker, then title.
+ */
+export function rankRecipes(
+  recipes: readonly FullRecipe[],
+  items: readonly StockItem[],
+  today: string,
+  soonDays = 3,
+): RankedRecipe[] {
+  const ranked = recipes.map((recipe) => {
+    const matches = matchIngredients(recipe, items);
+    const used = [
+      ...new Map(
+        matches.filter((m) => m.item && m.status !== 'missing').map((m) => [m.item!.id, m.item!] as const),
+      ).values(),
+    ];
+    const days = (i: StockItem) => daysUntil(i.expiryDate, today);
+    const usesExpiring = used
+      .filter((i) => {
+        const d = days(i);
+        return d !== null && d <= soonDays;
+      })
+      .sort((a, b) => days(a)! - days(b)!);
+    return { recipe, matches, need: needCount(matches), usesExpiring, usesItems: used.length };
+  });
+  const soonest = (r: RankedRecipe) =>
+    r.usesExpiring.length ? daysUntil(r.usesExpiring[0]!.expiryDate, today)! : Number.POSITIVE_INFINITY;
+  return ranked.sort(
+    (a, b) =>
+      b.usesExpiring.length - a.usesExpiring.length ||
+      soonest(a) - soonest(b) ||
+      b.usesItems - a.usesItems ||
+      a.need - b.need ||
+      a.recipe.minutes - b.recipe.minutes ||
+      a.recipe.title.localeCompare(b.recipe.title),
+  );
+}
+
+export type RecipeFilter = 'quick' | 'use_it_up' | 'have_all';
+export const QUICK_MINUTES = 20;
+
+export function applyRecipeFilters(ranked: readonly RankedRecipe[], filters: readonly RecipeFilter[]): RankedRecipe[] {
+  return ranked.filter(
+    (r) =>
+      (!filters.includes('quick') || r.recipe.minutes <= QUICK_MINUTES) &&
+      (!filters.includes('use_it_up') || r.usesExpiring.length > 0) &&
+      (!filters.includes('have_all') || r.need === 0),
+  );
+}
+
+/** The short reason on the best match card. */
+export function bestMatchReason(r: RankedRecipe): string {
+  if (r.usesExpiring.length > 0) return `uses ${r.usesExpiring[0]!.name.toLowerCase()} before it spoils`;
+  if (r.need === 0) return 'you have everything';
+  return `uses ${r.usesItems} of your items`;
+}
+
+// ---------------------------------------------------------------------------
+// "I cooked this"
+// ---------------------------------------------------------------------------
+export interface CookChange {
+  item: StockItem;
+  beforeBase: number;
+  afterBase: number;
+  /** Drops to or below its low threshold, so it joins the shopping list. */
+  becomesLow: boolean;
+}
+
+export interface CookPlan {
+  /** One per fridge item, negative base amounts. Write them in ONE transaction. */
+  lines: { itemId: string; deltaBase: number }[];
+  changes: CookChange[];
+  /** Ingredients that cannot be taken from the fridge: missing, or no amount we can deduct. */
+  notDeducted: RecipeLine[];
+}
+
+/** What cooking takes from the fridge. Takes what is needed, never more than what is there. */
+export function planRecipeCook(matches: readonly IngredientMatch[]): CookPlan {
+  const need = new Map<string, { item: StockItem; base: number }>();
+  const notDeducted: RecipeLine[] = [];
+  for (const m of matches) {
+    if (m.status === 'pantry') continue;
+    if (!m.item || m.needBase === null || m.status === 'missing') {
+      notDeducted.push(m.line);
+      continue;
+    }
+    const prev = need.get(m.item.id);
+    need.set(m.item.id, { item: m.item, base: (prev?.base ?? 0) + m.needBase });
+  }
+  const lines: CookPlan['lines'] = [];
+  const changes: CookChange[] = [];
+  for (const { item, base } of need.values()) {
+    const take = Math.min(base, Math.max(item.balance, 0));
+    if (take <= 0) continue;
+    const afterBase = item.balance - take;
+    lines.push({ itemId: item.id, deltaBase: -take });
+    const info = { id: item.id, dimension: item.dimension, lowThreshold: item.lowThreshold };
+    changes.push({
+      item,
+      beforeBase: item.balance,
+      afterBase,
+      becomesLow: !isLow(info, item.balance) && isLow(info, afterBase),
+    });
+  }
+  return { lines, changes, notDeducted };
+}
+
+/** Format a countdown as m:ss. */
+export function formatTimer(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}

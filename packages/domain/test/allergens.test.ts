@@ -61,3 +61,74 @@ test('avoided food does not match unrelated words', () => {
   const r: Recipe = { id: 'r7', title: 'Salad', ingredients: [{ name: 'porkchop seasoning free herbs', allergens: [] }] };
   assert.equal(filterRecipes([r], [noPork]).safe.length, 1);
 });
+
+// --- Milestone 4: the model's tags are not trusted on their own ----------------------------------
+
+const milkAllergic: MemberProfile = { memberId: 'f', allergies: ['milk'], avoidedFoods: [], diets: [] };
+
+test('an ingredient whose name says milk is excluded even when tagged allergen-free', () => {
+  const r: Recipe = { id: 'r8', title: 'Toastie', ingredients: [{ name: 'Cheddar cheese', allergens: [] }] };
+  const out = filterRecipes([r], [milkAllergic]);
+  assert.equal(out.safe.length, 0);
+  assert.equal(out.excluded[0]?.reasons[0]?.kind, 'allergen');
+});
+
+test('an allergen named only in the steps excludes the recipe', () => {
+  const r: Recipe = {
+    id: 'r9',
+    title: 'Noodle bowl',
+    ingredients: [{ name: 'rice noodles', allergens: [] }],
+    steps: [{ title: 'Serve', text: 'Top with crushed peanuts.' }],
+  };
+  const out = filterRecipes([r], [nutAllergic]);
+  assert.equal(out.safe.length, 0);
+  assert.ok(out.excluded[0]?.reasons.some((x) => x.kind === 'mentioned_in_text'));
+});
+
+test('an avoided food named only in the title or steps excludes the recipe', () => {
+  const r: Recipe = {
+    id: 'r10',
+    title: 'Rice bowl',
+    ingredients: [{ name: 'rice', allergens: [], compatibleDiets: ['vegetarian'] }],
+    steps: [{ text: 'Garnish with sliced mushrooms if you like.' }],
+  };
+  assert.equal(filterRecipes([r], [noMushrooms]).safe.length, 0);
+  const titled: Recipe = { id: 'r11', title: 'Mushroom risotto', ingredients: [{ name: 'rice', allergens: [] }] };
+  assert.equal(filterRecipes([titled], [noMushrooms]).safe.length, 0);
+});
+
+test('meat tagged vegetarian still breaks a vegetarian diet', () => {
+  const r: Recipe = { id: 'r12', title: 'Wrap', ingredients: [
+    { name: 'chicken thigh', allergens: [], compatibleDiets: ['vegetarian'] },
+  ] };
+  const out = filterRecipes([r], [vegetarian]);
+  assert.equal(out.safe.length, 0);
+  assert.equal(out.excluded[0]?.reasons[0]?.kind, 'diet');
+});
+
+test('gluten allergy blocks wheat words in an untagged-looking name', () => {
+  const coeliac: MemberProfile = { memberId: 'g', allergies: ['gluten'], avoidedFoods: [], diets: [] };
+  const r: Recipe = { id: 'r13', title: 'Bake', ingredients: [{ name: 'plain flour', allergens: [] }] };
+  assert.equal(filterRecipes([r], [coeliac]).safe.length, 0);
+});
+
+test('halal excludes pork and alcohol by name', () => {
+  const halal: MemberProfile = { memberId: 'h', allergies: [], avoidedFoods: [], diets: ['halal'] };
+  const pork: Recipe = { id: 'r14', title: 'Fried rice', ingredients: [
+    { name: 'bacon', allergens: [], compatibleDiets: ['halal'] },
+  ] };
+  const wine: Recipe = { id: 'r15', title: 'Stew', ingredients: [
+    { name: 'carrots', allergens: [], compatibleDiets: ['halal'] },
+  ], steps: [{ text: 'Add a splash of white wine.' }] };
+  assert.equal(filterRecipes([pork, wine], [halal]).safe.length, 0);
+});
+
+test('a recipe with clean names, tags and steps is still kept', () => {
+  const r: Recipe = {
+    id: 'r16',
+    title: 'Carrot salad',
+    ingredients: [{ name: 'carrots', allergens: [], compatibleDiets: ['vegetarian', 'vegan'] }],
+    steps: [{ title: 'Prep', text: 'Grate the carrots and season with salt.' }],
+  };
+  assert.equal(filterRecipes([r], [nutAllergic, milkAllergic, vegetarian, noMushrooms]).safe.length, 1);
+});

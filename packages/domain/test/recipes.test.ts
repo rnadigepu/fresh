@@ -1,0 +1,169 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  applyRecipeFilters,
+  bestMatchReason,
+  filterRecipes,
+  formatTimer,
+  matchIngredients,
+  needCount,
+  normaliseRecipeResult,
+  planRecipeCook,
+  rankRecipes,
+  recipeDiets,
+  type FullRecipe,
+  type MemberProfile,
+  type StockItem,
+} from '../src/index.ts';
+
+const sample = JSON.parse(readFileSync(new URL('./fixtures/recipes-sample.json', import.meta.url), 'utf8'));
+const TODAY = '2026-12-02';
+
+const fridge: StockItem[] = [
+  { id: 'eggs', name: 'Eggs', dimension: 'count', lowThreshold: 2, balance: 2, expiryDate: '2026-12-20' },
+  { id: 'cheddar', name: 'Cheddar', dimension: 'mass', lowThreshold: 100, balance: 200, expiryDate: '2026-12-30' },
+  { id: 'carrots', name: 'Carrots', dimension: 'count', lowThreshold: 2, balance: 5, expiryDate: '2026-12-10' },
+  { id: 'lettuce', name: 'Lettuce', dimension: 'count', lowThreshold: 1, balance: 1, expiryDate: '2026-12-03' },
+];
+
+const [omelette, wraps] = normaliseRecipeResult(sample, 'b1') as [FullRecipe, FullRecipe];
+
+// --- Cleaning the model's answer ------------------------------------------------------------------
+
+test('recipes without a title, ingredients or steps are dropped; ids are stable per batch', () => {
+  const r = normaliseRecipeResult(sample, 'b1');
+  assert.deepEqual(r.map((x) => x.title), ['Carrot and cheddar omelette', 'Lettuce wraps']);
+  assert.deepEqual(r.map((x) => x.id), ['b1-0', 'b1-1']);
+  assert.deepEqual(normaliseRecipeResult(null, 'b'), []);
+  assert.deepEqual(normaliseRecipeResult({ recipes: 'no' }, 'b'), []);
+});
+
+test('malformed allergen tags become UNKNOWN, so the safety filter excludes them', () => {
+  const tortillas = wraps.ingredients.find((i) => i.name === 'tortillas')!;
+  assert.equal(tortillas.allergens, undefined);
+  const eggAllergic: MemberProfile = { memberId: 'm', allergies: ['eggs'], avoidedFoods: [], diets: [] };
+  const sesameAllergic: MemberProfile = { memberId: 's', allergies: ['sesame'], avoidedFoods: [], diets: [] };
+  assert.equal(filterRecipes([wraps], [sesameAllergic]).safe.length, 0); // unknown tags
+  assert.equal(filterRecipes([omelette], [eggAllergic]).safe.length, 0); // tagged eggs
+});
+
+test('a normalised recipe keeps its steps for the safety filter to read', () => {
+  const noCarrots: MemberProfile = { memberId: 'n', allergies: [], avoidedFoods: ['carrot'], diets: [] };
+  assert.equal(filterRecipes([omelette], [noCarrots]).safe.length, 0);
+  assert.ok(omelette.steps.every((s) => s.text.length > 0));
+});
+
+test('impossible timers are dropped; missing step titles get a number', () => {
+  assert.deepEqual(omelette.steps.map((s) => s.timerSeconds), [null, 120, null]);
+  assert.equal(wraps.steps[0]!.title, 'Step 1');
+  assert.equal(wraps.steps[0]!.timerSeconds, null);
+});
+
+test('"to taste" amounts are kept as unmeasured, never as zero', () => {
+  const salt = omelette.ingredients.find((i) => i.name === 'salt')!;
+  assert.equal(salt.quantity, null);
+  assert.equal(salt.unit, null);
+  assert.equal(salt.pantry, true);
+});
+
+test('at most 8 recipes are kept', () => {
+  const one = sample.recipes[0];
+  const many = { recipes: Array.from({ length: 12 }, () => one) };
+  assert.equal(normaliseRecipeResult(many, 'b').length, 8);
+});
+
+test('diets shown are only those every ingredient is tagged with', () => {
+  assert.deepEqual(recipeDiets(omelette), ['vegetarian', 'gluten_free']);
+});
+
+// --- Matching to the fridge ---------------------------------------------------------------------
+
+test('ingredients match by item id, falling back to the name', () => {
+  const m = matchIngredients(omelette, fridge);
+  assert.deepEqual(m.map((x) => x.status), ['have', 'have', 'have', 'pantry']);
+  const w = matchIngredients(wraps, fridge);
+  // The model's id is wrong, but the name finds the lettuce; there is only 1 of the 4 needed.
+  assert.equal(w[0]!.item?.id, 'lettuce');
+  assert.equal(w[0]!.status, 'short');
+  assert.equal(w[1]!.status, 'missing');
+  assert.equal(needCount(w), 2);
+});
+
+test('an amount in a unit that cannot convert is unmeasured, not guessed', () => {
+  const r: FullRecipe = {
+    ...omelette,
+    ingredients: [{ ...omelette.ingredients[1]!, quantity: 1, unit: 'each' }], // cheddar is weighed in grams
+  };
+  assert.equal(matchIngredients(r, fridge)[0]!.status, 'unmeasured');
+});
+
+test('an item with nothing left counts as missing', () => {
+  const empty = fridge.map((i) => (i.id === 'eggs' ? { ...i, balance: 0 } : i));
+  assert.equal(matchIngredients(omelette, empty)[0]!.status, 'missing');
+});
+
+// --- Ranking and filters --------------------------------------------------------------------------
+
+test('recipes using food that expires soon come first', () => {
+  const ranked = rankRecipes([omelette, wraps], fridge, TODAY);
+  assert.deepEqual(ranked.map((r) => r.recipe.title), ['Lettuce wraps', 'Carrot and cheddar omelette']);
+  assert.equal(bestMatchReason(ranked[0]!), 'uses lettuce before it spoils');
+  assert.equal(bestMatchReason(ranked[1]!), 'you have everything');
+});
+
+test('with nothing expiring, the recipe using more of the fridge wins', () => {
+  const fresh = fridge.map((i) => ({ ...i, expiryDate: null }));
+  const ranked = rankRecipes([wraps, omelette], fresh, TODAY);
+  assert.equal(ranked[0]!.recipe.title, 'Carrot and cheddar omelette');
+});
+
+test('quick filters: under 20 minutes, use it up, have everything', () => {
+  const ranked = rankRecipes([omelette, wraps], fridge, TODAY);
+  assert.equal(applyRecipeFilters(ranked, ['have_all']).length, 1);
+  assert.equal(applyRecipeFilters(ranked, ['use_it_up'])[0]!.recipe.title, 'Lettuce wraps');
+  assert.equal(applyRecipeFilters(ranked, ['quick']).length, 2);
+  assert.equal(applyRecipeFilters(ranked, ['quick', 'have_all', 'use_it_up']).length, 0);
+});
+
+// --- Cooking ----------------------------------------------------------------------------------------
+
+test('cooking takes each item once, in base units, and flags what becomes low', () => {
+  const plan = planRecipeCook(matchIngredients(omelette, fridge));
+  assert.deepEqual(plan.lines, [
+    { itemId: 'eggs', deltaBase: -2 },
+    { itemId: 'cheddar', deltaBase: -50 },
+    { itemId: 'carrots', deltaBase: -1 },
+  ]);
+  const eggs = plan.changes.find((c) => c.item.id === 'eggs')!;
+  assert.equal(eggs.afterBase, 0);
+  assert.equal(eggs.becomesLow, false); // 2 eggs with a threshold of 2 was already low
+  assert.deepEqual(plan.notDeducted, []);
+});
+
+test('an item crossing its threshold is flagged for the shopping list', () => {
+  const lots = fridge.map((i) => (i.id === 'cheddar' ? { ...i, balance: 140 } : i));
+  const plan = planRecipeCook(matchIngredients(omelette, lots));
+  assert.equal(plan.changes.find((c) => c.item.id === 'cheddar')!.becomesLow, true);
+});
+
+test('cooking never takes more than is there, and lists what it could not take', () => {
+  const plan = planRecipeCook(matchIngredients(wraps, fridge));
+  assert.deepEqual(plan.lines, [{ itemId: 'lettuce', deltaBase: -1 }]);
+  assert.deepEqual(plan.notDeducted.map((l) => l.name), ['tortillas']);
+});
+
+test('the same item used twice is added up into one deduction', () => {
+  const twice: FullRecipe = {
+    ...omelette,
+    ingredients: [omelette.ingredients[0]!, { ...omelette.ingredients[0]!, name: 'egg for glazing', quantity: 1 }],
+  };
+  const fiveEggs = fridge.map((i) => (i.id === 'eggs' ? { ...i, balance: 5 } : i));
+  assert.deepEqual(planRecipeCook(matchIngredients(twice, fiveEggs)).lines, [{ itemId: 'eggs', deltaBase: -3 }]);
+});
+
+test('timers show minutes and seconds', () => {
+  assert.equal(formatTimer(120), '2:00');
+  assert.equal(formatTimer(65), '1:05');
+  assert.equal(formatTimer(-3), '0:00');
+});
