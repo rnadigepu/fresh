@@ -51,7 +51,10 @@ export interface PromptHousehold {
 
 export function userText(items: readonly PromptItem[], h: PromptHousehold): string {
   const fridge = items
-    .map((i) => `- id ${i.id}: ${i.name}, ${i.amount}${i.expiresInDays === null ? '' : `, expires in ${i.expiresInDays} days`}`)
+    .map(
+      (i) =>
+        `- id ${i.id}: ${i.name}, ${i.amount}${i.expiresInDays === null ? '' : `, expires in ${i.expiresInDays} days`}`,
+    )
     .join('\n');
   const list = (xs: readonly string[]) => (xs.length ? xs.join(', ') : 'none');
   return [

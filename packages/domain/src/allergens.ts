@@ -2,8 +2,7 @@
 // Rule: when in doubt, EXCLUDE. A missing recipe is an annoyance; a wrong suggestion can hurt someone.
 
 export type Allergen =
-  | 'peanuts' | 'tree_nuts' | 'milk' | 'eggs' | 'shellfish' | 'fish'
-  | 'soy' | 'wheat' | 'sesame' | 'gluten';
+  'peanuts' | 'tree_nuts' | 'milk' | 'eggs' | 'shellfish' | 'fish' | 'soy' | 'wheat' | 'sesame' | 'gluten';
 
 export type Diet = 'vegetarian' | 'vegan' | 'gluten_free' | 'dairy_free' | 'halal' | 'low_carb';
 
@@ -48,18 +47,88 @@ export interface FilterResult<R extends Recipe = Recipe> {
 // allergy) only hides a recipe; a missed one can hurt someone. Matched as whole words, plurals included.
 const ALLERGEN_WORDS: Record<Allergen, readonly string[]> = {
   peanuts: ['peanut', 'groundnut', 'satay'],
-  tree_nuts: ['nut', 'almond', 'walnut', 'cashew', 'pecan', 'hazelnut', 'pistachio', 'macadamia', 'praline',
-    'marzipan', 'pesto', 'nutella'],
-  milk: ['milk', 'butter', 'cream', 'cheese', 'yogurt', 'yoghurt', 'ghee', 'whey', 'casein', 'parmesan', 'cheddar',
-    'mozzarella', 'feta', 'ricotta', 'halloumi', 'paneer', 'custard', 'buttermilk'],
+  tree_nuts: [
+    'nut',
+    'almond',
+    'walnut',
+    'cashew',
+    'pecan',
+    'hazelnut',
+    'pistachio',
+    'macadamia',
+    'praline',
+    'marzipan',
+    'pesto',
+    'nutella',
+  ],
+  milk: [
+    'milk',
+    'butter',
+    'cream',
+    'cheese',
+    'yogurt',
+    'yoghurt',
+    'ghee',
+    'whey',
+    'casein',
+    'parmesan',
+    'cheddar',
+    'mozzarella',
+    'feta',
+    'ricotta',
+    'halloumi',
+    'paneer',
+    'custard',
+    'buttermilk',
+  ],
   eggs: ['egg', 'mayonnaise', 'mayo', 'meringue', 'aioli', 'omelette', 'frittata'],
-  shellfish: ['shellfish', 'shrimp', 'prawn', 'crab', 'lobster', 'scallop', 'mussel', 'clam', 'oyster', 'crayfish',
-    'squid', 'calamari', 'octopus'],
-  fish: ['fish', 'salmon', 'tuna', 'cod', 'anchovy', 'anchovies', 'sardine', 'mackerel', 'trout', 'haddock',
-    'snapper', 'barramundi', 'tilapia'],
+  shellfish: [
+    'shellfish',
+    'shrimp',
+    'prawn',
+    'crab',
+    'lobster',
+    'scallop',
+    'mussel',
+    'clam',
+    'oyster',
+    'crayfish',
+    'squid',
+    'calamari',
+    'octopus',
+  ],
+  fish: [
+    'fish',
+    'salmon',
+    'tuna',
+    'cod',
+    'anchovy',
+    'anchovies',
+    'sardine',
+    'mackerel',
+    'trout',
+    'haddock',
+    'snapper',
+    'barramundi',
+    'tilapia',
+  ],
   soy: ['soy', 'soya', 'tofu', 'edamame', 'tempeh', 'miso', 'tamari'],
-  wheat: ['wheat', 'flour', 'bread', 'breadcrumb', 'pasta', 'spaghetti', 'noodle', 'couscous', 'tortilla', 'wrap',
-    'semolina', 'bulgur', 'pastry', 'cracker'],
+  wheat: [
+    'wheat',
+    'flour',
+    'bread',
+    'breadcrumb',
+    'pasta',
+    'spaghetti',
+    'noodle',
+    'couscous',
+    'tortilla',
+    'wrap',
+    'semolina',
+    'bulgur',
+    'pastry',
+    'cracker',
+  ],
   gluten: ['gluten', 'barley', 'rye', 'spelt', 'seitan'],
   sesame: ['sesame', 'tahini', 'hummus'],
 };
@@ -69,24 +138,73 @@ function allergenWords(a: Allergen): readonly string[] {
   return a === 'gluten' ? [...ALLERGEN_WORDS.gluten, ...ALLERGEN_WORDS.wheat] : ALLERGEN_WORDS[a];
 }
 
-const MEAT_WORDS = ['meat', 'beef', 'steak', 'mince', 'pork', 'bacon', 'ham', 'sausage', 'salami', 'chorizo',
-  'pepperoni', 'prosciutto', 'chicken', 'turkey', 'duck', 'lamb', 'mutton', 'goat', 'veal', 'venison', 'gelatine',
-  'gelatin', 'lard'];
+const MEAT_WORDS = [
+  'meat',
+  'beef',
+  'steak',
+  'mince',
+  'pork',
+  'bacon',
+  'ham',
+  'sausage',
+  'salami',
+  'chorizo',
+  'pepperoni',
+  'prosciutto',
+  'chicken',
+  'turkey',
+  'duck',
+  'lamb',
+  'mutton',
+  'goat',
+  'veal',
+  'venison',
+  'gelatine',
+  'gelatin',
+  'lard',
+];
 
 /** Words that break a diet whatever the model's diet tags say. Low carb has no reliable word list. */
 const DIET_CONFLICT_WORDS: Record<Diet, readonly string[]> = {
   vegetarian: [...MEAT_WORDS, ...ALLERGEN_WORDS.fish, ...ALLERGEN_WORDS.shellfish],
-  vegan: [...MEAT_WORDS, ...ALLERGEN_WORDS.fish, ...ALLERGEN_WORDS.shellfish, ...ALLERGEN_WORDS.milk,
-    ...ALLERGEN_WORDS.eggs, 'honey'],
+  vegan: [
+    ...MEAT_WORDS,
+    ...ALLERGEN_WORDS.fish,
+    ...ALLERGEN_WORDS.shellfish,
+    ...ALLERGEN_WORDS.milk,
+    ...ALLERGEN_WORDS.eggs,
+    'honey',
+  ],
   gluten_free: allergenWords('gluten'),
   dairy_free: ALLERGEN_WORDS.milk,
-  halal: ['pork', 'bacon', 'ham', 'lard', 'prosciutto', 'salami', 'chorizo', 'pepperoni', 'gelatine', 'gelatin',
-    'wine', 'beer', 'rum', 'brandy', 'alcohol', 'mirin'],
+  halal: [
+    'pork',
+    'bacon',
+    'ham',
+    'lard',
+    'prosciutto',
+    'salami',
+    'chorizo',
+    'pepperoni',
+    'gelatine',
+    'gelatin',
+    'wine',
+    'beer',
+    'rum',
+    'brandy',
+    'alcohol',
+    'mirin',
+  ],
   low_carb: [],
 };
 
 const normalise = (s: string) =>
-  s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  s
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /** Crude singular form so "mushrooms" matches "mushroom". */
 const stem = (w: string) => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w);
@@ -117,7 +235,8 @@ export function reasonsFor(recipe: Recipe, members: readonly MemberProfile[]): E
         } else {
           for (const a of m.allergies) {
             // 'gluten' and 'wheat' are treated as overlapping on purpose.
-            const hit = ing.allergens.includes(a) ||
+            const hit =
+              ing.allergens.includes(a) ||
               (a === 'gluten' && ing.allergens.includes('wheat')) ||
               (a === 'wheat' && ing.allergens.includes('gluten'));
             if (hit) reasons.push({ kind: 'allergen', memberId: m.memberId, allergen: a, ingredient: ing.name });
@@ -153,7 +272,10 @@ export function reasonsFor(recipe: Recipe, members: readonly MemberProfile[]): E
 }
 
 /** Keep only recipes that are safe for EVERY member of the household. */
-export function filterRecipes<R extends Recipe>(recipes: readonly R[], members: readonly MemberProfile[]): FilterResult<R> {
+export function filterRecipes<R extends Recipe>(
+  recipes: readonly R[],
+  members: readonly MemberProfile[],
+): FilterResult<R> {
   const safe: R[] = [];
   const excluded: FilterResult<R>['excluded'] = [];
   for (const recipe of recipes) {

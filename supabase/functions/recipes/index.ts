@@ -54,7 +54,11 @@ Deno.serve(async (req) => {
   const { data: userData } = await userDb.auth.getUser();
   const user = userData?.user;
   if (!user) return fail(401, 'not_signed_in');
-  const { data: member } = await userDb.from('household_members').select('household_id').eq('user_id', user.id).maybeSingle();
+  const { data: member } = await userDb
+    .from('household_members')
+    .select('household_id')
+    .eq('user_id', user.id)
+    .maybeSingle();
   if (!member) return fail(403, 'no_household');
   const householdId = member.household_id as string;
 
@@ -123,7 +127,10 @@ Deno.serve(async (req) => {
     maxMinutes: Math.min(...tastes.map((t) => COOK_MINUTES[String(t.cookTime)] ?? Infinity)),
     confidence: typeof tastes[0]?.confidence === 'string' ? (tastes[0].confidence as string) : null,
   };
-  const prompt = userText(items, { ...household, maxMinutes: Number.isFinite(household.maxMinutes) ? household.maxMinutes : null });
+  const prompt = userText(items, {
+    ...household,
+    maxMinutes: Number.isFinite(household.maxMinutes) ? household.maxMinutes : null,
+  });
   const stockKey = await sha256(JSON.stringify([appConfig.ai.recipeModel, PROMPT_VERSION, prompt, members]));
   const admin = createClient(url, serviceKey);
 
@@ -176,7 +183,12 @@ Deno.serve(async (req) => {
     });
 
     if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') {
-      await audit({ model: appConfig.ai.recipeModel, stop: response.stop_reason, input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens });
+      await audit({
+        model: appConfig.ai.recipeModel,
+        stop: response.stop_reason,
+        input_tokens: response.usage.input_tokens,
+        output_tokens: response.usage.output_tokens,
+      });
       return fail(502, 'no_recipes');
     }
     const textBlock = response.content.find((b) => b.type === 'text');

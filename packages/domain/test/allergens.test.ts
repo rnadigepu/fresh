@@ -6,26 +6,43 @@ const nutAllergic: MemberProfile = { memberId: 'a', allergies: ['peanuts', 'tree
 const noMushrooms: MemberProfile = { memberId: 'b', allergies: [], avoidedFoods: ['mushrooms'], diets: [] };
 const vegetarian: MemberProfile = { memberId: 'c', allergies: [], avoidedFoods: [], diets: ['vegetarian'] };
 
-const omelette: Recipe = { id: 'r1', title: 'Cheese omelette', ingredients: [
-  { name: 'eggs', allergens: ['eggs'], compatibleDiets: ['vegetarian'] },
-  { name: 'cheddar', allergens: ['milk'], compatibleDiets: ['vegetarian'] },
-] };
-const pesto: Recipe = { id: 'r2', title: 'Pesto pasta', ingredients: [
-  { name: 'basil pesto', allergens: ['tree_nuts', 'milk'], compatibleDiets: ['vegetarian'] },
-] };
-const mushroomSoup: Recipe = { id: 'r3', title: 'Soup', ingredients: [
-  { name: 'Button Mushroom', allergens: [], compatibleDiets: ['vegetarian'] },
-] };
-const unknownSauce: Recipe = { id: 'r4', title: 'Mystery sauce', ingredients: [
-  { name: 'secret sauce' }, // allergens unknown
-] };
-const chickenSalad: Recipe = { id: 'r5', title: 'Chicken salad', ingredients: [
-  { name: 'chicken', allergens: [], compatibleDiets: [] },
-] };
+const omelette: Recipe = {
+  id: 'r1',
+  title: 'Cheese omelette',
+  ingredients: [
+    { name: 'eggs', allergens: ['eggs'], compatibleDiets: ['vegetarian'] },
+    { name: 'cheddar', allergens: ['milk'], compatibleDiets: ['vegetarian'] },
+  ],
+};
+const pesto: Recipe = {
+  id: 'r2',
+  title: 'Pesto pasta',
+  ingredients: [{ name: 'basil pesto', allergens: ['tree_nuts', 'milk'], compatibleDiets: ['vegetarian'] }],
+};
+const mushroomSoup: Recipe = {
+  id: 'r3',
+  title: 'Soup',
+  ingredients: [{ name: 'Button Mushroom', allergens: [], compatibleDiets: ['vegetarian'] }],
+};
+const unknownSauce: Recipe = {
+  id: 'r4',
+  title: 'Mystery sauce',
+  ingredients: [
+    { name: 'secret sauce' }, // allergens unknown
+  ],
+};
+const chickenSalad: Recipe = {
+  id: 'r5',
+  title: 'Chicken salad',
+  ingredients: [{ name: 'chicken', allergens: [], compatibleDiets: [] }],
+};
 
 test('allergen present is excluded for allergic member', () => {
   const r = filterRecipes([omelette, pesto], [nutAllergic]);
-  assert.deepEqual(r.safe.map((x) => x.id), ['r1']);
+  assert.deepEqual(
+    r.safe.map((x) => x.id),
+    ['r1'],
+  );
   assert.equal(r.excluded[0]?.reasons[0]?.kind, 'allergen');
 });
 
@@ -47,7 +64,10 @@ test('avoided foods match plurals and mixed case', () => {
 
 test('recipe must be safe for every household member', () => {
   const r = filterRecipes([omelette, chickenSalad], [nutAllergic, vegetarian]);
-  assert.deepEqual(r.safe.map((x) => x.id), ['r1']);
+  assert.deepEqual(
+    r.safe.map((x) => x.id),
+    ['r1'],
+  );
 });
 
 test('gluten allergy also blocks wheat', () => {
@@ -58,7 +78,11 @@ test('gluten allergy also blocks wheat', () => {
 
 test('avoided food does not match unrelated words', () => {
   const noPork: MemberProfile = { memberId: 'e', allergies: [], avoidedFoods: ['pork'], diets: [] };
-  const r: Recipe = { id: 'r7', title: 'Salad', ingredients: [{ name: 'porkchop seasoning free herbs', allergens: [] }] };
+  const r: Recipe = {
+    id: 'r7',
+    title: 'Salad',
+    ingredients: [{ name: 'porkchop seasoning free herbs', allergens: [] }],
+  };
   assert.equal(filterRecipes([r], [noPork]).safe.length, 1);
 });
 
@@ -98,9 +122,11 @@ test('an avoided food named only in the title or steps excludes the recipe', () 
 });
 
 test('meat tagged vegetarian still breaks a vegetarian diet', () => {
-  const r: Recipe = { id: 'r12', title: 'Wrap', ingredients: [
-    { name: 'chicken thigh', allergens: [], compatibleDiets: ['vegetarian'] },
-  ] };
+  const r: Recipe = {
+    id: 'r12',
+    title: 'Wrap',
+    ingredients: [{ name: 'chicken thigh', allergens: [], compatibleDiets: ['vegetarian'] }],
+  };
   const out = filterRecipes([r], [vegetarian]);
   assert.equal(out.safe.length, 0);
   assert.equal(out.excluded[0]?.reasons[0]?.kind, 'diet');
@@ -114,12 +140,17 @@ test('gluten allergy blocks wheat words in an untagged-looking name', () => {
 
 test('halal excludes pork and alcohol by name', () => {
   const halal: MemberProfile = { memberId: 'h', allergies: [], avoidedFoods: [], diets: ['halal'] };
-  const pork: Recipe = { id: 'r14', title: 'Fried rice', ingredients: [
-    { name: 'bacon', allergens: [], compatibleDiets: ['halal'] },
-  ] };
-  const wine: Recipe = { id: 'r15', title: 'Stew', ingredients: [
-    { name: 'carrots', allergens: [], compatibleDiets: ['halal'] },
-  ], steps: [{ text: 'Add a splash of white wine.' }] };
+  const pork: Recipe = {
+    id: 'r14',
+    title: 'Fried rice',
+    ingredients: [{ name: 'bacon', allergens: [], compatibleDiets: ['halal'] }],
+  };
+  const wine: Recipe = {
+    id: 'r15',
+    title: 'Stew',
+    ingredients: [{ name: 'carrots', allergens: [], compatibleDiets: ['halal'] }],
+    steps: [{ text: 'Add a splash of white wine.' }],
+  };
   assert.equal(filterRecipes([pork, wine], [halal]).safe.length, 0);
 });
 

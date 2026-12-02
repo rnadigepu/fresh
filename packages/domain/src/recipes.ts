@@ -39,7 +39,8 @@ export interface FullRecipe extends Recipe {
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+const text = (v: unknown, max: number): string =>
+  typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
 /**
  * A tag list from the model. Anything malformed means UNKNOWN (undefined), which the safety filter treats as
