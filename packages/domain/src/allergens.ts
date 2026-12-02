@@ -4,7 +4,7 @@
 export type Allergen =
   'peanuts' | 'tree_nuts' | 'milk' | 'eggs' | 'shellfish' | 'fish' | 'soy' | 'wheat' | 'sesame' | 'gluten';
 
-export type Diet = 'vegetarian' | 'vegan' | 'gluten_free' | 'dairy_free' | 'halal' | 'low_carb';
+export type Diet = 'vegetarian' | 'vegan' | 'gluten_free' | 'dairy_free' | 'halal' | 'low_carb' | 'no_red_meat';
 
 export interface MemberProfile {
   memberId: string;
@@ -164,6 +164,9 @@ const MEAT_WORDS = [
   'lard',
 ];
 
+const RED_MEAT_WORDS = ['meat', 'beef', 'steak', 'mince', 'pork', 'bacon', 'ham', 'sausage', 'salami', 'chorizo',
+  'pepperoni', 'prosciutto', 'lamb', 'mutton', 'goat', 'veal', 'venison'];
+
 /** Words that break a diet whatever the model's diet tags say. Low carb has no reliable word list. */
 const DIET_CONFLICT_WORDS: Record<Diet, readonly string[]> = {
   vegetarian: [...MEAT_WORDS, ...ALLERGEN_WORDS.fish, ...ALLERGEN_WORDS.shellfish],
@@ -196,6 +199,8 @@ const DIET_CONFLICT_WORDS: Record<Diet, readonly string[]> = {
     'mirin',
   ],
   low_carb: [],
+  // Poultry and fish are fine. 'mince' and 'meat' alone are ambiguous, so they count.
+  no_red_meat: RED_MEAT_WORDS,
 };
 
 const normalise = (s: string) =>

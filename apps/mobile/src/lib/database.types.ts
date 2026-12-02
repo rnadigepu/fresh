@@ -272,6 +272,7 @@ export type Database = {
           icon: string | null;
           id: string;
           last_price_cents: number | null;
+          location: string | null;
           low_threshold: number;
           name: string;
           price_is_estimate: boolean;
@@ -290,6 +291,7 @@ export type Database = {
           icon?: string | null;
           id?: string;
           last_price_cents?: number | null;
+          location?: string | null;
           low_threshold?: number;
           name: string;
           price_is_estimate?: boolean;
@@ -307,6 +309,7 @@ export type Database = {
           icon?: string | null;
           id?: string;
           last_price_cents?: number | null;
+          location?: string | null;
           low_threshold?: number;
           name?: string;
           price_is_estimate?: boolean;
@@ -326,6 +329,7 @@ export type Database = {
         Row: {
           daily_calorie_goal: number | null;
           health_conditions: string[];
+          health_goals: string[];
           household_id: string;
           person_id: string;
           updated_at: string;
@@ -334,6 +338,7 @@ export type Database = {
         Insert: {
           daily_calorie_goal?: number | null;
           health_conditions?: string[];
+          health_goals?: string[];
           household_id: string;
           person_id: string;
           updated_at?: string;
@@ -341,6 +346,7 @@ export type Database = {
         Update: {
           daily_calorie_goal?: number | null;
           health_conditions?: string[];
+          health_goals?: string[];
           household_id?: string;
           person_id?: string;
           updated_at?: string;

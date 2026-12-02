@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  changeFromLastMonth,
+  recentRescues,
+  rescuedCount,
+  savedBetween,
+  weeklyRescued,
   amountsText,
   monthSavings,
   normalisePriceEstimates,
@@ -129,4 +134,49 @@ test('amounts read naturally', () => {
   assert.equal(amountsText({ mass: 0, volume: 1500, count: 0 }), '1.5 L');
   assert.equal(amountsText({ mass: 0, volume: 0, count: 1 }), '1 item');
   assert.equal(amountsText({ mass: 0, volume: 0, count: 0 }), '');
+});
+
+// --- Rescued food --------------------------------------------------------------------------------------
+
+test('rescued: totals between dates, distinct items, and weekly value', () => {
+  const entries = [
+    e('milk', -1000, 'used_up', '2026-12-01'), // $2.10
+    e('eggs', -1, 'cooked', '2026-12-18', 'c1'), // 60c
+    e('eggs', -1, 'cooked', '2026-12-19', 'c2'), // 60c
+    e('eggs', -1, 'thrown_away', '2026-12-19'),
+  ];
+  assert.equal(savedBetween(entries, items, '2026-12-01', '2026-12-31').cents, 330);
+  assert.equal(rescuedCount(entries, '2026-12-01', '2026-12-31'), 2);
+  assert.deepEqual(weeklyRescued(entries, items, TODAY), [0, 210, 0, 120]);
+});
+
+test('change from last month compares the same days, and is empty without a last month', () => {
+  const entries = [
+    e('eggs', -2, 'used_up', '2026-11-10'), // $1.20 by day 20
+    e('eggs', -9, 'used_up', '2026-11-25'), // after day 20: not compared
+    e('eggs', -3, 'used_up', '2026-12-05'), // $1.80
+  ];
+  assert.equal(changeFromLastMonth(entries, items, TODAY), 50);
+  assert.equal(changeFromLastMonth(entries.slice(2), items, TODAY), null);
+  // 31 March is compared with all of a 28-day February.
+  assert.equal(
+    changeFromLastMonth([e('eggs', -1, 'used_up', '2026-02-28'), e('eggs', -2, 'used_up', '2026-03-31')], items, '2026-03-31'),
+    100,
+  );
+});
+
+test('recent rescues: newest first, no waste, and no invented value without a price', () => {
+  const r = recentRescues(
+    [
+      e('milk', -500, 'used_up', '2026-12-01'),
+      e('cheese', -100, 'cooked', '2026-12-03', 'c1'),
+      e('eggs', -1, 'thrown_away', '2026-12-04'),
+      e('gone', -1, 'used_up', '2026-12-05'),
+    ],
+    items,
+  );
+  assert.deepEqual(
+    r.map((x) => [x.itemId, x.cents]),
+    [['cheese', null], ['milk', 105]],
+  );
 });

@@ -171,3 +171,17 @@ export function normaliseItemName(input: string): string | null {
   const name = input.replace(/\s+/g, ' ').trim();
   return name.length >= 1 && name.length <= MAX_ITEM_NAME ? name : null;
 }
+
+// ---------------------------------------------------------------------------
+// Where an item is kept (optional)
+// ---------------------------------------------------------------------------
+/** Must match the items.location check in migration 20261208010000. */
+export const LOCATIONS = [
+  'top_shelf', 'middle_shelf', 'bottom_shelf', 'crisper', 'meat_drawer', 'door_rack', 'freezer', 'pantry',
+] as const;
+export type Location = (typeof LOCATIONS)[number];
+
+/** A stored or chosen location, checked against the list. Anything else means not set (null). */
+export function parseLocation(value: unknown): Location | null {
+  return typeof value === 'string' && (LOCATIONS as readonly string[]).includes(value) ? (value as Location) : null;
+}

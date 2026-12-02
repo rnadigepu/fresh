@@ -11,9 +11,12 @@ import { appConfig } from '../../../packages/config/src/index.ts';
 import { checkLimits } from '../_shared/limits.ts';
 import {
   bestDisplay,
+  COOKING_STYLES,
   daysUntil,
   filterRecipes,
+  FLAVOURS,
   householdSafetyComplete,
+  knownOnly,
   normaliseRecipeResult,
   parseCuisine,
   type Allergen,
@@ -128,6 +131,8 @@ Deno.serve(async (req) => {
     diets: [...new Set(members.flatMap((m) => m.diets))].sort(),
     cuisines: [...new Set(tastes.flatMap((t) => strings(t.cuisines)))].sort().slice(0, 12),
     staples: [...new Set(tastes.flatMap((t) => strings(t.staples)))].sort().slice(0, 20),
+    styles: knownOnly(tastes.flatMap((t) => strings(t.styles)), COOKING_STYLES),
+    flavours: knownOnly(tastes.flatMap((t) => strings(t.flavours)), FLAVOURS),
     maxMinutes: Math.min(...tastes.map((t) => COOK_MINUTES[String(t.cookTime)] ?? Infinity)),
     confidence: typeof tastes[0]?.confidence === 'string' ? (tastes[0].confidence as string) : null,
   };

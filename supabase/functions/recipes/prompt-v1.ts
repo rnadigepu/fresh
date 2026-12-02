@@ -1,11 +1,11 @@
-// Recipe prompt, version 1. Changing this text is a reviewed change: bump promptVersion.recipes in
+// Recipe prompt, version 2 (2026-12-03: cooking styles, flavours, no red meat). Changing this text is a reviewed change: bump promptVersion.recipes in
 // packages/config and check a few households' results before shipping.
 // The model is ASKED to respect allergies, but safety never depends on it: every answer goes through
 // filterRecipes in packages/domain on the server and again in the app.
 // Sent: fridge items (id, name, amount, days to expiry), the household's allergies, foods to avoid, diets and
 // tastes, all without names. Never sent: people's names, health conditions, calorie goals, photos.
 
-export const PROMPT_VERSION = 1;
+export const PROMPT_VERSION = 2;
 
 export const SYSTEM_PROMPT = `You suggest home recipes for a household fridge app, built from what is already in the fridge.
 
@@ -25,7 +25,7 @@ Rules:
   - allergens: every allergen the ingredient contains, from: peanuts, tree_nuts, milk, eggs, shellfish, fish,
     soy, wheat, sesame, gluten. Use an empty list only when you are sure it contains none of them.
   - compatibleDiets: every diet the ingredient fits, from: vegetarian, vegan, gluten_free, dairy_free, halal,
-    low_carb.
+    low_carb, no_red_meat.
 - minutes: total time from start to plate. servings: how many people it feeds.
 - steps: 3 to 8 short steps. Each has a 2 to 4 word title and one or two plain sentences with exact amounts.
   timerSeconds: the wait in that step if it has one ("cook for 2 minutes" = 120), otherwise null.
@@ -47,6 +47,9 @@ export interface PromptHousehold {
   /** The cuisine the person chose for this request (already checked against the known list), or null for any. */
   cuisine: string | null;
   staples: string[];
+  /** Known values only (COOKING_STYLES, FLAVOURS in packages/domain). */
+  styles: string[];
+  flavours: string[];
   maxMinutes: number | null;
   confidence: string | null;
 }
@@ -70,6 +73,8 @@ export function userText(items: readonly PromptItem[], h: PromptHousehold): stri
       ? `Every recipe must be ${h.cuisine} cuisine, made with what is in the fridge.`
       : `Cuisines they like: ${list(h.cuisines)}.`,
     `Always in the kitchen: ${list(h.staples)}.`,
+    `Cooking styles they like: ${list(h.styles)}.`,
+    `Flavours they like: ${list(h.flavours)}.`,
     h.maxMinutes ? `Keep most recipes under ${h.maxMinutes} minutes.` : '',
     h.confidence ? `Cooking confidence: ${h.confidence.replace('_', ' ')}.` : '',
   ]
@@ -79,7 +84,7 @@ export function userText(items: readonly PromptItem[], h: PromptHousehold): stri
 
 // JSON schema for structured output. Every object sets additionalProperties: false, as the API requires.
 const ALLERGENS = ['peanuts', 'tree_nuts', 'milk', 'eggs', 'shellfish', 'fish', 'soy', 'wheat', 'sesame', 'gluten'];
-const DIETS = ['vegetarian', 'vegan', 'gluten_free', 'dairy_free', 'halal', 'low_carb'];
+const DIETS = ['vegetarian', 'vegan', 'gluten_free', 'dairy_free', 'halal', 'low_carb', 'no_red_meat'];
 const UNITS = ['g', 'kg', 'ml', 'l', 'tsp', 'tbsp', 'cup', 'each'];
 
 export const OUTPUT_SCHEMA = {

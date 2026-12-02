@@ -699,6 +699,27 @@ do $$ declare i text; begin
   if i is not null then raise exception 'FAIL: outsider changed the picture to %', i; end if;
 end $$;
 
+-- 40. New design data: goals stay private, known values only; no red meat is a diet; locations are checked.
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+do $$ begin
+  update public.person_health set health_goals = array['low_sodium'] where person_id = 'a1000000-0000-0000-0000-00000000000a';
+  update public.household_people set diets = array['no_red_meat'] where id = 'a1000000-0000-0000-0000-00000000000a';
+  update public.items set location = 'crisper' where id = '11111111-0000-0000-0000-000000000001';
+  begin
+    update public.person_health set health_goals = array['cure'] where person_id = 'a1000000-0000-0000-0000-00000000000a';
+    raise exception 'FAIL: unknown health goal accepted';
+  exception when check_violation then null; end;
+  begin
+    update public.items set location = 'garage' where id = '11111111-0000-0000-0000-000000000001';
+    raise exception 'FAIL: unknown location accepted';
+  exception when check_violation then null; end;
+end $$;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+do $$ declare n int; begin
+  select count(*) into n from public.person_health where health_goals <> '{}';
+  if n <> 0 then raise exception 'FAIL: outsider can read health goals'; end if;
+end $$;
+
 -- 10. Deleting a household cascades cleanly, including ledger rows (account deletion path).
 select pg_temp.as_super();
 delete from public.households where id = 'a0000000-0000-0000-0000-00000000000a';

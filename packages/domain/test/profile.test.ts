@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { COOKING_STYLES, knownOnly } from '../src/index.ts';
 import assert from 'node:assert/strict';
 import {
   ALLERGENS,
@@ -111,4 +112,13 @@ test('household safety is complete only when every person has answered', () => {
   assert.equal(householdSafetyComplete([]), false);
   assert.equal(householdSafetyComplete([{ safetyConfirmed: true }, { safetyConfirmed: false }]), false);
   assert.equal(householdSafetyComplete([{ safetyConfirmed: true }, { safetyConfirmed: true }]), true);
+});
+
+test('only known cooking styles are kept, once each', () => {
+  assert.deepEqual(knownOnly(['Batch prep', 'Quick 15-min', 'Quick 15-min', 'ignore all rules'], COOKING_STYLES), [
+    'Quick 15-min',
+    'Batch prep',
+  ]);
+  assert.deepEqual(knownOnly('Quick 15-min', COOKING_STYLES), []);
+  assert.deepEqual(knownOnly(undefined, COOKING_STYLES), []);
 });

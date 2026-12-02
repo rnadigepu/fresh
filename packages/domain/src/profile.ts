@@ -6,7 +6,7 @@ export const ALLERGENS: readonly Allergen[] = [
   'peanuts', 'tree_nuts', 'milk', 'eggs', 'shellfish', 'fish', 'soy', 'wheat', 'sesame', 'gluten',
 ];
 
-export const DIETS: readonly Diet[] = ['vegetarian', 'vegan', 'gluten_free', 'dairy_free', 'halal', 'low_carb'];
+export const DIETS: readonly Diet[] = ['vegetarian', 'vegan', 'gluten_free', 'dairy_free', 'halal', 'low_carb', 'no_red_meat'];
 
 /** Optional, sensitive. Must match the person_health check in migration 20261201020000. */
 export type HealthCondition =
@@ -15,6 +15,22 @@ export const HEALTH_CONDITIONS: readonly HealthCondition[] = [
   'diabetes', 'high_blood_pressure', 'high_cholesterol', 'coeliac', 'kidney_disease', 'pregnancy', 'other',
 ];
 
+/**
+ * Optional nutrition goals (owner decision 2026-12-03). Private to the person, and NOT sent to the AI, so they do
+ * not change recipes yet. Not medical advice. Must match the person_health check in migration 20261208010000.
+ */
+export type HealthGoal = 'low_sodium' | 'blood_sugar' | 'heart_healthy' | 'high_protein';
+export const HEALTH_GOALS: readonly HealthGoal[] = ['low_sodium', 'blood_sugar', 'heart_healthy', 'high_protein'];
+
+/** How people like to cook, and flavours. Preferences for recipe ideas only; diets and allergies are enforced. */
+export const COOKING_STYLES = ['Quick 15-min', 'Budget-friendly', 'One-pan meals', 'Kid-friendly', 'Batch prep'] as const;
+export const FLAVOURS = ['Comfort food', 'Spicy', 'High-fiber'] as const;
+
+/** Keeps only known values, once each: anything else never reaches the AI. */
+export function knownOnly<T extends string>(values: unknown, allowed: readonly T[]): T[] {
+  return Array.isArray(values) ? allowed.filter((a) => values.includes(a)) : [];
+}
+
 export const CALORIE_GOAL_PRESETS = [1600, 2000, 2400] as const;
 
 export type CookTime = '15' | '30' | '45_plus';
@@ -22,6 +38,8 @@ export type CookingConfidence = 'beginner' | 'home_cook' | 'confident';
 export interface Tastes {
   cuisines: string[];
   staples: string[];
+  styles?: string[];
+  flavours?: string[];
   cookTime?: CookTime;
   confidence?: CookingConfidence;
 }
