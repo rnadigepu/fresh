@@ -52,9 +52,11 @@ if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(key)) {
 const tmp = join(root, 'supabase', '.env.secrets'); // matches .env.* in .gitignore
 try {
   writeFileSync(tmp, `ANTHROPIC_API_KEY=${key}\n`, { mode: 0o600 });
-  const cli = join(root, 'node_modules', '.bin', process.platform === 'win32' ? 'supabase.cmd' : 'supabase');
-  const args = ['secrets', 'set', '--env-file', tmp, '--yes', ...(projectRef ? [`--remote=${projectRef}`] : [])];
-  const r = spawnSync(cli, args, { cwd: root, encoding: 'utf8', shell: process.platform === 'win32' });
+  // Run the pinned CLI through node directly, with no shell, so paths with spaces (C:\Claude Projects\...)
+  // work and nothing is re-parsed by cmd.exe.
+  const cli = join(root, 'node_modules', 'supabase', 'dist', 'supabase.js');
+  const args = [cli, 'secrets', 'set', '--env-file', tmp, '--yes', ...(projectRef ? [`--remote=${projectRef}`] : [])];
+  const r = spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8' });
   if (r.status !== 0) {
     console.log('Supabase did not accept the change. Nothing was stored. Details:');
     console.log((r.stderr || r.stdout || '').replace(/sk-ant-[A-Za-z0-9_-]+/g, '[hidden]').slice(0, 800));
