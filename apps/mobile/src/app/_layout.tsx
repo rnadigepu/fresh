@@ -11,6 +11,7 @@ import { SessionProvider, useSession } from '@/lib/auth';
 import { supabaseConfigured } from '@/lib/supabase';
 import { HouseholdProvider, useHousehold } from '@/features/household/household';
 import { StockProvider } from '@/features/stock/stock';
+import { RecipesProvider } from '@/features/recipes/recipes';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 
@@ -31,8 +32,10 @@ export default function RootLayout() {
     <SessionProvider>
       <HouseholdProvider>
         <StockProvider>
-          <StatusBar style="dark" />
-          <Gate />
+          <RecipesProvider>
+            <StatusBar style="dark" />
+            <Gate />
+          </RecipesProvider>
         </StockProvider>
       </HouseholdProvider>
     </SessionProvider>

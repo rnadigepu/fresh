@@ -29,6 +29,7 @@
 | 25 | Accounts: health data private to the person (or the owner for people without an account); owner leaving hands over to the earliest member; people without an account allowed; sign in right after Welcome | Owner choices for Milestone 1. See `docs/decisions/0007-accounts-and-household-data.md` |
 | 26 | Stock: one server function per action with retry-safe ids; automatic low-stock shopping list in the database; expiry by local date; live updates | See `docs/decisions/0008-stock-actions.md` |
 | 27 | Scanning: start on Claude Haiku 5.5 (move up later if needed); photos never stored; one scan function, answer checked by the domain; sample answer until the key is set | Owner choices for Milestone 3. See `docs/decisions/0009-scanning.md` |
+| 28 | Recipes: start on Claude Haiku 5.5 like scans; no calories until a nutrition source is chosen; model tags never trusted alone (names, titles and steps are checked too); cook in one transaction | Owner choices for Milestone 4. See `docs/decisions/0010-recipes-and-cooking.md` |
 
 ## Open questions (do not guess; ask the owner)
 - Final app name.

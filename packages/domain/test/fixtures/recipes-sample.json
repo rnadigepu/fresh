@@ -1,0 +1,33 @@
+{
+  "recipes": [
+    {
+      "title": "Carrot and cheddar omelette",
+      "minutes": 15,
+      "servings": 1,
+      "ingredients": [
+        { "name": "eggs", "quantity": 2, "unit": "each", "itemId": "eggs", "pantry": false, "allergens": ["eggs"], "compatibleDiets": ["vegetarian", "gluten_free"] },
+        { "name": "cheddar", "quantity": 50, "unit": "g", "itemId": "cheddar", "pantry": false, "allergens": ["milk"], "compatibleDiets": ["vegetarian", "gluten_free"] },
+        { "name": "carrot, grated", "quantity": 1, "unit": "each", "itemId": "carrots", "pantry": false, "allergens": [], "compatibleDiets": ["vegetarian", "vegan", "gluten_free"] },
+        { "name": "salt", "quantity": null, "unit": null, "itemId": null, "pantry": true, "allergens": [], "compatibleDiets": ["vegetarian", "vegan", "gluten_free"] }
+      ],
+      "steps": [
+        { "title": "Prep", "text": "Grate the carrot and cheddar. Whisk the eggs with a pinch of salt.", "timerSeconds": null },
+        { "title": "Soften the carrot", "text": "Cook the carrot for 2 minutes in a small pan.", "timerSeconds": 120 },
+        { "title": "Add the eggs", "text": "Pour in the eggs and let them set.", "timerSeconds": 99999 }
+      ]
+    },
+    {
+      "title": "Lettuce wraps",
+      "minutes": 12,
+      "servings": 2,
+      "ingredients": [
+        { "name": "lettuce", "quantity": 4, "unit": "each", "itemId": "not-in-fridge", "pantry": false, "allergens": [], "compatibleDiets": ["vegetarian", "vegan"] },
+        { "name": "tortillas", "quantity": 2, "unit": "each", "itemId": null, "pantry": false, "allergens": "unknown", "compatibleDiets": ["vegetarian"] }
+      ],
+      "steps": [{ "title": "", "text": "Wrap and serve.", "timerSeconds": -5 }]
+    },
+    { "title": "No steps", "ingredients": [{ "name": "x", "quantity": 1, "unit": "each" }], "steps": [] },
+    { "title": "", "ingredients": [{ "name": "x" }], "steps": [{ "text": "y" }] },
+    "junk"
+  ]
+}

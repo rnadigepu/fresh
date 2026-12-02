@@ -431,6 +431,77 @@ do $$ begin
   exception when sqlstate 'FR004' then null; end;
 end $$;
 
+-- ---------------------------------------------------------------------------
+-- Milestone 4: cooking and recipe ideas
+-- ---------------------------------------------------------------------------
+
+-- 27. "I cooked this" takes every ingredient in one step, marks it cooked, adds low items to the shopping
+--     list, and a retry changes nothing. Milk is 1300 ml (threshold 500); bread is 1.
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select public.cook_recipe('a0000000-0000-0000-0000-00000000000a', '88888888-0000-0000-0000-000000000001', '[
+  {"entry_id":"88888888-0000-0000-0000-000000000011","item_id":"11111111-0000-0000-0000-000000000001","delta":-900},
+  {"entry_id":"88888888-0000-0000-0000-000000000012","item_id":"77777777-0000-0000-0000-000000000001","delta":-1}
+]'::jsonb);
+select public.cook_recipe('a0000000-0000-0000-0000-00000000000a', '88888888-0000-0000-0000-000000000001', '[
+  {"entry_id":"88888888-0000-0000-0000-000000000011","item_id":"11111111-0000-0000-0000-000000000001","delta":-900},
+  {"entry_id":"88888888-0000-0000-0000-000000000012","item_id":"77777777-0000-0000-0000-000000000001","delta":-1}
+]'::jsonb);
+do $$ declare b numeric; n int; begin
+  select balance into b from public.stock_balances where item_id = '11111111-0000-0000-0000-000000000001';
+  if b <> 400 then raise exception 'FAIL: milk should be 1300 - 900 = 400 after a retried cook, got %', b; end if;
+  select count(*) into n from public.stock_ledger
+  where ref_id = '88888888-0000-0000-0000-000000000001' and reason = 'cooked';
+  if n <> 2 then raise exception 'FAIL: expected 2 cooked entries for this cooking, got %', n; end if;
+  select count(*) into n from public.shopping_items
+  where item_id = '11111111-0000-0000-0000-000000000001' and source = 'low_stock' and done_at is null;
+  if n <> 1 then raise exception 'FAIL: low milk should be on the shopping list once, got %', n; end if;
+end $$;
+
+-- 28. Cooking more than is there is rejected whole, and cooking cannot add food.
+do $$ declare b numeric; begin
+  begin
+    perform public.cook_recipe('a0000000-0000-0000-0000-00000000000a', '88888888-0000-0000-0000-000000000002', '[
+      {"entry_id":"88888888-0000-0000-0000-000000000021","item_id":"11111111-0000-0000-0000-000000000001","delta":-100},
+      {"entry_id":"88888888-0000-0000-0000-000000000022","item_id":"77777777-0000-0000-0000-000000000001","delta":-1}
+    ]'::jsonb);
+    raise exception 'FAIL: cooking more bread than there is was accepted';
+  exception when sqlstate 'P0001' then null; end;
+  select balance into b from public.stock_balances where item_id = '11111111-0000-0000-0000-000000000001';
+  if b <> 400 then raise exception 'FAIL: a rejected cook still took milk (now %)', b; end if;
+  begin
+    perform public.cook_recipe('a0000000-0000-0000-0000-00000000000a', '88888888-0000-0000-0000-000000000003', '[
+      {"entry_id":"88888888-0000-0000-0000-000000000031","item_id":"11111111-0000-0000-0000-000000000001","delta":50}
+    ]'::jsonb);
+    raise exception 'FAIL: cooking added food';
+  exception when sqlstate 'FR003' then null; end;
+end $$;
+
+-- 29. Outsiders cannot cook from someone else's fridge or read their recipe ideas.
+select pg_temp.as_super();
+insert into public.recipe_batches (household_id, stock_key, model, prompt_version, recipes)
+values ('a0000000-0000-0000-0000-00000000000a', 'test-key-1234', 'test-model', 1, '[]'::jsonb);
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+do $$ declare n int; begin
+  begin
+    perform public.cook_recipe('a0000000-0000-0000-0000-00000000000a', '88888888-0000-0000-0000-000000000004', '[
+      {"entry_id":"88888888-0000-0000-0000-000000000041","item_id":"11111111-0000-0000-0000-000000000001","delta":-10}
+    ]'::jsonb);
+    raise exception 'FAIL: outsider cooked from household A';
+  exception when sqlstate 'FR004' then null; end;
+  select count(*) into n from public.recipe_batches where household_id = 'a0000000-0000-0000-0000-00000000000a';
+  if n <> 0 then raise exception 'FAIL: outsider can read household A recipe ideas'; end if;
+  begin
+    insert into public.recipe_batches (household_id, stock_key, model, prompt_version, recipes)
+    values ('b0000000-0000-0000-0000-00000000000b', 'test-key-5678', 'm', 1, '[]'::jsonb);
+    raise exception 'FAIL: a user wrote recipe ideas directly';
+  exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+do $$ declare n int; begin
+  select count(*) into n from public.recipe_batches where household_id = 'a0000000-0000-0000-0000-00000000000a';
+  if n <> 1 then raise exception 'FAIL: member cannot read their recipe ideas'; end if;
+end $$;
+
 -- 10. Deleting a household cascades cleanly, including ledger rows (account deletion path).
 select pg_temp.as_super();
 delete from public.households where id = 'a0000000-0000-0000-0000-00000000000a';
