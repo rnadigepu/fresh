@@ -182,7 +182,11 @@ export function savedBetween(
   from: string,
   to: string,
 ): Tally {
-  return tally(entries.filter((e) => inRange(e.date, from, to)), toMap(items), SAVED);
+  return tally(
+    entries.filter((e) => inRange(e.date, from, to)),
+    toMap(items),
+    SAVED,
+  );
 }
 
 /** How many different items were rescued (used up or cooked) between two dates. */
@@ -233,11 +237,7 @@ export interface Rescue {
 }
 
 /** The latest food used up or cooked, newest first. */
-export function recentRescues(
-  entries: readonly SavingsEntry[],
-  items: readonly PricedItem[],
-  max = 5,
-): Rescue[] {
+export function recentRescues(entries: readonly SavingsEntry[], items: readonly PricedItem[], max = 5): Rescue[] {
   const map = toMap(items);
   return entries
     .filter((e) => e.delta < 0 && SAVED.includes(e.reason) && map.has(e.itemId))

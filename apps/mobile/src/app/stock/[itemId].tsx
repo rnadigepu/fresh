@@ -4,7 +4,9 @@ import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
+  daysUntil,
   fromBase,
+  LOCATIONS,
   MAX_ITEM_NAME,
   normaliseItemName,
   parseQuantity,
@@ -20,8 +22,10 @@ import {
 } from '@fresh/domain';
 import { colors, fonts, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { bento, Card, Choice, RoundButton } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import type { IconName } from '@/components/icons';
 import { StepScreen } from '@/components/step-screen';
 import { TextField } from '@/components/text-field';
 import { useHousehold } from '@/features/household/household';
@@ -34,22 +38,23 @@ import {
   unitLongLabel,
   type Category,
 } from '@/features/stock/presentation';
-import { fromLocalDate, localDate, shortDate } from '@/lib/dates';
+import { locationLabel } from '@/features/household/labels';
+import { fromLocalDate, localDate, localToday } from '@/lib/dates';
 import { IconPicker } from '@/features/stock/icon-picker';
 
-const reasons: { key: ManualReason; label: string }[] = [
-  { key: 'bought', label: 'Bought' },
-  { key: 'used_up', label: 'Used up' },
-  { key: 'thrown_away', label: 'Thrown away' },
-  { key: 'correction', label: 'Correction' },
+const reasons: { key: ManualReason; label: string; icon: IconName }[] = [
+  { key: 'used_up', label: 'Used up', icon: 'utensils' },
+  { key: 'bought', label: 'Bought', icon: 'list' },
+  { key: 'thrown_away', label: 'Thrown away', icon: 'trash' },
+  { key: 'correction', label: 'Corrected', icon: 'tune' },
 ];
 
 const problemText: Record<StockChangeProblem, string> = {
   not_a_number: 'Enter an amount, for example 0.4.',
   negative: 'The amount cannot be below zero.',
   no_change: 'Nothing changed. Adjust the amount or the date first.',
-  bought_must_increase: '"Bought" means there is more than before. Choose another reason, or Correction.',
-  use_must_decrease: '"Used up" and "Thrown away" mean there is less than before. Choose Bought or Correction.',
+  bought_must_increase: '"Bought" means there is more than before. Choose another reason, or Corrected.',
+  use_must_decrease: '"Used up" and "Thrown away" mean there is less than before. Choose Bought or Corrected.',
 };
 
 export default function UpdateStock() {
@@ -169,12 +174,8 @@ function StockForm({ item }: { item: Item }) {
   return (
     <StepScreen
       headerLabel="Update stock"
-      footer={
-        <>
-          <Button label="Save stock" onPress={save} busy={busy} />
-          <Button label="Remove item from fridge" variant="danger" onPress={remove} />
-        </>
-      }
+      headerNote={item.name}
+      footer={<Button label="Save stock update" icon="check" onPress={save} busy={busy} />}
     >
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.switcher}>
         {s.items.map((i) => (
@@ -187,36 +188,60 @@ function StockForm({ item }: { item: Item }) {
         ))}
       </ScrollView>
 
-      <View style={[styles.card, styles.row]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Change picture"
-          onPress={() => setPickingIcon((v) => !v)}
-        >
-          <Tile name={item.name} category={item.category} icon={item.icon} size={56} />
-        </Pressable>
-        <View style={styles.flex}>
-          <AppText variant="heading">{item.name}</AppText>
-          <AppText color="muted">
-            {categoryLabel[cat] ?? 'Other'}
-            {calories}
-          </AppText>
-        </View>
-        {!editingName ? (
+      <Card>
+        <View style={bento.row}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Edit name of ${item.name}`}
+            accessibilityLabel="Change picture"
+            onPress={() => setPickingIcon((v) => !v)}
+          >
+            <Tile name={item.name} category={item.category} icon={item.icon} size={48} />
+          </Pressable>
+          <View style={bento.flex}>
+            <AppText variant="section">{item.name}</AppText>
+            <AppText variant="caption" color="muted">
+              {categoryLabel[cat] ?? 'Other'}
+              {calories}
+            </AppText>
+          </View>
+          <RoundButton
+            icon="edit"
+            label={`Edit name of ${item.name}`}
+            tone="tile"
             onPress={() => {
               setName(item.name);
               setNameProblem(null);
-              setEditingName(true);
+              setEditingName((v) => !v);
             }}
-            style={styles.editName}
-          >
-            <AppText style={styles.editNameText}>Edit name</AppText>
-          </Pressable>
+          />
+        </View>
+        {editingName ? (
+          <>
+            <TextField
+              label="Name"
+              value={name}
+              onChangeText={(t) => {
+                setName(t);
+                setNameProblem(null);
+              }}
+              placeholder="For example Greek yogurt"
+              maxLength={MAX_ITEM_NAME}
+              autoFocus
+              returnKeyType="done"
+              onSubmitEditing={saveName}
+              error={nameProblem}
+            />
+            <View style={bento.row}>
+              <View style={bento.flex}>
+                <Button label="Cancel" variant="text" onPress={() => setEditingName(false)} />
+              </View>
+              <View style={bento.flex}>
+                <Button label="Save name" variant="lime" onPress={saveName} busy={savingName} />
+              </View>
+            </View>
+          </>
         ) : null}
-      </View>
+      </Card>
       {pickingIcon ? (
         <IconPicker
           name={item.name}
@@ -227,190 +252,151 @@ function StockForm({ item }: { item: Item }) {
           }
           onClose={() => setPickingIcon(false)}
         />
-      ) : !editingName ? (
+      ) : (
         <Button label="Change picture" variant="text" onPress={() => setPickingIcon(true)} />
-      ) : null}
-      {editingName ? (
-        <View style={styles.card}>
-          <AppText variant="title">Name</AppText>
-          <TextField
-            value={name}
-            onChangeText={(t) => {
-              setName(t);
-              setNameProblem(null);
-            }}
-            placeholder="For example Greek yogurt"
-            maxLength={MAX_ITEM_NAME}
-            autoFocus
-            returnKeyType="done"
-            onSubmitEditing={saveName}
-          />
-          {nameProblem ? (
-            <AppText color="tomato" accessibilityLiveRegion="polite">
-              {nameProblem}
-            </AppText>
-          ) : null}
-          <View style={styles.row}>
-            <View style={styles.flex}>
-              <Button label="Cancel" variant="text" onPress={() => setEditingName(false)} />
-            </View>
-            <View style={styles.flex}>
-              <Button label="Save name" variant="secondary" onPress={saveName} busy={savingName} />
-            </View>
-          </View>
-        </View>
-      ) : null}
+      )}
 
-      <View style={styles.card}>
-        <View style={styles.row}>
-          <AppText variant="title" style={styles.flex}>
-            How much is left?
-          </AppText>
-          {unitsFor(item.dimension).length > 1
-            ? unitsFor(item.dimension).map((u) => (
+      <Card>
+        <AppText variant="mono" color="muted">
+          Quantity left & unit
+        </AppText>
+        <View style={bento.between}>
+          <View style={bento.row}>
+            <RoundButton
+              icon="minus"
+              label="Less"
+              tone="tile"
+              onPress={() => setTarget(stepQuantity(amount, unit, -1))}
+            />
+            <View accessible accessibilityLabel={`${amount} ${unitLongLabel[unit]}`}>
+              <AppText style={styles.big}>{amount.toLocaleString(undefined, { maximumFractionDigits: 3 })}</AppText>
+            </View>
+            <RoundButton icon="plus" label="More" tone="ink" onPress={() => setTarget(stepQuantity(amount, unit, 1))} />
+          </View>
+          {unitsFor(item.dimension).length > 1 ? (
+            <View style={styles.units}>
+              {unitsFor(item.dimension).map((u) => (
                 <Chip key={u} label={unitLabel[u]} selected={unit === u} onPress={() => switchUnit(u)} />
-              ))
-            : null}
+              ))}
+            </View>
+          ) : (
+            <AppText variant="mono" color="muted">
+              {unitLongLabel[unit]}
+            </AppText>
+          )}
         </View>
-        <View style={styles.stepper}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Less"
-            onPress={() => setTarget(stepQuantity(amount, unit, -1))}
-            style={[styles.round, styles.minus]}
-          >
-            <AppText style={styles.sign}>−</AppText>
-          </Pressable>
-          <View style={styles.amount} accessible accessibilityLabel={`${amount} ${unitLongLabel[unit]}`}>
-            <AppText style={styles.big}>{amount.toLocaleString(undefined, { maximumFractionDigits: 3 })}</AppText>
-            <AppText color="muted">{unitLongLabel[unit]}</AppText>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="More"
-            onPress={() => setTarget(stepQuantity(amount, unit, 1))}
-            style={[styles.round, styles.plus]}
-          >
-            <AppText style={[styles.sign, { color: colors.cream }]}>+</AppText>
-          </Pressable>
-        </View>
-        <View style={styles.row}>
-          <AppText color="muted">Exact amount</AppText>
-          <View style={styles.flex}>
-            <TextField value={typed} onChangeText={onTyped} placeholder="Type amount" keyboardType="decimal-pad" />
-          </View>
-        </View>
+        <TextField
+          value={typed}
+          onChangeText={onTyped}
+          placeholder="Or type the exact amount"
+          keyboardType="decimal-pad"
+        />
         <AppText variant="caption" color="muted">
           Now: {quantityText(item.balance, item.dimension, unit)}
         </AppText>
-      </View>
+      </Card>
 
-      <AppText variant="title">What happened?</AppText>
+      <Card>
+        <View style={bento.between}>
+          <View style={bento.flex}>
+            <AppText variant="mono" color="muted">
+              Expiry date
+            </AppText>
+            <AppText variant="section">{expiry ? expiryText(expiry) : 'Not set'}</AppText>
+          </View>
+          <Button
+            label={expiry ? 'Change' : 'Set date'}
+            variant="secondary"
+            onPress={() => setPickingDate((v) => !v)}
+          />
+        </View>
+        {pickingDate && Platform.OS !== 'web' ? (
+          <>
+            <DateTimePicker
+              value={expiry ? fromLocalDate(expiry) : new Date()}
+              mode="date"
+              display={Platform.OS === 'ios' ? 'inline' : 'default'}
+              accentColor={colors.success}
+              onChange={(e, d) => {
+                if (Platform.OS === 'android') setPickingDate(false);
+                if (e.type === 'set' && d) setExpiry(localDate(d));
+              }}
+            />
+            {expiry ? <Button label="No expiry date" variant="text" onPress={() => setExpiry(null)} /> : null}
+          </>
+        ) : null}
+      </Card>
+
+      <AppText variant="mono" color="muted">
+        Shelf (optional)
+      </AppText>
       <ChipRow>
-        {reasons.map((r) => (
+        {LOCATIONS.map((l) => (
           <Chip
-            key={r.key}
-            label={r.label}
-            selected={reason === r.key}
-            onPress={() => {
-              setReason(r.key);
-              setReasonPicked(true);
-              setProblem(null);
-            }}
+            key={l}
+            label={locationLabel[l]}
+            tone="lime"
+            selected={item.location === l}
+            onPress={() =>
+              void s
+                .setItemLocation(item.id, item.location === l ? null : l)
+                .catch((e) => Alert.alert('Could not save', (e as Error).message))
+            }
           />
         ))}
       </ChipRow>
 
-      <View style={[styles.card, styles.row]}>
-        <View style={styles.flex}>
-          <AppText variant="title">Expiry date</AppText>
-          <AppText color="muted">We remind you before it expires</AppText>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={expiry ? `Expiry date ${shortDate(expiry)}. Change` : 'Set expiry date'}
-          onPress={() => setPickingDate((p) => !p)}
-          style={styles.date}
-        >
-          <AppText>{expiry ? shortDate(expiry) : 'Set date'}</AppText>
-        </Pressable>
+      <AppText variant="mono" color="muted">
+        Log why
+      </AppText>
+      <View style={bento.grid}>
+        {reasons.map((r) => (
+          <View key={r.key} style={bento.half}>
+            <Choice
+              role="radio"
+              label={r.label}
+              icon={r.icon}
+              selected={reason === r.key}
+              onPress={() => {
+                setReason(r.key);
+                setReasonPicked(true);
+                setProblem(null);
+              }}
+            />
+          </View>
+        ))}
       </View>
-      {pickingDate && Platform.OS !== 'web' ? (
-        <View style={styles.card}>
-          <DateTimePicker
-            value={expiry ? fromLocalDate(expiry) : new Date()}
-            mode="date"
-            display={Platform.OS === 'ios' ? 'inline' : 'default'}
-            accentColor={colors.basil}
-            onChange={(e, d) => {
-              if (Platform.OS === 'android') setPickingDate(false);
-              if (e.type === 'set' && d) setExpiry(localDate(d));
-            }}
-          />
-          {expiry ? <Button label="No expiry date" variant="text" onPress={() => setExpiry(null)} /> : null}
-        </View>
-      ) : null}
 
       {willBeLow ? (
         <View style={styles.alert}>
-          <AppText variant="title" color="tomato" style={styles.alertTitle}>
-            This will trigger a low-stock alert
-          </AppText>
-          <AppText>
-            {item.name} will be at or below your {quantityText(item.lowThreshold, item.dimension, unit)} limit. We will
-            add it to your shopping list.
+          <AppText variant="small" color="amber">
+            {item.name} will be at or below your {quantityText(item.lowThreshold, item.dimension, unit)} limit, so it
+            goes on your shopping list.
           </AppText>
         </View>
       ) : null}
 
       {problem ? (
-        <AppText color="tomato" accessibilityLiveRegion="polite">
+        <AppText variant="small" color="danger" accessibilityLiveRegion="polite">
           {problem}
         </AppText>
       ) : null}
+      <Button label="Remove item from fridge" variant="danger" onPress={remove} />
     </StepScreen>
   );
 }
 
-const R = 64;
+/** "Dec 2, 2026 · Today" */
+function expiryText(date: string): string {
+  const d = daysUntil(date, localToday());
+  const when = fromLocalDate(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  if (d === null) return when;
+  return `${when} · ${d < 0 ? 'Expired' : d === 0 ? 'Today' : `${d} ${d === 1 ? 'day' : 'days'}`}`;
+}
+
 const styles = StyleSheet.create({
   switcher: { gap: space.sm, paddingRight: space.xl },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radii.lg,
-    padding: space.lg,
-    gap: space.md,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  flex: { flex: 1 },
-  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  round: { width: R, height: R, borderRadius: R / 2, alignItems: 'center', justifyContent: 'center' },
-  minus: { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.border },
-  plus: { backgroundColor: colors.basil },
-  sign: { fontSize: 30, color: colors.ink },
-  amount: { alignItems: 'center' },
-  big: { fontFamily: fonts.headingBold, fontSize: 44, lineHeight: 52 },
-  date: {
-    minHeight: 48,
-    paddingHorizontal: space.lg,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.cream,
-    justifyContent: 'center',
-  },
-  alert: { backgroundColor: colors.alertTint, borderRadius: radii.lg, padding: space.lg, gap: space.xs },
-  alertTitle: { fontSize: 18 },
-  editName: {
-    minHeight: 44,
-    paddingHorizontal: space.md,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.cream,
-    justifyContent: 'center',
-  },
-  editNameText: { fontWeight: '700', color: colors.basil },
+  big: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, minWidth: 56, textAlign: 'center' },
+  units: { flexDirection: 'row', gap: space.xs },
+  alert: { backgroundColor: colors.amberTint, borderRadius: radii.lg, padding: space.lg },
 });

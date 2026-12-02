@@ -1,207 +1,200 @@
-// Recipe steps (design 12): one step at a time, with a countdown for steps that have a wait.
-// The timer counts from a fixed end time, so it stays right even if the phone was busy for a moment.
+// Steps (Bento design): one timer for the whole recipe, steps to tick off, then "I cooked this". A step with its own
+// wait has a button that sets the timer to it. The timer counts to a fixed end time, so a busy phone keeps it right.
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Vibration, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Vibration, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import Svg, { Circle, Path } from 'react-native-svg';
 import { formatTimer } from '@fresh/domain';
-import { colors, radii, space } from '@fresh/ui';
+import { colors, fonts, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { bento, CheckBox, ListCard, RoundButton, rowStyle } from '@/components/bento';
 import { Button } from '@/components/button';
+import { Icon } from '@/components/icons';
 import { StepScreen } from '@/components/step-screen';
+import { useHousehold } from '@/features/household/household';
 import { useRecipes } from '@/features/recipes/recipes';
+import { useCook } from '@/features/recipes/use-cook';
 
-type Timer = { step: number; endsAt: number | null; left: number };
+type Timer = { total: number; left: number; endsAt: number | null; label: string };
 
 export default function Steps() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const h = useHousehold();
   const recipe = useRecipes().recipes.find((x) => x.id === id);
-  const [current, setCurrent] = useState(0);
+  const { busy, cooked, run } = useCook(recipe);
+  const [done, setDone] = useState<Set<number>>(new Set());
   const [timer, setTimer] = useState<Timer | null>(null);
 
-  // Tick while a timer runs; buzz once when it reaches zero.
+  // Tick while the timer runs; buzz once when it reaches zero.
+  const endsAt = timer?.endsAt ?? null;
   useEffect(() => {
-    if (!timer?.endsAt) return;
-    const endsAt = timer.endsAt;
+    if (!endsAt) return;
     const handle = setInterval(() => {
       const left = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
       setTimer((t) => (t ? { ...t, left, endsAt: left === 0 ? null : t.endsAt } : t));
       if (left === 0) Vibration.vibrate([0, 400, 200, 400]);
     }, 250);
     return () => clearInterval(handle);
-  }, [timer?.endsAt]);
+  }, [endsAt]);
 
   if (!recipe) {
     return (
       <StepScreen title="Recipe not found">
         <AppText color="muted">This idea is no longer available.</AppText>
-        <Button label="Back to recipes" variant="secondary" onPress={() => router.navigate('/recipes')} />
+        <Button
+          label="Back"
+          variant="secondary"
+          onPress={() => (h.isScreen ? router.replace('/fridge-screen') : router.navigate('/recipes'))}
+        />
       </StepScreen>
     );
   }
 
-  const steps = recipe.steps;
-  const last = current === steps.length - 1;
+  const whole: Timer = {
+    total: recipe.minutes * 60,
+    left: recipe.minutes * 60,
+    endsAt: null,
+    label: 'Whole recipe timer',
+  };
+  const t = timer ?? whole;
+  const running = t.endsAt !== null;
+  const start = (from: Timer) => {
+    const left = from.left > 0 ? from.left : from.total;
+    setTimer({ ...from, left, endsAt: Date.now() + left * 1000 });
+  };
 
-  function toggleTimer(i: number, seconds: number) {
-    setTimer((t) => {
-      if (t && t.step === i && t.endsAt) return { ...t, endsAt: null }; // pause
-      const left = t && t.step === i && t.left > 0 ? t.left : seconds; // resume, or start again
-      return { step: i, left, endsAt: Date.now() + left * 1000 };
-    });
+  async function finish() {
+    if (!(await run())) return;
+    Alert.alert('Enjoy your meal', 'Your fridge is updated.');
+    if (h.isScreen) router.navigate('/fridge-screen');
+    else router.navigate('/');
   }
 
   return (
     <StepScreen
+      headerLabel={recipe.title}
+      headerNote={`${recipe.steps.length} steps · ${recipe.minutes} min · serves ${recipe.servings}`}
       footer={
-        <View style={styles.footer}>
-          <View style={styles.backBtn}>
-            <Button
-              label="Back"
-              variant="text"
-              onPress={() => (current === 0 ? router.back() : setCurrent((c) => c - 1))}
-            />
-          </View>
-          <View style={styles.flex}>
-            <Button
-              label={last ? 'Done cooking' : 'Next step'}
-              onPress={() => (last ? router.back() : setCurrent((c) => c + 1))}
-            />
-          </View>
-        </View>
+        <Button
+          label={cooked ? 'Stock updated' : 'I cooked this · Deduct ingredients'}
+          variant={cooked ? 'lime' : 'primary'}
+          leftIcon="checkCircle"
+          busy={busy}
+          disabled={cooked}
+          onPress={finish}
+        />
       }
     >
-      <View style={styles.head}>
-        <AppText variant="heading" style={styles.title}>
-          {recipe.title}
-        </AppText>
-        <AppText color="muted">
-          {recipe.minutes} min · serves {recipe.servings}
-        </AppText>
+      <View style={styles.timer}>
+        <View style={bento.flex}>
+          <AppText variant="mono" color="onInkMuted">
+            {t.label}
+          </AppText>
+          <AppText style={styles.clock} accessibilityLabel={`${formatTimer(t.left)} left`}>
+            {formatTimer(t.left)}
+          </AppText>
+        </View>
+        <RoundButton icon="retry" label="Reset timer" tone="panel" onPress={() => setTimer(null)} />
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => (running ? setTimer({ ...t, endsAt: null }) : start(t))}
+          style={styles.start}
+        >
+          <Icon name={running ? 'pause' : 'play'} color={colors.ink} size={16} />
+          <AppText style={styles.startText}>{running ? 'Pause' : 'Start'}</AppText>
+        </Pressable>
       </View>
 
-      <View
-        style={styles.progress}
-        accessibilityRole="progressbar"
-        accessibilityValue={{ min: 1, max: steps.length, now: current + 1 }}
-        accessibilityLabel={`Step ${current + 1} of ${steps.length}`}
-      >
-        {steps.map((_, i) => (
-          <View key={i} style={[styles.bar, { backgroundColor: i <= current ? colors.basil : colors.border }]} />
-        ))}
+      <View style={bento.between}>
+        <AppText variant="mono" color="muted">
+          All steps
+        </AppText>
+        <AppText variant="mono" color="success">{`${done.size} / ${recipe.steps.length} done`}</AppText>
       </View>
 
-      {steps.map((step, i) => {
-        const done = i < current;
-        const active = i === current;
-        const t = timer?.step === i ? timer : null;
-        return (
-          <Pressable
-            key={i}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active }}
-            accessibilityHint="Go to this step"
-            onPress={() => setCurrent(i)}
-            style={[styles.card, active && styles.cardActive, done && styles.cardDone]}
-          >
-            <View style={styles.row}>
-              <View style={[styles.num, active && styles.numActive, done && styles.numDone]}>
-                {done ? (
-                  <Svg width={16} height={16} viewBox="0 0 24 24" aria-hidden>
-                    <Path
-                      d="M5 12.5l4.5 4.5L19 7.5"
-                      stroke={colors.cream}
-                      strokeWidth={3}
-                      fill="none"
-                      strokeLinecap="round"
-                    />
-                  </Svg>
-                ) : (
-                  <AppText style={[styles.numText, active && { color: colors.cream }]}>{i + 1}</AppText>
-                )}
-              </View>
-              <AppText variant="title" style={[styles.flex, done && { color: colors.muted }]}>
-                {step.title}
-              </AppText>
+      <ListCard>
+        {recipe.steps.map((step, i) => {
+          const ticked = done.has(i);
+          return (
+            <View key={i} style={[rowStyle(i), styles.step]}>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: ticked }}
+                accessibilityLabel={`Step ${i + 1}, ${step.title}. ${step.text}`}
+                onPress={() =>
+                  setDone((d) => {
+                    const next = new Set(d);
+                    if (!next.delete(i)) next.add(i);
+                    return next;
+                  })
+                }
+                style={styles.tick}
+              >
+                <CheckBox checked={ticked} />
+                <View style={bento.flex}>
+                  <AppText variant="mono" color="muted">
+                    {`Step ${String(i + 1).padStart(2, '0')} · ${step.title}`}
+                  </AppText>
+                  <AppText variant="small" color={ticked ? 'muted' : 'ink'} style={styles.text}>
+                    {step.text}
+                  </AppText>
+                </View>
+              </Pressable>
               {step.timerSeconds ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={
-                    t?.endsAt
-                      ? `Pause timer, ${formatTimer(t.left)} left`
-                      : t && t.left === 0
-                        ? 'Timer done. Start again'
-                        : `Start ${formatTimer(t?.left ?? step.timerSeconds)} timer`
+                  accessibilityLabel={`Start ${formatTimer(step.timerSeconds)} timer for this step`}
+                  onPress={() =>
+                    start({
+                      total: step.timerSeconds!,
+                      left: step.timerSeconds!,
+                      endsAt: null,
+                      label: `Step ${i + 1} timer`,
+                    })
                   }
-                  onPress={() => toggleTimer(i, step.timerSeconds!)}
-                  style={[styles.timer, t && t.left === 0 && !t.endsAt && { backgroundColor: colors.okTint }]}
+                  style={styles.stepTimer}
                 >
-                  <Svg width={18} height={18} viewBox="0 0 24 24" aria-hidden>
-                    <Circle cx={12} cy={13} r={8} stroke={colors.ink} strokeWidth={2.2} fill="none" />
-                    <Path
-                      d="M12 9v4l2.5 2M10 2h4"
-                      stroke={colors.ink}
-                      strokeWidth={2.2}
-                      fill="none"
-                      strokeLinecap="round"
-                    />
-                  </Svg>
-                  <AppText style={styles.timerText}>
-                    {t && t.left === 0 && !t.endsAt ? 'Done' : formatTimer(t?.left ?? step.timerSeconds)}
-                  </AppText>
+                  <Icon name="clock" color={colors.ink} size={14} />
+                  <AppText variant="mono">{formatTimer(step.timerSeconds)}</AppText>
                 </Pressable>
               ) : null}
             </View>
-            <AppText color={done ? 'muted' : 'ink'} style={styles.body}>
-              {step.text}
-            </AppText>
-          </Pressable>
-        );
-      })}
+          );
+        })}
+      </ListCard>
     </StepScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { gap: 2 },
-  title: { fontSize: 26, lineHeight: 32 },
-  progress: { flexDirection: 'row', gap: space.sm },
-  bar: { flex: 1, height: 8, borderRadius: 4 },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radii.lg + 8,
-    padding: space.xl,
-    gap: space.sm,
-  },
-  cardActive: { borderColor: colors.basil, borderWidth: 2 },
-  cardDone: { opacity: 0.8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  num: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  numActive: { backgroundColor: colors.basil },
-  numDone: { backgroundColor: colors.basil, opacity: 0.75 },
-  numText: { fontWeight: '700' },
   timer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.xs,
-    backgroundColor: colors.warnTint,
-    borderRadius: radii.pill,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    minHeight: 44,
+    gap: space.sm,
+    backgroundColor: colors.ink,
+    borderRadius: radii.xl,
+    padding: space.lg,
   },
-  timerText: { fontWeight: '700' },
-  body: { fontSize: 17, lineHeight: 25, paddingLeft: 44 },
-  footer: { flexDirection: 'row', gap: space.md, alignItems: 'center' },
-  backBtn: { width: 120 },
-  flex: { flex: 1 },
+  clock: { fontFamily: fonts.mono, fontSize: 30, lineHeight: 38, color: colors.onInk },
+  start: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: minTouchTarget,
+    paddingHorizontal: space.lg,
+    borderRadius: radii.pill,
+    backgroundColor: colors.lime,
+  },
+  startText: { fontFamily: fonts.bodyBold, fontSize: 14 },
+  step: { alignItems: 'flex-start' },
+  tick: { flex: 1, flexDirection: 'row', gap: space.md, alignItems: 'flex-start', minHeight: minTouchTarget },
+  text: { fontSize: 15, lineHeight: 22 },
+  stepTimer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    minHeight: 36,
+    paddingHorizontal: space.md,
+    borderRadius: radii.pill,
+    backgroundColor: colors.lime,
+  },
 });

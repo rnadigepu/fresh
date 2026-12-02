@@ -1,79 +1,74 @@
-// Cook (design 11): ingredients against the fridge, exactly what "I cooked this" will take, then one
-// transaction (cook_recipe). Low items join the shopping list on the server. No calories yet (owner decision).
-import { useMemo, useState } from 'react';
+// Cook (Bento design): ingredients against the fridge, what "I cooked this" takes, then one transaction
+// (cook_recipe). Low items join the shopping list on the server. No calories: there is no nutrition source.
+import { useMemo } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import Svg, { Path } from 'react-native-svg';
-import { matchIngredients, planRecipeCook, rankRecipes, recipeDiets, type IngredientStatus } from '@fresh/domain';
+import {
+  daysUntil,
+  needCount,
+  rankRecipes,
+  recipeIconFor,
+  rescueValueCents,
+  type IngredientMatch,
+} from '@fresh/domain';
 import { appConfig } from '@fresh/config';
 import { colors, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { bento, Card, ListCard, rowStyle, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
 import { StepScreen } from '@/components/step-screen';
-import { dietLabel } from '@/features/household/labels';
-import { newCookIds, useRecipes } from '@/features/recipes/recipes';
-import { amountText, HeroCard, InfoChip, stockNote } from '@/features/recipes/presentation';
-import { quantityText } from '@/features/stock/presentation';
+import { useHousehold } from '@/features/household/household';
+import { amountText, stockNote } from '@/features/recipes/presentation';
+import { useRecipes } from '@/features/recipes/recipes';
+import { useCook } from '@/features/recipes/use-cook';
+import { formatMoney, IconTile, quantityText } from '@/features/stock/presentation';
 import { useStock } from '@/features/stock/stock';
 import { localToday } from '@/lib/dates';
 
 export default function Cook() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const h = useHousehold();
   const r = useRecipes();
   const s = useStock();
   const recipe = r.recipes.find((x) => x.id === id);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { matches, plan, busy, cooked, run } = useCook(recipe);
+  const today = localToday();
+  const soonDays = appConfig.stock.expirySoonDays;
+  const ranked = useMemo(
+    () => rankRecipes(recipe ? [recipe] : [], s.items, today, soonDays)[0],
+    [recipe, s.items, today, soonDays],
+  );
 
-  const matches = useMemo(() => (recipe ? matchIngredients(recipe, s.items) : []), [recipe, s.items]);
-  const plan = useMemo(() => planRecipeCook(matches), [matches]);
-  // Ids for this attempt: made once per plan, so pressing again after a dropped connection cannot deduct twice.
-  const ids = useMemo(() => newCookIds(plan.lines), [plan]);
-  const isBest = useMemo(() => {
-    const ranked = rankRecipes(r.recipes, s.items, localToday(), appConfig.stock.expirySoonDays);
-    return ranked[0]?.recipe.id === id;
-  }, [r.recipes, s.items, id]);
-
-  if (!recipe) {
+  if (!recipe || !ranked) {
     return (
       <StepScreen title="Recipe not found">
         <AppText color="muted">This idea is no longer available. Go back for fresh ideas from your fridge.</AppText>
-        <Button label="Back to recipes" variant="secondary" onPress={() => router.navigate('/recipes')} />
+        <Button
+          label="Back"
+          variant="secondary"
+          onPress={() => (h.isScreen ? router.replace('/fridge-screen') : router.navigate('/recipes'))}
+        />
       </StepScreen>
     );
   }
 
   const missing = matches.filter((m) => m.status === 'missing' || m.status === 'short').map((m) => m.line);
-  const used = new Set(matches.filter((m) => m.item && m.status !== 'missing').map((m) => m.item!.id)).size;
-  const diet = recipeDiets(recipe)[0];
-
-  const summary = plan.changes
-    .map((c) => {
-      const unit = s.items.find((i) => i.id === c.item.id)?.displayUnit;
-      return `${c.item.name} ${quantityText(c.beforeBase, c.item.dimension, unit)} to ${quantityText(c.afterBase, c.item.dimension, unit)}`;
-    })
+  const ready = matches.length - needCount(matches);
+  const saves = rescueValueCents(ranked, new Map(s.items.map((i) => [i.id, i.unitPriceCents])));
+  const unitOf = (itemId: string) => s.items.find((i) => i.id === itemId)?.displayUnit;
+  const changes = plan.changes
+    .map(
+      (c) =>
+        `${c.item.name} ${quantityText(c.beforeBase, c.item.dimension, unitOf(c.item.id))} to ${quantityText(c.afterBase, c.item.dimension, unitOf(c.item.id))}`,
+    )
     .join(', ');
   const toList = plan.changes.filter((c) => c.becomesLow).map((c) => c.item.name);
 
-  async function cooked() {
-    if (plan.lines.length === 0) {
-      Alert.alert('Nothing to take', 'None of these ingredients are tracked in your fridge, so nothing changes.');
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await r.cook(
-        ids.cookId,
-        plan.lines.map((l, i) => ({ entryId: ids.entryIds[i]!, itemId: l.itemId, deltaBase: l.deltaBase })),
-      );
-      router.navigate('/recipes');
-      Alert.alert('Enjoy your meal', 'Your fridge is updated.');
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+  async function cookedIt() {
+    if (!(await run())) return;
+    Alert.alert('Enjoy your meal', 'Your fridge is updated.');
+    if (h.isScreen) router.navigate('/fridge-screen');
+    else router.navigate('/');
   }
 
   async function addMissing() {
@@ -87,125 +82,133 @@ export default function Cook() {
 
   return (
     <StepScreen
-      headerLabel={isBest ? 'Best match for your fridge' : 'Recipe'}
+      headerRight={<Tag text={`Checked for all ${h.people.length}`} tone="lime" icon="shield" pill />}
       footer={
-        <>
-          <Button
-            label="See the steps"
-            onPress={() => router.push({ pathname: '/recipe/[id]/steps', params: { id: recipe.id } })}
-          />
-          <Button label="I cooked this" variant="secondary" onPress={cooked} busy={busy} />
-        </>
+        <View style={bento.row}>
+          <View style={bento.flex}>
+            <Button
+              label="Steps"
+              variant="secondary"
+              leftIcon="steps"
+              onPress={() => router.push({ pathname: '/recipe/[id]/steps', params: { id: recipe.id } })}
+            />
+          </View>
+          <View style={bento.flex}>
+            <Button
+              label={cooked ? 'Updated' : 'I cooked this'}
+              variant={cooked ? 'lime' : 'primary'}
+              leftIcon="check"
+              busy={busy}
+              disabled={cooked}
+              onPress={cookedIt}
+            />
+          </View>
+        </View>
       }
     >
-      <HeroCard pill={`${recipe.servings} ${recipe.servings === 1 ? 'serving' : 'servings'}`} title={recipe.title} />
+      <ListCard>
+        <View style={styles.art}>
+          <IconTile icon={recipeIconFor(recipe)} size={130} background={colors.tile} />
+        </View>
+        <View style={styles.body}>
+          <AppText variant="heading">{recipe.title}</AppText>
+          <View style={bento.row}>
+            <Stat value={`${recipe.minutes}m`} label="Time" />
+            <Stat value={String(recipe.servings)} label={recipe.servings === 1 ? 'Serving' : 'Servings'} />
+            {saves > 0 ? <Stat value={`~${formatMoney(saves)}`} label="Saves" lime /> : null}
+          </View>
+        </View>
+      </ListCard>
 
-      <View style={styles.chips}>
-        {diet ? <InfoChip tone="ok">{dietLabel[diet]}</InfoChip> : null}
-        <InfoChip>{recipe.minutes} min</InfoChip>
-        <InfoChip>Uses {used} of your items</InfoChip>
-      </View>
-
-      <View style={styles.card}>
-        <AppText variant="title" style={styles.cardTitle}>
-          Ingredients
+      <View style={bento.between}>
+        <AppText variant="mono" color="muted">
+          Ingredients in fridge
         </AppText>
+        <AppText variant="mono" color="success">{`${ready} / ${matches.length} ready`}</AppText>
+      </View>
+      <ListCard>
         {matches.map((m, i) => {
           const note = stockNote(m, s.items);
+          const soon = isSoon(m, today, soonDays);
           return (
             <View
               key={`${m.line.name}-${i}`}
-              style={styles.line}
+              style={rowStyle(i)}
               accessible
-              accessibilityLabel={`${amountText(m)}. ${statusLabel[m.status]}. ${note.text}`}
+              accessibilityLabel={`${amountText(m)}. ${note.text}${soon ? '. Expires soon' : ''}`}
             >
-              <StatusDot status={m.status} />
-              <View style={styles.flex}>
-                <AppText style={styles.amount}>{amountText(m)}</AppText>
-                <AppText variant="caption" color={note.warn ? 'tomato' : 'muted'} style={note.warn && styles.bold}>
+              <AppText variant="title" style={bento.flex}>
+                {amountText(m)}
+              </AppText>
+              {note.warn || soon ? (
+                <View style={styles.noteTag}>
+                  <Tag text={soon && !note.warn ? `${note.text} · soon` : note.text} tone="amber" />
+                </View>
+              ) : (
+                <AppText variant="mono" color="muted" style={styles.note}>
                   {note.text}
                 </AppText>
-              </View>
+              )}
             </View>
           );
         })}
-      </View>
+      </ListCard>
 
-      <View style={styles.when}>
-        <AppText variant="title" style={{ color: colors.basil }}>
-          When you mark it cooked
-        </AppText>
-        <AppText style={{ color: colors.basil }}>
-          {summary ? `${summary}.` : 'Nothing in your fridge changes.'}
+      <Card style={styles.when}>
+        <AppText variant="title">When you mark it cooked</AppText>
+        <AppText variant="small">
+          {changes ? `${changes}.` : 'Nothing in your fridge changes.'}
           {toList.length ? ` ${toList.join(', ')} will be added to your shopping list.` : ''}
           {plan.notDeducted.length ? ` Not taken off: ${plan.notDeducted.map((l) => l.name).join(', ')}.` : ''}
         </AppText>
-      </View>
+      </Card>
 
       {missing.length > 0 ? (
-        <Button label={`Add ${missing.length} missing to shopping list`} variant="text" onPress={addMissing} />
+        <Button
+          label={`Add ${missing.length} missing to shopping list`}
+          variant="secondary"
+          leftIcon="cart"
+          onPress={addMissing}
+        />
       ) : null}
-
       <AppText variant="caption" color="muted">
-        Always check labels for allergens.
+        Always check labels for allergens. Savings are estimates.
       </AppText>
-      {error ? (
-        <AppText color="tomato" accessibilityLiveRegion="polite">
-          {error}
-        </AppText>
-      ) : null}
     </StepScreen>
   );
 }
 
-// Read aloud with each ingredient, so the status is not shown by colour alone.
-const statusLabel: Record<IngredientStatus, string> = {
-  have: 'In your fridge',
-  unmeasured: 'In your fridge',
-  short: 'Not enough',
-  missing: 'Missing',
-  pantry: 'Kitchen staple',
-};
+function isSoon(m: IngredientMatch, today: string, soonDays: number): boolean {
+  const d = m.item ? daysUntil(m.item.expiryDate, today) : null;
+  return m.status !== 'missing' && d !== null && d <= soonDays;
+}
 
-function StatusDot({ status }: { status: IngredientStatus }) {
-  const ok = status === 'have' || status === 'unmeasured';
-  const bg = ok ? colors.basil : status === 'pantry' ? colors.border : colors.warnTint;
+function Stat({ value, label, lime = false }: { value: string; label: string; lime?: boolean }) {
   return (
-    <View aria-hidden style={[styles.dot, { backgroundColor: bg }]}>
-      {ok ? (
-        <Svg width={16} height={16} viewBox="0 0 24 24" aria-hidden>
-          <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={colors.cream} strokeWidth={3} fill="none" strokeLinecap="round" />
-        </Svg>
-      ) : status === 'pantry' ? null : (
-        <AppText style={styles.bang}>!</AppText>
-      )}
+    <View style={[styles.stat, lime && { backgroundColor: colors.lime }]}>
+      <AppText variant="mono" style={styles.statValue}>
+        {value}
+      </AppText>
+      <AppText variant="mono" color={lime ? 'ink' : 'muted'}>
+        {label}
+      </AppText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radii.lg + 8,
-    padding: space.xl,
-    gap: space.xs,
-  },
-  cardTitle: { paddingBottom: space.sm },
-  line: {
-    flexDirection: 'row',
+  art: { height: 190, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.tile },
+  body: { padding: space.lg, gap: space.md },
+  stat: {
+    flex: 1,
     alignItems: 'center',
-    gap: space.lg,
+    gap: 2,
+    backgroundColor: colors.tile,
+    borderRadius: radii.sm,
     paddingVertical: space.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
   },
-  amount: { fontSize: 19 },
-  flex: { flex: 1, gap: 2 },
-  bold: { fontWeight: '700' },
-  dot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  bang: { fontWeight: '700', color: colors.ink },
-  when: { backgroundColor: colors.okTint, borderRadius: radii.lg + 8, padding: space.xl, gap: space.sm },
+  statValue: { fontSize: 14, lineHeight: 18 },
+  note: { maxWidth: '50%', textAlign: 'right' },
+  noteTag: { maxWidth: '55%' },
+  when: { backgroundColor: colors.tile, gap: space.xs },
 });

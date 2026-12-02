@@ -3,16 +3,39 @@ import type { Allergen, Diet } from './allergens.ts';
 
 /** Display order for allergy chips. Must match the database check in the init migration. */
 export const ALLERGENS: readonly Allergen[] = [
-  'peanuts', 'tree_nuts', 'milk', 'eggs', 'shellfish', 'fish', 'soy', 'wheat', 'sesame', 'gluten',
+  'peanuts',
+  'tree_nuts',
+  'milk',
+  'eggs',
+  'shellfish',
+  'fish',
+  'soy',
+  'wheat',
+  'sesame',
+  'gluten',
 ];
 
-export const DIETS: readonly Diet[] = ['vegetarian', 'vegan', 'gluten_free', 'dairy_free', 'halal', 'low_carb', 'no_red_meat'];
+export const DIETS: readonly Diet[] = [
+  'vegetarian',
+  'vegan',
+  'gluten_free',
+  'dairy_free',
+  'halal',
+  'low_carb',
+  'no_red_meat',
+];
 
 /** Optional, sensitive. Must match the person_health check in migration 20261201020000. */
 export type HealthCondition =
-  | 'diabetes' | 'high_blood_pressure' | 'high_cholesterol' | 'coeliac' | 'kidney_disease' | 'pregnancy' | 'other';
+  'diabetes' | 'high_blood_pressure' | 'high_cholesterol' | 'coeliac' | 'kidney_disease' | 'pregnancy' | 'other';
 export const HEALTH_CONDITIONS: readonly HealthCondition[] = [
-  'diabetes', 'high_blood_pressure', 'high_cholesterol', 'coeliac', 'kidney_disease', 'pregnancy', 'other',
+  'diabetes',
+  'high_blood_pressure',
+  'high_cholesterol',
+  'coeliac',
+  'kidney_disease',
+  'pregnancy',
+  'other',
 ];
 
 /**
@@ -23,7 +46,13 @@ export type HealthGoal = 'low_sodium' | 'blood_sugar' | 'heart_healthy' | 'high_
 export const HEALTH_GOALS: readonly HealthGoal[] = ['low_sodium', 'blood_sugar', 'heart_healthy', 'high_protein'];
 
 /** How people like to cook, and flavours. Preferences for recipe ideas only; diets and allergies are enforced. */
-export const COOKING_STYLES = ['Quick 15-min', 'Budget-friendly', 'One-pan meals', 'Kid-friendly', 'Batch prep'] as const;
+export const COOKING_STYLES = [
+  'Quick 15-min',
+  'Budget-friendly',
+  'One-pan meals',
+  'Kid-friendly',
+  'Batch prep',
+] as const;
 export const FLAVOURS = ['Comfort food', 'Spicy', 'High-fiber'] as const;
 
 /** Keeps only known values, once each: anything else never reaches the AI. */

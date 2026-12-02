@@ -141,7 +141,7 @@ export default function AddItem() {
             value={expiry ? fromLocalDate(expiry) : new Date()}
             mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
-            accentColor={colors.basil}
+            accentColor={colors.success}
             onChange={(e, d) => {
               if (Platform.OS === 'android') setPicking(false);
               if (e.type === 'set' && d) setExpiry(localDate(d));
@@ -178,7 +178,7 @@ export default function AddItem() {
 
       {error ? (
         <Pressable onPress={() => setError(null)}>
-          <AppText color="tomato" accessibilityLiveRegion="polite">
+          <AppText color="danger" accessibilityLiveRegion="polite">
             {error}
           </AppText>
         </Pressable>

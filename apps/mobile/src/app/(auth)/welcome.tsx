@@ -1,92 +1,131 @@
-import { StyleSheet, View } from 'react-native';
+// Welcome (Bento design). The design's "save ~$46/mo" line is left out: the app has no source for that figure.
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { colors, radii, space } from '@fresh/ui';
+import { appConfig } from '@fresh/config';
+import type { FoodIcon } from '@fresh/domain';
+import { colors, fonts, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { bento, Card, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
+import { Icon } from '@/components/icons';
+import { IconTile } from '@/features/stock/presentation';
+
+const ART: FoodIcon[] = ['leafy_green', 'milk', 'carrot', 'egg', 'cheese', 'tomato', 'bread', 'strawberry'];
 
 export default function Welcome() {
   return (
-    <View style={styles.page}>
-      {/* Decorative food shapes (design 01). Hidden from screen readers. */}
-      <View style={styles.art} aria-hidden>
-        <View style={[styles.shape, styles.sun]} />
-        <View style={[styles.shape, styles.carton]} />
-        <View style={[styles.shape, styles.cheese]} />
-        <View style={[styles.shape, styles.lettuce]} />
-        <View style={[styles.shape, styles.carrot]} />
-      </View>
-      <SafeAreaView edges={['bottom']} style={styles.sheet}>
-        <AppText variant="display" style={styles.title}>
-          Stop throwing out food you already bought.
-        </AppText>
-        <AppText color="muted">
-          Snap a photo, get your list, and see recipes that use up what you already own. Less waste, no more guessing.
-        </AppText>
-        <View style={styles.tags}>
-          <AppText variant="caption" color="basil" style={[styles.tag, { backgroundColor: colors.okTint }]}>
-            Shared households
-          </AppText>
-          <AppText variant="caption" color="tomato" style={[styles.tag, { backgroundColor: colors.alertTint }]}>
-            Dietary friendly
+    <SafeAreaView style={bento.screen} edges={['top', 'bottom']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={bento.between}>
+          <View style={bento.row}>
+            <View style={styles.logo}>
+              <Icon name="fridge" color={colors.lime} size={22} />
+            </View>
+            <View>
+              <AppText style={styles.app}>{appConfig.appName.toUpperCase()}</AppText>
+              <AppText variant="mono" color="muted">
+                Eat what you buy
+              </AppText>
+            </View>
+          </View>
+          <Button label="Sign in" variant="secondary" onPress={() => router.push('/sign-in')} />
+        </View>
+
+        <Card>
+          <View style={styles.art} aria-hidden>
+            {ART.map((icon, i) => (
+              <IconTile key={icon} icon={icon} size={64} background={i % 3 === 0 ? colors.lime : colors.tile} />
+            ))}
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/pair-screen')} style={bento.row}>
+            <View style={styles.round}>
+              <Icon name="tablet" color={colors.ink} size={18} />
+            </View>
+            <View style={bento.flex}>
+              <AppText variant="title">Fridge Mode</AppText>
+              <AppText variant="caption" color="muted">
+                Mount any spare phone
+              </AppText>
+            </View>
+            <Tag text="Live sync" tone="lime" pill />
+          </Pressable>
+        </Card>
+
+        <View style={styles.heads}>
+          <AppText variant="display">Convert a normal fridge to a smart fridge with Fridge Mode</AppText>
+          <AppText variant="small" color="muted">
+            Maintain inventory from anywhere. Snap a receipt or shelf, track expiry dates, and cook what spoils first.
           </AppText>
         </View>
+
+        <View style={bento.grid}>
+          <Card style={bento.half}>
+            <View style={bento.between}>
+              <View style={[styles.badge, { backgroundColor: colors.tile }]}>
+                <Icon name="receipt" color={colors.ink} size={18} />
+              </View>
+              <AppText variant="mono" color="muted">
+                01
+              </AppText>
+            </View>
+            <AppText variant="section">Scan & confirm</AppText>
+            <AppText variant="small" color="muted">
+              Review every item before it saves.
+            </AppText>
+          </Card>
+          <Card style={[bento.half, { backgroundColor: colors.lime, borderColor: colors.lime }]}>
+            <View style={bento.between}>
+              <View style={[styles.badge, { backgroundColor: colors.ink }]}>
+                <Icon name="recipes" color={colors.lime} size={18} />
+              </View>
+              <AppText variant="mono">02</AppText>
+            </View>
+            <AppText variant="section">Cook first</AppText>
+            <AppText variant="small">Allergy-checked meals ranked by expiry.</AppText>
+          </Card>
+        </View>
+
         <View style={styles.actions}>
-          <Button label="Get started" variant="secondary" onPress={() => router.push('/sign-in')} />
-          <Button label="See how it works" variant="text" onPress={() => router.push('/tour')} />
-          <Button label="I already have an account" variant="text" onPress={() => router.push('/sign-in')} />
+          <Button label="Set up your fridge" icon="forward" onPress={() => router.push('/sign-in')} />
+          <Button
+            label="Take interactive tour"
+            variant="secondary"
+            leftIcon="play"
+            onPress={() => router.push('/tour')}
+          />
           <Button
             label="Use this phone as a fridge screen"
             variant="text"
             onPress={() => router.push('/pair-screen')}
           />
         </View>
-      </SafeAreaView>
-    </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.tomato },
-  art: { flex: 1, overflow: 'hidden' },
-  shape: { position: 'absolute' },
-  sun: { width: 240, height: 240, borderRadius: 120, backgroundColor: colors.butter, left: -60, top: -50 },
-  carton: {
-    width: 72,
-    height: 50,
-    borderRadius: radii.sm,
-    backgroundColor: colors.cream,
-    right: 60,
-    top: 70,
-    transform: [{ rotate: '10deg' }],
-  },
-  cheese: {
-    width: 100,
-    height: 120,
+  content: { padding: space.xl, gap: space.lg },
+  logo: {
+    width: 40,
+    height: 40,
     borderRadius: radii.md,
-    backgroundColor: colors.cream,
-    left: 40,
-    top: 210,
-    transform: [{ rotate: '-10deg' }],
+    backgroundColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  lettuce: { width: 170, height: 170, borderRadius: 85, backgroundColor: colors.leaf, right: -40, top: 130 },
-  carrot: { width: 78, height: 78, borderRadius: 39, backgroundColor: colors.carrot, left: 150, bottom: -30 },
-  sheet: {
-    backgroundColor: colors.cream,
-    borderTopLeftRadius: 36,
-    borderTopRightRadius: 36,
-    paddingHorizontal: space.xl,
-    paddingTop: space.xxl,
-    gap: space.lg,
+  app: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 18 },
+  art: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm, paddingVertical: space.sm },
+  round: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.lime,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  title: { fontSize: 34, lineHeight: 40 },
-  tags: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
-  tag: {
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs + 2,
-    borderRadius: radii.pill,
-    overflow: 'hidden',
-    fontWeight: '700',
-  },
-  actions: { gap: space.xs, paddingBottom: space.sm },
+  heads: { gap: space.sm },
+  badge: { width: 34, height: 34, borderRadius: radii.sm, alignItems: 'center', justifyContent: 'center' },
+  actions: { gap: space.sm },
 });

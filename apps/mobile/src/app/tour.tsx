@@ -1,128 +1,133 @@
-// Quick tour (design 16): the four-step loop, one card per step. Opened from Savings ("How it works").
-// No calorie claims (owner decision: no nutrition data source yet).
+// Interactive tour (Bento design): three slides, then setting up the fridge. The design's photos could not be
+// downloaded, so food pictures and icons fill their place.
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { colors, radii, space } from '@fresh/ui';
+import type { FoodIcon } from '@fresh/domain';
+import { colors, fonts, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { bento, Card, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
-import { Chip, ChipRow } from '@/components/chip';
-import { StepScreen } from '@/components/step-screen';
+import { Icon, type IconName } from '@/components/icons';
+import { useSession } from '@/lib/auth';
+import { IconTile } from '@/features/stock/presentation';
 
-const STEPS = [
+const SLIDES: { tab: string; tag: string; title: string; text: string; icon: IconName; foods: FoodIcon[] }[] = [
   {
-    tab: 'Scan',
-    title: 'Snap the receipt after a shop',
-    body: 'Every item lands in your fridge in seconds. Or photograph the fridge itself. You check the list before anything is saved.',
-    proof: 'Many items added from one photo',
+    tab: 'Door',
+    tag: 'Fridge Mode',
+    title: 'Turn any spare phone into a smart fridge door',
+    text: 'Mount an old phone on your fridge for one-tap stock updates and front-camera scanning, synced to every phone in your home.',
+    icon: 'tablet',
+    foods: ['milk', 'leafy_green', 'egg'],
   },
   {
-    tab: 'Fridge',
-    title: 'See what you have, and what expires',
-    body: 'Items that expire soon rise to the top. When something runs low, it goes on your shopping list by itself.',
-    proof: 'Low stock lands on the list once, never twice',
+    tab: 'Scan',
+    tag: 'Scan & confirm',
+    title: 'Snap a receipt or shelf and confirm in seconds',
+    text: 'AI lists every item with a confidence score. You always review quantities and expiry dates before anything is saved.',
+    icon: 'receipt',
+    foods: ['tomato', 'bread', 'cheese'],
   },
   {
     tab: 'Cook',
-    title: 'Cook from what is already there',
-    body: 'Pick a cuisine and get recipes that use food before it spoils, safe for everyone’s allergies and diets.',
-    proof: '“I cooked this” takes the ingredients off for you',
+    tag: 'Cook expiring first',
+    title: 'Recipes ranked by what spoils soonest',
+    text: 'Recipes with your household’s allergies are filtered out. Tap “I cooked this” to deduct ingredients and track what you saved. Always check labels.',
+    icon: 'recipes',
+    foods: ['carrot', 'chicken', 'broccoli'],
   },
-  {
-    tab: 'Shop',
-    title: 'Shop with a list that wrote itself',
-    body: 'Tick things off as you go, then scan the receipt and the loop starts again. Savings show what you kept out of the bin.',
-    proof: 'Less waste, week by week',
-  },
-] as const;
+];
 
 export default function Tour() {
+  const { session } = useSession();
   const [i, setI] = useState(0);
-  const step = STEPS[i]!;
-  const last = i === STEPS.length - 1;
-  const done = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const slide = SLIDES[i]!;
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const last = i === SLIDES.length - 1;
 
   return (
-    <StepScreen
-      headerLabel="Quick tour"
-      footer={
-        <View style={styles.footer}>
-          <View style={styles.backBtn}>
-            <Button label="Back" variant="text" disabled={i === 0} onPress={() => setI((x) => x - 1)} />
-          </View>
-          <View style={styles.flex}>
-            <Button label={last ? 'Done' : 'Next'} onPress={() => (last ? done() : setI((x) => x + 1))} />
-          </View>
+    <SafeAreaView style={bento.screen} edges={['top', 'bottom']}>
+      <View style={styles.page}>
+        <View style={bento.between}>
+          <Tag text={`Tour · 0${i + 1} / 0${SLIDES.length}`} tone="lime" pill />
+          <Button label="Skip tour" variant="text" onPress={leave} />
         </View>
-      }
-    >
-      <View style={styles.headRow}>
-        <AppText variant="display" style={[styles.title, styles.flex]}>
-          Your loop, in four taps
-        </AppText>
-        <Pressable accessibilityRole="button" onPress={done} style={styles.skip}>
-          <AppText color="basil" style={styles.bold}>
-            Skip
+        <Card style={styles.card}>
+          <View style={styles.art} aria-hidden>
+            <View style={styles.hero}>
+              <Icon name={slide.icon} color={colors.lime} size={54} />
+            </View>
+            <View style={bento.row}>
+              {slide.foods.map((f) => (
+                <IconTile key={f} icon={f} size={56} background={colors.surface} />
+              ))}
+            </View>
+          </View>
+          <AppText variant="mono" color="success">
+            {slide.tag}
           </AppText>
-        </Pressable>
-      </View>
-      <AppText color="muted">Tap a step to explore it.</AppText>
-
-      <View
-        style={styles.progress}
-        accessibilityRole="progressbar"
-        accessibilityValue={{ min: 1, max: STEPS.length, now: i + 1 }}
-      >
-        {STEPS.map((s, n) => (
-          <View key={s.tab} style={[styles.bar, { backgroundColor: n <= i ? colors.basil : colors.border }]} />
-        ))}
-      </View>
-
-      <ChipRow>
-        {STEPS.map((s, n) => (
-          <Chip key={s.tab} label={s.tab} selected={n === i} onPress={() => setI(n)} />
-        ))}
-      </ChipRow>
-
-      <View style={styles.card}>
-        <AppText color="basil" style={styles.kicker}>
-          {i + 1} · {step.tab.toUpperCase()}
-        </AppText>
-        <AppText variant="heading" style={styles.cardTitle}>
-          {step.title}
-        </AppText>
-        <AppText color="muted" style={styles.body}>
-          {step.body}
-        </AppText>
-        <View style={styles.proof}>
-          <AppText style={styles.bold}>{step.proof}</AppText>
+          <AppText variant="heading">{slide.title}</AppText>
+          <AppText variant="small" color="muted">
+            {slide.text}
+          </AppText>
+        </Card>
+        <View style={styles.tabs} accessibilityRole="tablist">
+          {SLIDES.map((s, n) => (
+            <Pressable
+              key={s.tab}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: n === i }}
+              onPress={() => setI(n)}
+              style={[styles.tab, n === i && styles.tabOn]}
+            >
+              <AppText variant="mono" style={{ color: n === i ? colors.onInk : colors.ink, fontFamily: fonts.mono }}>
+                {`0${n + 1} · ${s.tab}`}
+              </AppText>
+            </Pressable>
+          ))}
         </View>
+        {last && !session ? (
+          <Button label="Set up your fridge" icon="forward" onPress={() => router.push('/sign-in')} />
+        ) : (
+          <Button label={last ? 'Done' : 'Next'} icon="forward" onPress={() => (last ? leave() : setI(i + 1))} />
+        )}
       </View>
-    </StepScreen>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  bold: { fontWeight: '700' },
-  headRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
-  title: { fontSize: 32, lineHeight: 38 },
-  skip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm },
-  progress: { flexDirection: 'row', gap: space.sm },
-  bar: { flex: 1, height: 8, borderRadius: 4 },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radii.lg + 8,
-    padding: space.xl,
-    gap: space.md,
-    minHeight: 320,
+  page: { flex: 1, padding: space.xl, gap: space.lg },
+  card: { flex: 1, justifyContent: 'flex-end' },
+  art: {
+    flex: 1,
+    minHeight: 160,
+    borderRadius: radii.lg,
+    backgroundColor: colors.tile,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.lg,
   },
-  kicker: { fontWeight: '700', letterSpacing: 1 },
-  cardTitle: { fontSize: 26, lineHeight: 32 },
-  body: { fontSize: 17, lineHeight: 25, flexGrow: 1 },
-  proof: { backgroundColor: colors.cream, borderRadius: radii.lg, padding: space.lg },
-  footer: { flexDirection: 'row', gap: space.md, alignItems: 'center' },
-  backBtn: { width: 120 },
+  hero: {
+    width: 110,
+    height: 110,
+    borderRadius: 28,
+    backgroundColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabs: { flexDirection: 'row', gap: space.sm },
+  tab: {
+    flex: 1,
+    minHeight: minTouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  tabOn: { backgroundColor: colors.ink, borderColor: colors.ink },
 });

@@ -1,219 +1,184 @@
-// Savings and waste (design 14). Money is an estimate: receipt prices where known, otherwise typical
-// Australian prices estimated by the server (owner decision 2026-12-02). Items without a price count in amounts.
+// Savings & waste (Bento design). Every money figure is an estimate: receipt prices where known, otherwise typical
+// prices (owner decision 2026-12-02). Items without a price count in amounts only. Opens from Home.
 import { useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { amountsText, daysUntil, filterInventory, monthSavings, weeklyWaste } from '@fresh/domain';
+import {
+  amountsText,
+  changeFromLastMonth,
+  monthSavings,
+  recentRescues,
+  rescuedCount,
+  savedBetween,
+  weeklyRescued,
+} from '@fresh/domain';
 import { appConfig } from '@fresh/config';
-import { colors, radii, space } from '@fresh/ui';
+import { colors, fonts, radii, space } from '@fresh/ui';
+import { AppHeader } from '@/components/app-header';
 import { AppText } from '@/components/app-text';
+import { bento, Card, ListCard, rowStyle, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
 import { useSavingsData } from '@/features/savings/savings';
-import { useStock } from '@/features/stock/stock';
-import { localToday, fromLocalDate } from '@/lib/dates';
-
-const money = new Intl.NumberFormat(appConfig.money.locale, { style: 'currency', currency: appConfig.money.currency });
-const formatMoney = (cents: number) => money.format(cents / 100);
+import { formatMoney } from '@/features/stock/presentation';
+import { fromLocalDate, localToday } from '@/lib/dates';
 
 export default function Savings() {
   const d = useSavingsData();
-  const s = useStock();
   const [refreshing, setRefreshing] = useState(false);
   const today = localToday();
+  const monthStart = `${today.slice(0, 7)}-01`;
 
   const month = useMemo(() => monthSavings(d.entries, d.items, today), [d.entries, d.items, today]);
-  const waste = useMemo(() => weeklyWaste(d.entries, d.items, today), [d.entries, d.items, today]);
-  const soon = useMemo(
-    () => filterInventory(s.items, 'expiring', today, appConfig.stock.expirySoonDays)[0],
-    [s.items, today],
+  const year = useMemo(
+    () => savedBetween(d.entries, d.items, `${today.slice(0, 4)}-01-01`, today),
+    [d.entries, d.items, today],
   );
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await Promise.all([d.reload(), s.refresh()]);
-    setRefreshing(false);
-  };
-
-  const monthName = fromLocalDate(today).toLocaleDateString(appConfig.money.locale, { month: 'long' });
-  const savedAmounts = amountsText(month.saved.amounts);
-  const nothingYet = !savedAmounts;
-  const maxWaste = Math.max(...waste.weeks.map((w) => w.cents), 1);
-  const avgEarlier = waste.weeks.slice(0, -1).reduce((a, w) => a + w.cents, 0) / Math.max(waste.weeks.length - 1, 1);
+  const weeks = useMemo(() => weeklyRescued(d.entries, d.items, today), [d.entries, d.items, today]);
+  const change = useMemo(() => changeFromLastMonth(d.entries, d.items, today), [d.entries, d.items, today]);
+  const recent = useMemo(() => recentRescues(d.entries, d.items), [d.entries, d.items]);
+  const rescued = rescuedCount(d.entries, monthStart, today);
+  const max = Math.max(...weeks, 1);
+  const now = fromLocalDate(today);
+  const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleDateString(appConfig.money.locale, {
+    month: 'short',
+  });
+  const unpriced = month.saved.unpriced + month.wasted.unpriced;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={bento.screen} edges={['top']}>
+      <AppHeader />
       <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.basil} />}
+        contentContainerStyle={bento.tabContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor={colors.ink}
+            onRefresh={async () => {
+              setRefreshing(true);
+              await d.reload();
+              setRefreshing(false);
+            }}
+          />
+        }
       >
-        <View>
-          <AppText color="muted">{monthName} so far</AppText>
-          <AppText variant="display" style={styles.title}>
-            Food you saved
+        <View style={bento.between}>
+          <AppText variant="heading">Savings & waste</AppText>
+          <AppText variant="mono" color="muted">
+            {now.toLocaleDateString(appConfig.money.locale, { month: 'short', year: 'numeric' })}
           </AppText>
         </View>
 
-        <View style={styles.hero}>
-          <View aria-hidden style={styles.heroCircle} />
-          {nothingYet ? (
-            <>
-              <AppText style={styles.heroLabel}>Nothing counted yet</AppText>
-              <AppText style={styles.heroSub}>
-                Mark food as used up, or cook a recipe, and what you saved shows up here.
-              </AppText>
-            </>
-          ) : (
-            <>
-              <AppText style={styles.heroLabel}>Money kept out of the bin</AppText>
-              <AppText style={styles.heroBig} accessibilityLabel={`About ${formatMoney(month.saved.cents)}`}>
-                {month.saved.cents > 0 ? `~${formatMoney(month.saved.cents)}` : savedAmounts}
-              </AppText>
-              <AppText style={styles.heroSub}>
-                {month.saved.cents > 0
-                  ? `${savedAmounts} of food used instead of thrown away`
-                  : 'of food used instead of thrown away'}
-              </AppText>
-            </>
-          )}
+        <View style={styles.tiles}>
+          <View style={[bento.inkTile, bento.flex]}>
+            <AppText variant="mono" color="onInkMuted">
+              Saved / mo
+            </AppText>
+            <AppText style={styles.big} color="onInk" numberOfLines={1} adjustsFontSizeToFit>
+              {month.saved.cents > 0 ? `~${formatMoney(month.saved.cents)}` : '—'}
+            </AppText>
+            <AppText variant="mono" color="lime">{`~${formatMoney(year.cents)} YTD`}</AppText>
+          </View>
+          <View style={[bento.limeTile, bento.flex]}>
+            <AppText variant="mono">Used, not wasted</AppText>
+            <AppText style={styles.amount} numberOfLines={2} adjustsFontSizeToFit>
+              {amountsText(month.saved.amounts) || '—'}
+            </AppText>
+            <AppText variant="caption">{`${rescued} ${rescued === 1 ? 'item' : 'items'} rescued`}</AppText>
+          </View>
         </View>
 
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <AppText variant="title" style={styles.flex}>
-              Weekly waste
+        <Card>
+          <View style={bento.between}>
+            <AppText variant="mono" color="muted">
+              Weekly rescued value
             </AppText>
-            {waste.changePercent !== null ? (
-              <AppText style={[styles.change, { color: waste.changePercent <= 0 ? colors.basil : colors.tomato }]}>
-                {waste.changePercent <= 0 ? `Down ${-waste.changePercent}%` : `Up ${waste.changePercent}%`}
+            {change !== null ? (
+              <AppText variant="mono" color={change >= 0 ? 'success' : 'danger'}>
+                {`${change >= 0 ? '+' : ''}${change}% vs ${lastMonth}`}
               </AppText>
             ) : null}
           </View>
-          {waste.weeks.every((w) => w.cents === 0) ? (
-            <AppText color="muted">No food thrown away in the last 4 weeks{d.loading ? '' : '. Nice work.'}</AppText>
-          ) : null}
-          <View style={styles.bars} accessibilityRole="summary">
-            {waste.weeks.map((w, i) => {
-              const last = i === waste.weeks.length - 1;
-              const bg = last ? colors.basil : w.cents > avgEarlier ? colors.carrot : colors.leaf;
+          <View style={styles.bars}>
+            {weeks.map((cents, i) => {
+              const last = i === weeks.length - 1;
               return (
                 <View
-                  key={w.from}
-                  style={styles.barCol}
+                  key={i}
+                  style={styles.col}
                   accessible
-                  accessibilityLabel={`Week ${i + 1}: ${w.cents ? `about ${formatMoney(w.cents)} wasted` : 'nothing wasted'}`}
+                  accessibilityLabel={`Week ${i + 1}: ${cents ? `about ${formatMoney(cents)} rescued` : 'nothing rescued'}`}
                 >
-                  <View style={styles.barTrack}>
+                  <View style={styles.track}>
                     <View
                       style={[
                         styles.bar,
-                        { backgroundColor: bg, height: `${Math.max((w.cents / maxWaste) * 100, 8)}%` },
+                        {
+                          backgroundColor: last ? colors.ink : colors.bar,
+                          height: `${Math.max((cents / max) * 100, 8)}%`,
+                        },
                       ]}
                     />
                   </View>
-                  <AppText color={last ? 'basil' : 'muted'} style={last && styles.bold}>
-                    W{i + 1}
-                  </AppText>
+                  <AppText variant="mono" color={last ? 'ink' : 'muted'}>{`W${i + 1}`}</AppText>
                 </View>
               );
             })}
           </View>
-          {month.wasted.cents > 0 ? (
+          {month.wasted.cents > 0 || amountsText(month.wasted.amounts) ? (
             <AppText variant="caption" color="muted">
-              Thrown away this month: about {formatMoney(month.wasted.cents)} ({amountsText(month.wasted.amounts)}).
+              Thrown away this month: {amountsText(month.wasted.amounts)}
+              {month.wasted.cents > 0 ? `, about ${formatMoney(month.wasted.cents)}` : ''}.
             </AppText>
           ) : null}
-        </View>
+        </Card>
 
-        {soon ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityHint="Opens recipe ideas"
-            onPress={() => router.navigate('/recipes')}
-            style={styles.soon}
-          >
-            <View style={styles.flex}>
-              <AppText variant="title" color="tomato">
-                Use soon: {soon.name.toLowerCase()}, {dayText(daysUntil(soon.expiryDate, today))}
-              </AppText>
-              <AppText>Find a recipe that uses it up</AppText>
-            </View>
-            <AppText color="tomato" style={styles.bold}>
-              Cook
+        <AppText variant="mono" color="muted">
+          Recently rescued
+        </AppText>
+        {recent.length ? (
+          <ListCard>
+            {recent.map((r, i) => (
+              <View key={`${r.itemId}-${r.date}-${i}`} style={rowStyle(i)}>
+                <View style={bento.flex}>
+                  <AppText variant="title">{d.items.find((x) => x.id === r.itemId)?.name ?? ''}</AppText>
+                  <AppText variant="mono" color="muted">
+                    {r.reason === 'cooked' ? 'Cooked' : 'Used up'}
+                  </AppText>
+                </View>
+                {r.cents ? <Tag text={`+~${formatMoney(r.cents)}`} tone="lime" /> : null}
+              </View>
+            ))}
+          </ListCard>
+        ) : (
+          <Card>
+            <AppText variant="small" color="muted">
+              Mark food as used up, or cook a recipe, and it shows up here.
             </AppText>
-          </Pressable>
-        ) : null}
+          </Card>
+        )}
 
-        <Button label="Open shopping list" onPress={() => router.push('/shopping')} />
         <Button label="How it works" variant="text" onPress={() => router.push('/tour')} />
-
-        {d.error ? <AppText color="tomato">{d.error}</AppText> : null}
+        {d.error ? (
+          <AppText variant="small" color="danger">
+            {d.error}
+          </AppText>
+        ) : null}
         <AppText variant="caption" color="muted">
           Money figures are estimates: receipt prices where we have them, otherwise typical {appConfig.money.country}{' '}
-          supermarket prices.
-          {month.saved.unpriced + month.wasted.unpriced > 0
-            ? ' Some items have no price yet and count in amounts only.'
-            : ''}
+          supermarket prices.{unpriced > 0 ? ' Some items have no price yet and count in amounts only.' : ''}
         </AppText>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function dayText(days: number | null): string {
-  if (days === null) return 'soon';
-  if (days < 0) return 'past its date';
-  if (days === 0) return 'today';
-  return days === 1 ? '1 day' : `${days} days`;
-}
-
-const BAR_HEIGHT = 120;
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.cream },
-  content: { padding: space.xl, gap: space.lg, paddingBottom: space.xxl },
-  title: { fontSize: 34, lineHeight: 40 },
-  flex: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  bold: { fontWeight: '700' },
-  hero: {
-    backgroundColor: colors.basil,
-    borderRadius: radii.lg + 8,
-    padding: space.xl,
-    gap: space.xs,
-    overflow: 'hidden',
-  },
-  heroCircle: {
-    position: 'absolute',
-    right: -50,
-    top: -50,
-    width: 170,
-    height: 170,
-    borderRadius: 85,
-    backgroundColor: colors.leaf,
-    opacity: 0.25,
-  },
-  heroLabel: { color: colors.cream, fontSize: 17 },
-  heroBig: { color: colors.cream, fontSize: 52, lineHeight: 60, fontWeight: '700' },
-  heroSub: { color: colors.cream },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radii.lg + 8,
-    padding: space.xl,
-    gap: space.lg,
-  },
-  change: { fontWeight: '700' },
-  bars: { flexDirection: 'row', gap: space.md, alignItems: 'flex-end' },
-  barCol: { flex: 1, alignItems: 'center', gap: space.sm },
-  barTrack: { height: BAR_HEIGHT, width: '100%', justifyContent: 'flex-end' },
-  bar: { width: '100%', borderRadius: radii.md },
-  soon: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    backgroundColor: colors.alertTint,
-    borderRadius: radii.lg + 8,
-    padding: space.xl,
-  },
+  tiles: { flexDirection: 'row', gap: space.md },
+  big: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, marginTop: 'auto' },
+  amount: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 26, marginTop: 'auto' },
+  bars: { flexDirection: 'row', gap: space.md },
+  col: { flex: 1, alignItems: 'center', gap: space.sm },
+  track: { height: 80, width: '100%', justifyContent: 'flex-end' },
+  bar: { width: '100%', borderRadius: radii.sm },
 });

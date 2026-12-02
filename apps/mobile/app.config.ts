@@ -13,11 +13,11 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
-  backgroundColor: colors.cream,
+  backgroundColor: colors.background,
   ios: { supportsTablet: false },
   android: {
     adaptiveIcon: {
-      backgroundColor: colors.cream,
+      backgroundColor: colors.background,
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
@@ -36,7 +36,7 @@ const config: ExpoConfig = {
       },
     ],
     'expo-font',
-    ['expo-splash-screen', { backgroundColor: colors.cream, image: './assets/splash-icon.png', imageWidth: 160 }],
+    ['expo-splash-screen', { backgroundColor: colors.background, image: './assets/splash-icon.png', imageWidth: 160 }],
     [
       'expo-image-picker',
       {

@@ -1,8 +1,11 @@
-// Scan your fridge (design 06) and Scan your receipt (design 07): take or choose photos, read them on the
-// server, then confirm an editable list. Nothing is saved until the person confirms (BRIEF.md).
-// Photos are shrunk on the phone, sent once, and never stored anywhere.
-import { useMemo, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+// Scanning (Bento design): an in-app camera for a receipt or a fridge shelf, then "Confirm scan". Nothing is saved
+// until the person confirms (BRIEF.md). Photos are shrunk on the phone, sent once, and never stored anywhere.
+// Fridge Mode uses the same screen with the front camera and a hands-free countdown, because the back of a mounted
+// phone faces the door. The camera is off as soon as this screen closes.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { randomUUID } from 'expo-crypto';
@@ -15,29 +18,32 @@ import {
   planScanLine,
   toBase,
   type ScanLine,
+  type ScanResult,
   type Unit,
 } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
-import { colors, radii, space } from '@fresh/ui';
+import { colors, fonts, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { bento, Card, CheckBox, ListCard, RoundButton, rowStyle, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { Icon } from '@/components/icons';
 import { StepScreen } from '@/components/step-screen';
 import { TextField } from '@/components/text-field';
 import { supabase } from '@/lib/supabase';
 import { addDays, localToday } from '@/lib/dates';
-import { useStock, type ScanConfirmLine } from '@/features/stock/stock';
-import { takeScanHandoff } from '@/features/scan/handoff';
 import { useHousehold } from '@/features/household/household';
-import { quantityText, Tile, unitLabel } from '@/features/stock/presentation';
+import { useStock, type ScanConfirmLine } from '@/features/stock/stock';
+import { formatMoney, quantityText, unitLabel } from '@/features/stock/presentation';
 
 type Kind = 'fridge' | 'receipt';
-export type Photo = { uri: string; data: string };
+type Photo = { uri: string; data: string };
 /** A scan line plus the ids that make confirming it retry-safe. */
-type Row = ScanLine & { key: string; entryId: string; newItemId: string };
+type Row = ScanLine & { key: string; entryId: string; newItemId: string; included: boolean };
 
 const UNITS: Unit[] = ['each', 'g', 'kg', 'ml', 'l'];
 const MAX_EDGE = 1600;
+const COUNTDOWN = 3;
 
 const errorText: Record<string, string> = {
   not_signed_in: 'Please sign in again.',
@@ -53,13 +59,13 @@ const errorText: Record<string, string> = {
   ai_unavailable: 'Scanning is not available right now. Please try again shortly.',
 };
 
-export async function shrink(uri: string): Promise<Photo> {
+async function shrink(uri: string): Promise<Photo> {
   const ref = await ImageManipulator.manipulate(uri).resize({ width: MAX_EDGE }).renderAsync();
   const out = await ref.saveAsync({ base64: true, compress: 0.7, format: SaveFormat.JPEG });
   return { uri: out.uri, data: out.base64 ?? '' };
 }
 
-export async function readPhotos(kind: Kind, photos: Photo[]): Promise<{ mock: boolean; result: unknown }> {
+async function readPhotos(kind: Kind, photos: Photo[]): Promise<{ mock: boolean; result: unknown }> {
   const { data, error } = await supabase.functions.invoke('scan', {
     body: { kind, images: photos.map((p) => ({ mediaType: 'image/jpeg', data: p.data })) },
   });
@@ -76,93 +82,268 @@ export async function readPhotos(kind: Kind, photos: Photo[]): Promise<{ mock: b
   return data as { mock: boolean; result: unknown };
 }
 
-export function ScanFlow({ kind }: { kind: Kind }) {
+type Found = { kind: Kind; mock: boolean; clean: ScanResult };
+
+export function ScanScreen({ initial, handsFree = false }: { initial: Kind; handsFree?: boolean }) {
+  const [kind, setKind] = useState<Kind>(initial);
+  const [found, setFound] = useState<Found | null>(null);
+  return found ? (
+    <Confirm found={found} onRetake={() => setFound(null)} />
+  ) : (
+    <Capture kind={kind} onKind={setKind} handsFree={handsFree} onFound={setFound} />
+  );
+}
+
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+// ---------------------------------------------------------------------------
+// Camera
+// ---------------------------------------------------------------------------
+function Capture({
+  kind,
+  onKind,
+  handsFree,
+  onFound,
+}: {
+  kind: Kind;
+  onKind: (k: Kind) => void;
+  handsFree: boolean;
+  onFound: (f: Found) => void;
+}) {
+  const [permission, requestPermission] = useCameraPermissions();
+  const camera = useRef<CameraView>(null);
+  const capturing = useRef(false);
+  const [ready, setReady] = useState(false);
+  const [torch, setTorch] = useState(false);
+  const [count, setCount] = useState<number | null>(null);
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [reading, setReading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const maxPhotos = kind === 'receipt' ? appConfig.limits.maxPhotosPerReceipt : 1;
+
+  // Hands-free: count down, then take the photo.
+  useEffect(() => {
+    if (count === null) return;
+    const t = setTimeout(() => {
+      if (count <= 1) void capture();
+      else setCount(count - 1);
+    }, 1000);
+    return () => clearTimeout(t);
+    // capture reads refs and current state when it runs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count]);
+
+  async function take(uris: string[]) {
+    const room = Math.max(0, maxPhotos - photos.length);
+    const next = [...photos, ...(await Promise.all(uris.slice(0, room).map(shrink)))];
+    setPhotos(next);
+    // One photo is enough for a shelf; a receipt may need several, so that waits for "Read receipt".
+    if (kind === 'fridge' || next.length >= maxPhotos) await read(next);
+  }
+
+  async function capture() {
+    if (!camera.current || capturing.current) return;
+    capturing.current = true;
+    setCount(null);
+    setError(null);
+    try {
+      const pic = await camera.current.takePictureAsync({ quality: 1, shutterSound: false });
+      await take([pic.uri]);
+    } catch {
+      setError('Could not take the photo. Try again.');
+    } finally {
+      capturing.current = false;
+    }
+  }
+
+  async function upload() {
+    setError(null);
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return setError('Photo access is off. Turn it on in Settings, or take a photo instead.');
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: 'images',
+      quality: 1,
+      allowsMultipleSelection: kind === 'receipt',
+      selectionLimit: Math.max(1, maxPhotos - photos.length),
+    });
+    if (res.canceled) return;
+    try {
+      await take(res.assets.map((a) => a.uri));
+    } catch {
+      setError('Could not open that photo. Try another one.');
+    }
+  }
+
+  async function read(list: Photo[]) {
+    setReading(true);
+    setError(null);
+    try {
+      const { mock, result } = await readPhotos(kind, list);
+      const clean = normaliseScanResult(result);
+      if (!mock && clean.lines.length === 0) {
+        setPhotos([]);
+        setError('We could not read much. Hold it flat about 25 cm away, in good light, and try again.');
+        return;
+      }
+      onFound({ kind, mock, clean });
+    } catch (e) {
+      setPhotos([]);
+      setError((e as Error).message);
+    } finally {
+      setReading(false);
+    }
+  }
+
+  const switchTo = (k: Kind) => {
+    onKind(k);
+    setPhotos([]);
+    setCount(null);
+    setError(null);
+  };
+  const title = kind === 'receipt' ? 'Scan receipt' : 'Scan fridge';
+  const granted = permission?.granted === true;
+
+  return (
+    <SafeAreaView style={styles.dark} edges={['top', 'bottom']}>
+      <View style={styles.camHead}>
+        <RoundButton icon="close" label="Close" tone="panel" onPress={leave} />
+        <View style={bento.flex}>
+          <AppText variant="section" color="onInk" style={styles.center}>
+            {title}
+          </AppText>
+          <AppText variant="mono" color="onInkMuted" style={styles.center}>
+            Grocery AI
+          </AppText>
+        </View>
+        {handsFree ? (
+          <View style={styles.spacer} />
+        ) : (
+          <RoundButton
+            icon="flash"
+            label={torch ? 'Turn light off' : 'Turn light on'}
+            tone={torch ? 'lime' : 'panel'}
+            disabled={!granted}
+            onPress={() => setTorch((t) => !t)}
+          />
+        )}
+      </View>
+
+      <View style={styles.frame}>
+        {granted ? (
+          <CameraView
+            ref={camera}
+            style={StyleSheet.absoluteFill}
+            facing={handsFree ? 'front' : 'back'}
+            mirror={false}
+            enableTorch={torch && !handsFree}
+            onCameraReady={() => {
+              setReady(true);
+              if (handsFree) setCount(COUNTDOWN);
+            }}
+          />
+        ) : null}
+        <View style={styles.frameInner} pointerEvents="box-none">
+          <Tag text={kind === 'receipt' ? 'Align receipt in frame' : 'Fit the shelf in frame'} tone="panel" pill />
+          {permission && !granted ? (
+            <View style={styles.ask}>
+              <AppText variant="small" color="onInk" style={styles.center}>
+                The camera is used only while you scan. Photos are never stored.
+              </AppText>
+              <Button label="Allow camera" variant="lime" onPress={() => void requestPermission()} />
+            </View>
+          ) : null}
+          {reading ? (
+            <View style={styles.ask}>
+              <ActivityIndicator color={colors.lime} size="large" />
+              <AppText variant="small" color="onInk">
+                Reading…
+              </AppText>
+            </View>
+          ) : count !== null ? (
+            <Pressable accessibilityRole="button" onPress={() => setCount(null)} style={styles.ask}>
+              <AppText style={styles.count}>{count}</AppText>
+              <AppText variant="small" color="onInk">
+                Tap to stop the countdown
+              </AppText>
+            </Pressable>
+          ) : null}
+          <View style={styles.hint}>
+            <AppText variant="caption" color={error ? 'onInk' : 'onInkMuted'} style={styles.center}>
+              {error ??
+                (photos.length
+                  ? `${photos.length} of up to ${maxPhotos} parts taken, top to bottom.`
+                  : 'You always confirm items before anything is saved.')}
+            </AppText>
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.modes}>
+        {(['receipt', 'fridge'] as const).map((k) => (
+          <Pressable
+            key={k}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: kind === k }}
+            onPress={() => switchTo(k)}
+            style={[styles.mode, kind === k && { backgroundColor: colors.lime }]}
+          >
+            <AppText variant="mono" color={kind === k ? 'ink' : 'onInkMuted'}>
+              {k === 'receipt' ? 'Receipt' : 'Fridge shelf'}
+            </AppText>
+          </Pressable>
+        ))}
+      </View>
+      {photos.length > 0 && !reading ? (
+        <View style={styles.read}>
+          <Button
+            label={`Read receipt (${photos.length} ${photos.length === 1 ? 'photo' : 'photos'})`}
+            variant="lime"
+            onPress={() => void read(photos)}
+          />
+        </View>
+      ) : null}
+      <View style={styles.controls}>
+        <RoundButton icon="photos" label="Upload from photos" tone="panel" disabled={reading} onPress={upload} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={kind === 'receipt' ? 'Capture receipt' : 'Capture fridge shelf'}
+          disabled={!ready || reading}
+          onPress={() => void capture()}
+          style={[styles.shutter, (!ready || reading) && { opacity: 0.4 }]}
+        >
+          <Icon name="camera" color={colors.ink} size={28} />
+        </Pressable>
+        <RoundButton icon="edit" label="Enter by hand" tone="panel" onPress={() => router.push('/add-item')} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Confirm
+// ---------------------------------------------------------------------------
+const newRow = (l: ScanLine): Row => ({
+  ...l,
+  key: randomUUID(),
+  entryId: randomUUID(),
+  newItemId: randomUUID(),
+  included: true,
+});
+
+function Confirm({ found, onRetake }: { found: Found; onRetake: () => void }) {
   const stock = useStock();
   const { isScreen } = useHousehold();
-  const [photos, setPhotos] = useState<Photo[]>([]);
-  // A read already done by the fridge screen camera (fridge-scan) starts straight at the confirmation list.
-  const [handoff] = useState(() => {
-    const h = takeScanHandoff(kind);
-    return h ? { mock: h.mock, clean: normaliseScanResult(h.result) } : null;
-  });
-  const [stage, setStage] = useState<'pick' | 'reading' | 'confirm'>(handoff ? 'confirm' : 'pick');
-  const [rows, setRows] = useState<Row[]>(() =>
-    (handoff?.clean.lines ?? []).map((l) => ({
-      ...l,
-      key: randomUUID(),
-      entryId: randomUUID(),
-      newItemId: randomUUID(),
-    })),
-  );
-  const [mock, setMock] = useState(handoff?.mock ?? false);
-  const [meta, setMeta] = useState<{ store: string | null; totalCents: number | null }>({
-    store: handoff?.clean.store ?? null,
-    totalCents: handoff?.clean.totalCents ?? null,
-  });
+  const { kind, mock, clean } = found;
+  const [rows, setRows] = useState<Row[]>(() => clean.lines.map(newRow));
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const maxPhotos = kind === 'receipt' ? appConfig.limits.maxPhotosPerReceipt : 1;
 
-  async function pick(source: 'camera' | 'library') {
-    setError(null);
-    const perm =
-      source === 'camera'
-        ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      setError(
-        source === 'camera'
-          ? 'Camera access is off. Turn it on in Settings, or choose a photo instead.'
-          : 'Photo access is off. Turn it on in Settings, or take a photo instead.',
-      );
-      return;
-    }
-    const options: ImagePicker.ImagePickerOptions = {
-      mediaTypes: 'images',
-      quality: 1,
-      allowsMultipleSelection: kind === 'receipt' && source === 'library',
-      selectionLimit: Math.max(1, maxPhotos - photos.length),
-    };
-    const res =
-      source === 'camera'
-        ? await ImagePicker.launchCameraAsync(options)
-        : await ImagePicker.launchImageLibraryAsync(options);
-    if (res.canceled) return;
-    const shrunk = await Promise.all(res.assets.slice(0, maxPhotos - photos.length).map((a) => shrink(a.uri)));
-    const next = [...photos, ...shrunk];
-    setPhotos(next);
-    if (kind === 'fridge') void read(next); // one photo is enough for a fridge
-  }
-
-  async function read(list = photos) {
-    if (list.length === 0) return;
-    setStage('reading');
-    setError(null);
-    try {
-      const { mock: isMock, result } = await readPhotos(kind, list);
-      const clean = normaliseScanResult(result);
-      setMock(isMock);
-      setMeta({ store: clean.store, totalCents: clean.totalCents });
-      setRows(clean.lines.map((l) => ({ ...l, key: randomUUID(), entryId: randomUUID(), newItemId: randomUUID() })));
-      setStage('confirm');
-    } catch (e) {
-      setError((e as Error).message);
-      setStage('pick');
-    }
-  }
-
-  const update = (key: string, patch: Partial<ScanLine>) =>
-    setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch, needsCheck: false } : r)));
-  const remove = (key: string) => setRows((rs) => rs.filter((r) => r.key !== key));
+  const update = (key: string, patch: Partial<Row>) =>
+    setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const addMissing = () => {
-    const key = randomUUID();
-    setRows((rs) => [
-      ...rs,
-      {
-        key,
-        entryId: randomUUID(),
-        newItemId: randomUUID(),
+    const row: Row = {
+      ...newRow({
         name: '',
         quantity: 1,
         unit: 'each',
@@ -172,9 +353,10 @@ export function ScanFlow({ kind }: { kind: Kind }) {
         expiresInDays: null,
         expiryIsEstimate: false,
         needsCheck: true,
-      },
-    ]);
-    setEditing(key);
+      }),
+    };
+    setRows((rs) => [...rs, row]);
+    setEditing(row.key);
   };
 
   const plans = useMemo(
@@ -185,14 +367,14 @@ export function ScanFlow({ kind }: { kind: Kind }) {
       }),
     [rows, stock.items],
   );
+  const chosen = plans.filter((p) => p.row.included && p.row.name.trim());
 
   async function confirm() {
-    const valid = plans.filter((p) => p.row.name.trim());
-    if (valid.length === 0) return setError('There is nothing to add. Add an item or retake the photo.');
+    if (chosen.length === 0) return setError('There is nothing to add. Tick an item, or retake the photo.');
     setBusy(true);
     setError(null);
     const today = localToday();
-    const lines: ScanConfirmLine[] = valid.map(({ row, plan }) => ({
+    const lines: ScanConfirmLine[] = chosen.map(({ row, plan }) => ({
       entryId: row.entryId,
       itemId: plan.kind === 'restock' ? plan.itemId : null,
       newItemId: row.newItemId,
@@ -207,7 +389,7 @@ export function ScanFlow({ kind }: { kind: Kind }) {
     }));
     try {
       await stock.confirmScan(kind === 'receipt' ? 'bought' : 'scan_confirmed', lines);
-      router.dismissAll();
+      if (router.canDismiss()) router.dismissAll();
       router.navigate(isScreen ? '/fridge-screen' : '/fridge');
     } catch (e) {
       setError((e as Error).message);
@@ -216,187 +398,99 @@ export function ScanFlow({ kind }: { kind: Kind }) {
     }
   }
 
-  const title = kind === 'receipt' ? 'Scan your receipt' : 'Scan your fridge';
-
-  if (stage === 'reading') {
-    return (
-      <StepScreen title={title}>
-        <View style={styles.reading}>
-          <ActivityIndicator color={colors.basil} size="large" />
-          <AppText color="muted">Reading your {kind === 'receipt' ? 'receipt' : 'photo'}…</AppText>
-        </View>
-      </StepScreen>
-    );
-  }
-
-  if (stage === 'pick') {
-    return (
-      <StepScreen
-        title={title}
-        headerLabel={kind === 'receipt' ? 'Step 1 of your shop' : undefined}
-        subtitle={
-          kind === 'receipt'
-            ? 'Every item goes into your fridge, so nothing gets forgotten.'
-            : 'Take one photo with the fridge door open. You check the list before anything is saved.'
-        }
-        footer={
-          <>
-            {kind === 'receipt' && photos.length > 0 ? (
-              <Button
-                label={`Read receipt (${photos.length} ${photos.length === 1 ? 'photo' : 'photos'})`}
-                onPress={() => read()}
-              />
-            ) : null}
-            {photos.length < maxPhotos ? (
-              <Button
-                label={photos.length ? 'Take another photo' : 'Take a photo'}
-                variant={kind === 'receipt' && photos.length > 0 ? 'text' : 'primary'}
-                onPress={() => pick('camera')}
-              />
-            ) : null}
-            {photos.length < maxPhotos ? (
-              <Button label="Choose from photos" variant="text" onPress={() => pick('library')} />
-            ) : null}
-          </>
-        }
-      >
-        {photos.length > 0 ? (
-          <View style={styles.thumbs}>
-            {photos.map((p, i) => (
-              <Pressable
-                key={p.uri}
-                accessibilityRole="button"
-                accessibilityLabel={`Remove photo ${i + 1}`}
-                onPress={() => setPhotos((ps) => ps.filter((x) => x.uri !== p.uri))}
-              >
-                <Image source={{ uri: p.uri }} style={styles.thumb} />
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-        <View style={styles.tips}>
-          <AppText variant="title">Tips for a good scan</AppText>
-          <AppText color="muted">
-            {kind === 'receipt'
-              ? `Lay the receipt flat in good light. Long receipt? Take up to ${maxPhotos} photos, top to bottom.`
-              : 'Good light, door wide open, about an arm’s length away.'}
-          </AppText>
-          <AppText variant="caption" color="muted">
-            Photos are read and then discarded. They are never stored.
-          </AppText>
-        </View>
-        {error ? (
-          <AppText color="tomato" accessibilityLiveRegion="polite">
-            {error}
-          </AppText>
-        ) : null}
-      </StepScreen>
-    );
-  }
-
-  const checks = rows.filter((r) => r.needsCheck);
   return (
     <StepScreen
-      title={title}
+      headerLabel="Confirm scan"
+      headerNote={`${rows.length} ${rows.length === 1 ? 'item' : 'items'} detected`}
+      headerRight={<RoundButton icon="retry" label="Retake photo" onPress={onRetake} />}
+      onBack={onRetake}
       footer={
-        <>
-          <Button
-            label={
-              kind === 'receipt'
-                ? `Add ${rows.length} ${rows.length === 1 ? 'item' : 'items'} to fridge`
-                : 'Confirm list'
-            }
-            onPress={confirm}
-            busy={busy}
-            disabled={rows.length === 0}
-          />
-          <Button
-            label="Retake photo"
-            variant="text"
-            onPress={() => {
-              setPhotos([]);
-              setRows([]);
-              setStage('pick');
-            }}
-          />
-        </>
+        <Button
+          label={`Confirm & save ${chosen.length} ${chosen.length === 1 ? 'item' : 'items'}`}
+          icon="checkCircle"
+          onPress={confirm}
+          busy={busy}
+          disabled={chosen.length === 0}
+        />
       }
     >
-      {mock ? (
-        <View style={styles.mock}>
-          <AppText variant="title">Sample result</AppText>
-          <AppText>
-            AI reading is not connected yet, so these are example items, not what is in your photo. You can still edit
-            and add them to try the flow.
-          </AppText>
-        </View>
-      ) : null}
+      <View style={styles.banner}>
+        <Icon name="sparkle" color={colors.lime} size={20} />
+        <AppText variant="small" color="onInk" style={bento.flex}>
+          {mock
+            ? 'AI reading is not connected yet. These are example items, not what is in your photo.'
+            : 'Review items and confidence scores before saving.'}
+        </AppText>
+        <AppText variant="mono" color="lime">
+          {mock ? 'Sample' : 'AI ready'}
+        </AppText>
+      </View>
 
-      {kind === 'receipt' && (meta.store || meta.totalCents) ? (
-        <AppText color="muted">
-          {meta.store ?? 'Receipt'}
-          {meta.totalCents ? ` · total $${(meta.totalCents / 100).toFixed(2)}` : ''}
+      {kind === 'receipt' && (clean.store || clean.totalCents) ? (
+        <AppText variant="small" color="muted">
+          {clean.store ?? 'Receipt'}
+          {clean.totalCents ? ` · total ${formatMoney(clean.totalCents)}` : ''}
         </AppText>
       ) : null}
 
-      <View style={styles.card}>
-        <View style={styles.cardHead}>
-          <View style={styles.flex}>
-            <AppText variant="title">
-              {rows.length} {rows.length === 1 ? 'item' : 'items'} found
-            </AppText>
-            {checks.length > 0 ? (
-              <AppText color="muted" numberOfLines={2}>
-                {checks.length} {checks.length === 1 ? 'needs' : 'need'} a quick check:{' '}
-                {checks.map((c) => c.name || 'new item').join(', ')}
-              </AppText>
-            ) : null}
-          </View>
-          <AppText color="muted">Tap to edit</AppText>
-        </View>
-
-        {plans.map(({ row, match, plan }) => (
-          <View key={row.key} style={styles.lineWrap}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityHint="Edit this item"
-              onPress={() => setEditing(editing === row.key ? null : row.key)}
-              style={styles.line}
-            >
-              <Tile name={row.name} category={row.category} icon={match?.icon} size={44} />
-              <View style={styles.flex}>
-                <AppText variant="title" style={styles.name}>
+      <ListCard>
+        {plans.map(({ row, match, plan }, i) => (
+          <View key={row.key}>
+            <View style={rowStyle(i)}>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: row.included }}
+                accessibilityLabel={`Include ${row.name || 'new item'}`}
+                hitSlop={12}
+                onPress={() => update(row.key, { included: !row.included })}
+              >
+                <CheckBox checked={row.included} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityHint="Edit this item"
+                onPress={() => setEditing(editing === row.key ? null : row.key)}
+                style={bento.flex}
+              >
+                <AppText variant="title" color={row.included ? 'ink' : 'muted'}>
                   {row.name || 'New item'}
                 </AppText>
-                <AppText variant="caption" color="muted">
-                  {plan.kind === 'restock' && match ? `Adds to ${match.name} in your fridge` : 'New in your fridge'}
-                  {row.priceCents ? ` · $${(row.priceCents / 100).toFixed(2)}` : ''}
-                  {row.expiresInDays !== null ? ` · ${row.expiryIsEstimate ? '~' : ''}${row.expiresInDays} days` : ''}
+                <AppText variant="mono" color="muted">
+                  {[
+                    quantityText(toBase(row.quantity, row.unit), dimensionOf(row.unit), row.unit),
+                    row.expiresInDays !== null ? `Exp ${row.expiryIsEstimate ? '~' : ''}${row.expiresInDays}d` : null,
+                    row.priceCents ? formatMoney(row.priceCents) : null,
+                    plan.kind === 'restock' && match ? 'Adds to stock' : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </AppText>
-              </View>
-              {row.needsCheck ? (
-                <AppText variant="caption" style={styles.check}>
-                  Check
-                </AppText>
-              ) : null}
-              <AppText color="muted" style={styles.qty}>
-                {quantityText(toBase(row.quantity, row.unit), dimensionOf(row.unit), row.unit)}
-              </AppText>
-            </Pressable>
+              </Pressable>
+              <Tag
+                text={
+                  row.needsCheck ? `Check ${Math.round(row.confidence * 100)}%` : `${Math.round(row.confidence * 100)}%`
+                }
+                tone={row.needsCheck ? 'amber' : 'lime'}
+                pill
+              />
+            </View>
             {editing === row.key ? (
-              <LineEditor row={row} onChange={(p) => update(row.key, p)} onRemove={() => remove(row.key)} />
+              <LineEditor
+                row={row}
+                onChange={(p) => update(row.key, { ...p, needsCheck: false })}
+                onRemove={() => setRows((rs) => rs.filter((r) => r.key !== row.key))}
+              />
             ) : null}
           </View>
         ))}
-
-        <Button label="Add missing item" variant="text" onPress={addMissing} />
-      </View>
+      </ListCard>
+      <Button label="Add missing item by hand" variant="secondary" leftIcon="plus" onPress={addMissing} />
 
       <AppText variant="caption" color="muted">
-        Expiry dates marked ~ are estimates for that kind of food. Always check labels for allergens.
+        Dates marked ~ are estimates for that kind of food. Always check labels for allergens.
       </AppText>
       {error ? (
-        <AppText color="tomato" accessibilityLiveRegion="polite">
+        <AppText variant="small" color="danger" accessibilityLiveRegion="polite">
           {error}
         </AppText>
       ) : null}
@@ -415,22 +509,18 @@ function LineEditor({
 }) {
   const [qty, setQty] = useState(String(row.quantity));
   return (
-    <View style={styles.editor}>
+    <Card style={styles.editor}>
       <TextField value={row.name} onChangeText={(t) => onChange({ name: t })} placeholder="Name" maxLength={80} />
-      <View style={styles.row}>
-        <View style={styles.flex}>
-          <TextField
-            value={qty}
-            onChangeText={(t) => {
-              setQty(t);
-              const v = parseQuantity(t);
-              if (v !== null && v > 0) onChange({ quantity: v });
-            }}
-            keyboardType="decimal-pad"
-            placeholder="Amount"
-          />
-        </View>
-      </View>
+      <TextField
+        value={qty}
+        onChangeText={(t) => {
+          setQty(t);
+          const v = parseQuantity(t);
+          if (v !== null && v > 0) onChange({ quantity: v });
+        }}
+        keyboardType="decimal-pad"
+        placeholder="Amount"
+      />
       <ChipRow>
         {UNITS.map((u) => (
           <Chip
@@ -442,46 +532,61 @@ function LineEditor({
         ))}
       </ChipRow>
       <Button label="Remove from list" variant="danger" onPress={onRemove} />
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  reading: { alignItems: 'center', gap: space.lg, paddingVertical: space.xxl },
-  thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  thumb: { width: 96, height: 128, borderRadius: radii.md, backgroundColor: colors.border },
-  tips: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
+  dark: { flex: 1, backgroundColor: colors.ink },
+  camHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.xl, paddingBottom: space.md },
+  spacer: { width: 44 },
+  center: { textAlign: 'center' },
+  frame: {
+    flex: 1,
+    marginHorizontal: space.xl,
+    borderRadius: 24,
+    backgroundColor: colors.panel,
     borderWidth: 1,
-    borderRadius: radii.lg,
-    padding: space.lg,
-    gap: space.sm,
-  },
-  mock: { backgroundColor: colors.warnTint, borderRadius: radii.lg, padding: space.lg, gap: space.xs },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radii.lg,
-    padding: space.lg,
-    gap: space.xs,
-  },
-  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingBottom: space.sm },
-  lineWrap: { borderTopWidth: 1, borderTopColor: colors.border },
-  line: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, minHeight: 56 },
-  name: { fontSize: 17 },
-  check: {
-    backgroundColor: colors.warnTint,
-    color: colors.ink,
-    paddingHorizontal: space.sm,
-    paddingVertical: 4,
-    borderRadius: radii.pill,
+    borderColor: colors.panelRaised,
     overflow: 'hidden',
-    fontWeight: '700',
   },
-  qty: { minWidth: 56, textAlign: 'right' },
-  editor: { gap: space.sm, paddingBottom: space.md },
-  row: { flexDirection: 'row', gap: space.sm },
-  flex: { flex: 1 },
+  frameInner: { flex: 1, alignItems: 'center', justifyContent: 'space-between', padding: space.xl },
+  ask: { alignItems: 'center', gap: space.md },
+  count: { fontFamily: fonts.heading, fontSize: 96, lineHeight: 104, color: colors.lime },
+  hint: { backgroundColor: colors.ink, borderRadius: radii.md, paddingHorizontal: space.md, paddingVertical: space.sm },
+  modes: { flexDirection: 'row', justifyContent: 'center', gap: space.sm, paddingTop: space.lg },
+  mode: {
+    minHeight: 40,
+    justifyContent: 'center',
+    borderRadius: radii.pill,
+    paddingHorizontal: space.lg,
+    backgroundColor: colors.panelRaised,
+  },
+  read: { paddingHorizontal: space.xl, paddingTop: space.md },
+  controls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingHorizontal: space.xl,
+    paddingVertical: space.lg,
+  },
+  shutter: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: colors.lime,
+    borderWidth: 4,
+    borderColor: colors.panelRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    backgroundColor: colors.ink,
+    borderRadius: radii.lg,
+    padding: space.lg,
+  },
+  editor: { borderWidth: 0, borderRadius: 0, paddingTop: 0 },
 });

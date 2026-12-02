@@ -1,7 +1,7 @@
 // New screen (not in the prototype): minimal Settings for Milestone 1. Household, invites, people without
 // an account, editing allergies, sign out and in-app account deletion (required by Apple). Owner to review.
 import { useState } from 'react';
-import { Alert, Share, StyleSheet, View } from 'react-native';
+import { Alert, Share, StyleSheet, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { formatInviteCode, normaliseDisplayName } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
@@ -116,6 +116,22 @@ export default function Settings() {
           {h.me?.tastes.cuisines.length ? `Cuisines: ${h.me.tastes.cuisines.join(', ')}` : 'No cuisines chosen yet.'}
         </AppText>
         <Button label="Change cuisines and tastes" variant="secondary" onPress={() => router.push('/edit-tastes')} />
+      </View>
+
+      <View style={[styles.card, styles.row]}>
+        <View style={styles.flex}>
+          <AppText variant="title">Show calories</AppText>
+          <AppText variant="small" color="muted">
+            Where you typed them in, as estimates
+          </AppText>
+        </View>
+        <Switch
+          accessibilityLabel="Show calories"
+          value={h.showCalories}
+          onValueChange={(v) => void run('calories', () => h.saveShowCalories(v))}
+          trackColor={{ true: colors.success, false: colors.border }}
+          thumbColor={colors.surface}
+        />
       </View>
 
       <DevicesCard />

@@ -1,86 +1,194 @@
-// Five-item bottom bar from DESIGN.md: Home, Fridge, Scan (raised gold button), Recipes, Savings.
-// Scan is not a tab: it opens the full-screen scan flow on top of the current tab.
-import { Pressable, StyleSheet, View } from 'react-native';
+// Floating dock from the Bento design: Home, Fridge, Recipes, List, plus a + button with quick actions
+// (receipt scan, update stock, cook, steps, Fridge Mode). Savings opens from Home and keeps the dock.
+import { useState } from 'react';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { colors, fonts, fontSizes, minTouchTarget, space } from '@fresh/ui';
+import { filterInventory, rankRecipes } from '@fresh/domain';
+import { appConfig } from '@fresh/config';
+import { colors, dockShadow, fonts, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Icon, type IconName } from '@/components/icons';
+import { useRecipes } from '@/features/recipes/recipes';
+import { useStock } from '@/features/stock/stock';
+import { localToday } from '@/lib/dates';
 
 const tabs: { route: string; label: string; icon: IconName }[] = [
   { route: 'index', label: 'Home', icon: 'home' },
   { route: 'fridge', label: 'Fridge', icon: 'fridge' },
   { route: 'recipes', label: 'Recipes', icon: 'recipes' },
-  { route: 'savings', label: 'Savings', icon: 'savings' },
+  { route: 'shopping', label: 'List', icon: 'list' },
 ];
 
 export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const [open, setOpen] = useState(false);
   const activeName = state.routes[state.index]?.name;
 
-  const tab = (t: (typeof tabs)[number]) => {
-    const route = state.routes.find((r) => r.name === t.route);
-    const active = activeName === t.route;
-    const color = active ? colors.basil : colors.muted;
-    return (
-      <Pressable
-        key={t.route}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: active }}
-        accessibilityLabel={t.label}
-        onPress={() => route && navigateToTab(route.key)}
-        style={styles.item}
-      >
-        <Icon name={t.icon} color={color} />
-        <AppText style={[styles.label, { color, fontFamily: active ? fonts.bodyBold : fonts.bodyMedium }]}>
-          {t.label}
-        </AppText>
-      </Pressable>
-    );
-  };
-
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.sm) }]} accessibilityRole="tablist">
-      {tabs.slice(0, 2).map(tab)}
-      <View style={styles.item}>
+    <>
+      <View style={[styles.wrap, { bottom: Math.max(insets.bottom, space.md) }]} pointerEvents="box-none">
+        <View style={styles.dock} accessibilityRole="tablist">
+          {tabs.map((t) => {
+            const route = state.routes.find((r) => r.name === t.route);
+            const active = activeName === t.route;
+            const color = active ? colors.ink : colors.muted;
+            return (
+              <Pressable
+                key={t.route}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={t.label}
+                onPress={() => route && navigateToTab(route.key)}
+                style={[styles.item, active && styles.itemOn]}
+              >
+                <Icon name={t.icon} color={color} size={20} />
+                <AppText
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.3}
+                  style={[styles.label, { color, fontFamily: active ? fonts.bodyBold : fonts.bodyMedium }]}
+                >
+                  {t.label}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Scan"
-          accessibilityHint="Opens the camera to scan your fridge or a receipt"
-          onPress={() => router.push('/scan')}
-          style={styles.scan}
+          accessibilityLabel="Quick actions"
+          accessibilityState={{ expanded: open }}
+          onPress={() => setOpen(true)}
+          style={styles.fab}
         >
-          <Icon name="scan" color={colors.ink} size={28} />
+          <Icon name="plus" color={colors.onInk} size={26} />
         </Pressable>
-        <AppText style={[styles.label, { color: colors.ink, fontFamily: fonts.bodyMedium }]}>Scan</AppText>
       </View>
-      {tabs.slice(2).map(tab)}
-    </View>
+      {open ? <QuickActions bottom={Math.max(insets.bottom, space.md)} onClose={() => setOpen(false)} /> : null}
+    </>
   );
 }
 
-const SCAN_SIZE = 60;
+function QuickActions({ bottom, onClose }: { bottom: number; onClose: () => void }) {
+  const s = useStock();
+  const r = useRecipes();
+  const today = localToday();
+  const soon = appConfig.stock.expirySoonDays;
+  // Update stock opens on what needs attention first; Cook and Steps on the best recipe already loaded.
+  const first = filterInventory(s.items, 'expiring', today, soon)[0] ?? s.items[0];
+  const best = rankRecipes(r.recipes, s.items, today, soon)[0]?.recipe.id;
 
+  const actions: { label: string; icon: IconName; go: () => void }[] = [
+    { label: 'Receipt scan', icon: 'receipt', go: () => router.push('/receipt') },
+    {
+      label: 'Update stock',
+      icon: 'edit',
+      go: () =>
+        first ? router.push({ pathname: '/stock/[itemId]', params: { itemId: first.id } }) : router.push('/add-item'),
+    },
+    { label: 'Add item', icon: 'plus', go: () => router.push('/add-item') },
+    {
+      label: 'Cook',
+      icon: 'recipes',
+      go: () => (best ? router.push({ pathname: '/recipe/[id]', params: { id: best } }) : router.navigate('/recipes')),
+    },
+    {
+      label: 'Steps',
+      icon: 'steps',
+      go: () =>
+        best ? router.push({ pathname: '/recipe/[id]/steps', params: { id: best } }) : router.navigate('/recipes'),
+    },
+    { label: 'Fridge Mode', icon: 'tablet', go: () => router.push('/fridge-screen') },
+  ];
+
+  return (
+    <Modal transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close quick actions" />
+      <View style={[styles.menu, { bottom }]} pointerEvents="box-none">
+        {actions.map((a) => (
+          <Pressable
+            key={a.label}
+            accessibilityRole="button"
+            onPress={() => {
+              onClose();
+              a.go();
+            }}
+            style={({ pressed }) => [styles.action, pressed && { opacity: 0.8 }]}
+          >
+            <AppText style={styles.actionText}>{a.label}</AppText>
+            <View style={styles.actionIcon}>
+              <Icon name={a.icon} color={colors.lime} size={18} />
+            </View>
+          </Pressable>
+        ))}
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.fab}>
+          <Icon name="close" color={colors.onInk} size={24} />
+        </Pressable>
+      </View>
+    </Modal>
+  );
+}
+
+const FAB = 58;
+const shadow = { boxShadow: dockShadow };
 const styles = StyleSheet.create({
-  bar: {
+  wrap: {
+    position: 'absolute',
+    left: space.xl,
+    right: space.xl,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+  },
+  dock: {
+    flex: 1,
     flexDirection: 'row',
     backgroundColor: colors.surface,
-    borderTopColor: colors.border,
-    borderTopWidth: 1,
-    paddingTop: space.sm,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 6,
+    ...shadow,
   },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', minHeight: minTouchTarget, gap: 2 },
-  label: { fontSize: fontSizes.caption - 1 },
-  scan: {
-    width: SCAN_SIZE,
-    height: SCAN_SIZE,
-    borderRadius: SCAN_SIZE / 2,
-    backgroundColor: colors.butter,
+  item: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -SCAN_SIZE / 2, // raised above the bar
-    borderWidth: 4,
-    borderColor: colors.cream,
+    gap: 2,
+    minHeight: 48,
+    borderRadius: radii.pill,
+  },
+  itemOn: { backgroundColor: colors.tile },
+  label: { fontSize: 11, lineHeight: 14 },
+  fab: {
+    width: FAB,
+    height: FAB,
+    borderRadius: FAB / 2,
+    backgroundColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow,
+  },
+  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.ink, opacity: 0.45 },
+  menu: { position: 'absolute', right: space.xl, alignItems: 'flex-end', gap: space.sm },
+  action: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    backgroundColor: colors.surface,
+    borderRadius: radii.pill,
+    paddingLeft: space.xl,
+    paddingRight: 6,
+    minHeight: 48,
+  },
+  actionText: { fontFamily: fonts.bodyBold, fontSize: 14 },
+  actionIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

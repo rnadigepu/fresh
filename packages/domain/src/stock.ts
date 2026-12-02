@@ -33,7 +33,8 @@ export function expiryStatusOn(expiryDate: string | null | undefined, today: str
   return d <= soonDays ? 'soon' : 'ok';
 }
 
-export type ExpiryBadge = { kind: 'expired' } | { kind: 'today' } | { kind: 'days'; n: number } | { kind: 'weeks'; n: number };
+export type ExpiryBadge =
+  { kind: 'expired' } | { kind: 'today' } | { kind: 'days'; n: number } | { kind: 'weeks'; n: number };
 
 export function expiryBadge(days: number | null): ExpiryBadge | null {
   if (days === null) return null;
@@ -52,7 +53,18 @@ export function unitsFor(dimension: Dimension): Unit[] {
   return [...UNITS[dimension]];
 }
 
-const STEP: Record<Unit, number> = { g: 50, kg: 0.1, oz: 1, lb: 0.25, ml: 50, l: 0.1, tsp: 1, tbsp: 1, cup: 0.25, each: 1 };
+const STEP: Record<Unit, number> = {
+  g: 50,
+  kg: 0.1,
+  oz: 1,
+  lb: 0.25,
+  ml: 50,
+  l: 0.1,
+  tsp: 1,
+  tbsp: 1,
+  cup: 0.25,
+  each: 1,
+};
 
 export function stepFor(unit: Unit): number {
   return STEP[unit];
@@ -75,7 +87,11 @@ export function parseQuantity(text: string): number | null {
 }
 
 /** Shows a base quantity in the item's unit, or else the most readable one (1500 ml -> 1.5 l). */
-export function bestDisplay(baseQuantity: number, dimension: Dimension, preferred?: Unit): { value: number; unit: Unit } {
+export function bestDisplay(
+  baseQuantity: number,
+  dimension: Dimension,
+  preferred?: Unit,
+): { value: number; unit: Unit } {
   if (preferred && UNITS[dimension].includes(preferred)) {
     return { value: roundForDisplay(fromBase(baseQuantity, preferred), 2), unit: preferred };
   }
@@ -90,7 +106,8 @@ export function bestDisplay(baseQuantity: number, dimension: Dimension, preferre
 // "How much is left?" -> one ledger change
 // ---------------------------------------------------------------------------
 export type ManualReason = 'bought' | 'used_up' | 'thrown_away' | 'correction';
-export type StockChangeProblem = 'not_a_number' | 'negative' | 'no_change' | 'bought_must_increase' | 'use_must_decrease';
+export type StockChangeProblem =
+  'not_a_number' | 'negative' | 'no_change' | 'bought_must_increase' | 'use_must_decrease';
 
 /**
  * The person states what is LEFT; the ledger stores the difference. The reason must match the direction
@@ -145,7 +162,12 @@ export function inventoryCounts(items: readonly StockItem[], today: string, soon
 }
 
 /** Low items first (by name), then everything else by days to expiry (no date last), then by name. */
-export function filterInventory(items: readonly StockItem[], filter: InventoryFilter, today: string, soonDays = 3): StockItem[] {
+export function filterInventory(
+  items: readonly StockItem[],
+  filter: InventoryFilter,
+  today: string,
+  soonDays = 3,
+): StockItem[] {
   const shown = items.filter((i) =>
     filter === 'low' ? lowOf(i) : filter === 'expiring' ? expiringOf(i, today, soonDays) : true,
   );
@@ -177,7 +199,14 @@ export function normaliseItemName(input: string): string | null {
 // ---------------------------------------------------------------------------
 /** Must match the items.location check in migration 20261208010000. */
 export const LOCATIONS = [
-  'top_shelf', 'middle_shelf', 'bottom_shelf', 'crisper', 'meat_drawer', 'door_rack', 'freezer', 'pantry',
+  'top_shelf',
+  'middle_shelf',
+  'bottom_shelf',
+  'crisper',
+  'meat_drawer',
+  'door_rack',
+  'freezer',
+  'pantry',
 ] as const;
 export type Location = (typeof LOCATIONS)[number];
 

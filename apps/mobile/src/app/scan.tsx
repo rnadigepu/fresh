@@ -1,5 +1,5 @@
-import { ScanFlow } from '@/features/scan/scan-flow';
+import { ScanScreen } from '@/features/scan/scan-flow';
 
 export default function Scan() {
-  return <ScanFlow kind="fridge" />;
+  return <ScanScreen initial="fridge" />;
 }

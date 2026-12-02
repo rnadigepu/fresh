@@ -1,7 +1,7 @@
 // Data for the Savings screen: recent stock history and item prices. Rules (what counts as saved or wasted,
 // weekly windows, the loop) live in @fresh/domain/savings; this file only loads data.
 // Removed items are included on purpose: food thrown away and then removed still counts as waste.
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { shiftDate, type Dimension, type PricedItem, type Reason, type SavingsEntry } from '@fresh/domain';
 import { supabase } from '@/lib/supabase';
@@ -18,39 +18,64 @@ export async function estimateMissingPrices(): Promise<number> {
   }
 }
 
-type SavingsData = { loading: boolean; error: string | null; entries: SavingsEntry[]; items: PricedItem[] };
+export type NamedItem = PricedItem & { name: string; category: string | null; icon: string | null };
+type SavingsData = { loading: boolean; error: string | null; entries: SavingsEntry[]; items: NamedItem[] };
+
+type LedgerRow = { item_id: string; delta: number; reason: string; ref_id: string | null; created_at: string };
+/** Items whose price was already asked for since the app started. */
+const askedForPrice = new Set<string>();
+
+const PAGE = 1000; // the server returns at most this many rows at once
+const MAX_PAGES = 10;
+
+/** Every stock change since a moment, page by page, newest first. */
+async function loadLedger(householdId: string, since: string): Promise<LedgerRow[] | null> {
+  const rows: LedgerRow[] = [];
+  for (let p = 0; p < MAX_PAGES; p++) {
+    const { data, error } = await supabase
+      .from('stock_ledger')
+      .select('item_id, delta, reason, ref_id, created_at')
+      .eq('household_id', householdId)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(p * PAGE, (p + 1) * PAGE - 1);
+    if (error) return null;
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < PAGE) break;
+  }
+  return rows;
+}
 
 export function useSavingsData(): SavingsData & { reload: () => Promise<void> } {
   const { household } = useHousehold();
   const householdId = household?.id ?? null;
   const [data, setData] = useState<SavingsData>({ loading: true, error: null, entries: [], items: [] });
-  const estimatedOnce = useRef(false);
 
   const reload = useCallback(async () => {
     if (!householdId) return;
     const today = localToday();
-    // This month, plus four whole weeks for the waste chart.
-    const monthStart = `${today.slice(0, 7)}-01`;
-    const from = [monthStart, shiftDate(today, -28)].sort()[0]!;
+    // This year so far, plus last month in January.
+    const yearStart = `${today.slice(0, 4)}-01-01`;
+    const lastMonth = `${shiftDate(`${today.slice(0, 7)}-01`, -1).slice(0, 7)}-01`;
+    const from = [yearStart, lastMonth].sort()[0]!;
     const since = new Date(`${from}T00:00:00`).toISOString();
     const [ledger, items] = await Promise.all([
-      supabase
-        .from('stock_ledger')
-        .select('item_id, delta, reason, ref_id, created_at')
-        .eq('household_id', householdId)
-        .gte('created_at', since)
-        .limit(5000),
+      loadLedger(householdId, since),
       supabase
         .from('items')
-        .select('id, dimension, unit_price_cents, price_is_estimate')
+        .select('id, name, category, icon, dimension, unit_price_cents, price_is_estimate')
         .eq('household_id', householdId),
     ]);
-    if (ledger.error || items.error) {
+    if (!ledger || items.error) {
       setData((d) => ({ ...d, loading: false, error: 'Could not load your savings. Pull down to try again.' }));
       return;
     }
     const priced = (items.data ?? []).map((i) => ({
       id: i.id,
+      name: i.name,
+      category: i.category,
+      icon: i.icon,
       dimension: i.dimension as Dimension,
       unitPriceCents: i.unit_price_cents === null ? null : Number(i.unit_price_cents),
       priceIsEstimate: i.price_is_estimate,
@@ -59,7 +84,7 @@ export function useSavingsData(): SavingsData & { reload: () => Promise<void> } 
       loading: false,
       error: null,
       items: priced,
-      entries: (ledger.data ?? []).map((l) => ({
+      entries: ledger.map((l) => ({
         itemId: l.item_id,
         delta: Number(l.delta),
         reason: l.reason as Reason,
@@ -67,16 +92,16 @@ export function useSavingsData(): SavingsData & { reload: () => Promise<void> } 
         date: localDate(new Date(l.created_at)),
       })),
     });
-    // Once per visit: fill in typical prices for items that have none, then show them.
-    if (!estimatedOnce.current && priced.some((i) => i.unitPriceCents === null)) {
-      estimatedOnce.current = true;
+    // Once per item and app session (Home loads this too): fill in typical prices, then show them.
+    const unasked = priced.filter((i) => i.unitPriceCents === null && !askedForPrice.has(i.id));
+    if (unasked.length) {
+      for (const i of unasked) askedForPrice.add(i.id);
       if ((await estimateMissingPrices()) > 0) await reload();
     }
   }, [householdId]);
 
   useFocusEffect(
     useCallback(() => {
-      estimatedOnce.current = false;
       void reload();
     }, [reload]),
   );

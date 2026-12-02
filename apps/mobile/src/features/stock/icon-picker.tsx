@@ -39,7 +39,7 @@ export function IconPicker({
         onPress={() => onPick(null)}
         style={[styles.auto, chosen === null && styles.on]}
       >
-        <IconTile icon={auto} background={colors.cream} size={44} />
+        <IconTile icon={auto} background={colors.background} size={44} />
         <View style={styles.flex}>
           <AppText style={styles.bold}>Automatic</AppText>
           <AppText variant="caption" color="muted">
@@ -57,7 +57,7 @@ export function IconPicker({
             onPress={() => onPick(k)}
             style={[styles.cell, chosen === k && styles.on]}
           >
-            <IconTile icon={k} background={colors.cream} size={48} />
+            <IconTile icon={k} background={colors.background} size={48} />
           </Pressable>
         ))}
       </View>
@@ -88,5 +88,5 @@ const styles = StyleSheet.create({
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   cell: { padding: 2, borderRadius: radii.md + 2, borderWidth: 2, borderColor: 'transparent' },
-  on: { borderColor: colors.basil },
+  on: { borderColor: colors.success },
 });
