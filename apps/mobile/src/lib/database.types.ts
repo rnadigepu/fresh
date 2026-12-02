@@ -71,32 +71,44 @@ export type Database = {
       };
       devices: {
         Row: {
+          code_expires_at: string | null;
           created_at: string;
           household_id: string;
           id: string;
           last_seen_at: string | null;
           name: string;
+          pair_code: string | null;
+          paired_at: string | null;
           paired_by: string | null;
           revoked_at: string | null;
+          user_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          code_expires_at?: string | null;
           created_at?: string;
           household_id: string;
           id?: string;
           last_seen_at?: string | null;
           name?: string;
+          pair_code?: string | null;
+          paired_at?: string | null;
           paired_by?: string | null;
           revoked_at?: string | null;
+          user_id?: string | null;
         };
         Update: {
+          code_expires_at?: string | null;
           created_at?: string;
           household_id?: string;
           id?: string;
           last_seen_at?: string | null;
           name?: string;
+          pair_code?: string | null;
+          paired_at?: string | null;
           paired_by?: string | null;
           revoked_at?: string | null;
+          user_id?: string | null;
         };
         Relationships: [
           {
@@ -588,6 +600,7 @@ export type Database = {
         Args: { hid: string; pid: string };
         Returns: boolean;
       };
+      claim_device: { Args: { p_code: string }; Returns: string };
       confirm_scan: {
         Args: { p_household: string; p_lines: Json; p_reason: string };
         Returns: number;
@@ -596,14 +609,28 @@ export type Database = {
         Args: { p_cook_id: string; p_household: string; p_lines: Json };
         Returns: number;
       };
+      create_device_code: {
+        Args: { p_household: string; p_name?: string };
+        Returns: {
+          code: string;
+          device_id: string;
+          expires_at: string;
+        }[];
+      };
       create_household: { Args: { p_display_name: string }; Returns: string };
       create_invite: { Args: { p_household: string }; Returns: string };
       delete_my_account: {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
+      device_heartbeat: { Args: Record<PropertyKey, never>; Returns: undefined };
+      is_anonymous_caller: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       is_household_member: { Args: { hid: string }; Returns: boolean };
       is_household_owner: { Args: { hid: string }; Returns: boolean };
+      is_household_person: { Args: { hid: string }; Returns: boolean };
       join_household: {
         Args: { p_code: string; p_display_name: string };
         Returns: string;
@@ -628,6 +655,7 @@ export type Database = {
         Returns: undefined;
       };
       rename_item: { Args: { p_item: string; p_name: string }; Returns: string };
+      revoke_device: { Args: { p_device: string }; Returns: undefined };
       sync_low_stock: { Args: { p_item: string }; Returns: undefined };
     };
     Enums: {

@@ -559,6 +559,125 @@ do $$ begin
   end if;
 end $$;
 
+-- ---------------------------------------------------------------------------
+-- Milestone 7: fridge screens (anonymous device accounts)
+-- ---------------------------------------------------------------------------
+select pg_temp.as_super();
+insert into auth.users (id, email, is_anonymous) values
+  ('dddddddd-0000-0000-0000-000000000004', null, true),
+  ('dddddddd-0000-0000-0000-000000000005', null, true);
+create function pg_temp.as_device(uid uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'is_anonymous', true)::text, true);
+  execute 'set local role authenticated';
+end $$;
+
+-- 34. A person can make a pairing code for their own household only; an outsider cannot.
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+do $$ begin
+  begin
+    perform public.create_device_code('a0000000-0000-0000-0000-00000000000a');
+    raise exception 'FAIL: outsider made a pairing code for household A';
+  exception when sqlstate 'FR004' then null; end;
+end $$;
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+do $$ declare c text; begin
+  select code into c from public.create_device_code('a0000000-0000-0000-0000-00000000000a', 'Kitchen');
+  if c !~ '^[A-HJ-NP-Z2-9]{6}$' then raise exception 'FAIL: odd pairing code %', c; end if;
+  perform set_config('test.pair_code', c, false);
+end $$;
+
+-- 35. A signed-in person cannot claim a code; an anonymous screen can, once, and becomes a device member.
+do $$ begin
+  begin
+    perform public.claim_device(current_setting('test.pair_code'));
+    raise exception 'FAIL: a person claimed a fridge screen code';
+  exception when sqlstate 'FR004' then null; end;
+end $$;
+select pg_temp.as_device('dddddddd-0000-0000-0000-000000000004');
+select public.claim_device(lower(current_setting('test.pair_code')));
+do $$ declare n int; r text; begin
+  select role into r from public.household_members where user_id = 'dddddddd-0000-0000-0000-000000000004';
+  if r is distinct from 'device' then raise exception 'FAIL: screen joined with role %', r; end if;
+  select count(*) into n from public.items where household_id = 'a0000000-0000-0000-0000-00000000000a';
+  if n = 0 then raise exception 'FAIL: paired screen cannot see the fridge'; end if;
+  perform public.record_stock_change('99999999-0000-0000-0000-000000000001',
+    '11111111-0000-0000-0000-000000000001', 100, 'bought');
+  perform public.device_heartbeat();
+end $$;
+select pg_temp.as_device('dddddddd-0000-0000-0000-000000000005');
+do $$ begin
+  begin
+    perform public.claim_device(current_setting('test.pair_code'));
+    raise exception 'FAIL: a pairing code worked twice';
+  exception when sqlstate 'FR002' then null; end;
+end $$;
+
+-- 36. A screen cannot change allergy answers, see health data, invite, add screens or make a household.
+select pg_temp.as_device('dddddddd-0000-0000-0000-000000000004');
+do $$ declare n int; a text[]; begin
+  update public.household_people set allergies = '{}' where id = 'a1000000-0000-0000-0000-00000000000a';
+  select count(*) into n from public.person_health;
+  if n <> 0 then raise exception 'FAIL: screen can read health data'; end if;
+  begin
+    perform public.create_invite('a0000000-0000-0000-0000-00000000000a');
+    raise exception 'FAIL: screen made an invite';
+  exception when sqlstate 'FR004' then null; end;
+  begin
+    perform public.create_device_code('a0000000-0000-0000-0000-00000000000a');
+    raise exception 'FAIL: screen made a pairing code';
+  exception when sqlstate 'FR004' then null; end;
+  begin
+    insert into public.households (name, created_by) values ('Screen home', 'dddddddd-0000-0000-0000-000000000004');
+    raise exception 'FAIL: screen created a household';
+  exception when sqlstate 'FR004' then null; end;
+end $$;
+select pg_temp.as_super();
+do $$ declare a text[]; begin
+  select allergies into a from public.household_people where id = 'a1000000-0000-0000-0000-00000000000a';
+  if a <> array['peanuts'] then raise exception 'FAIL: screen changed allergies to %', a; end if;
+end $$;
+
+-- 37. An anonymous account cannot join a household with an invite (only as a device, with a pairing code).
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+do $$ declare c text; begin
+  c := public.create_invite('a0000000-0000-0000-0000-00000000000a');
+  perform set_config('test.invite_code', c, false);
+end $$;
+select pg_temp.as_device('dddddddd-0000-0000-0000-000000000005');
+do $$ begin
+  begin
+    perform public.join_household(current_setting('test.invite_code'), 'Sneaky');
+    raise exception 'FAIL: anonymous account joined with an invite';
+  exception when sqlstate 'FR004' then null; end;
+end $$;
+
+-- 38. Only the owner can unpair; afterwards the screen sees nothing and its account is gone.
+select pg_temp.as_super();
+do $$ declare d uuid; begin
+  select id into d from public.devices where user_id = 'dddddddd-0000-0000-0000-000000000004';
+  perform set_config('test.device_id', d::text, false);
+end $$;
+select pg_temp.as_device('dddddddd-0000-0000-0000-000000000004');
+do $$ begin
+  begin
+    perform public.revoke_device(current_setting('test.device_id')::uuid);
+    raise exception 'FAIL: a screen unpaired itself without the owner';
+  exception when sqlstate 'FR004' then null; end;
+end $$;
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select public.revoke_device(current_setting('test.device_id')::uuid);
+select pg_temp.as_device('dddddddd-0000-0000-0000-000000000004');
+do $$ declare n int; begin
+  select count(*) into n from public.items;
+  if n <> 0 then raise exception 'FAIL: unpaired screen can still see % items', n; end if;
+end $$;
+select pg_temp.as_super();
+do $$ declare n int; begin
+  select count(*) into n from auth.users where id = 'dddddddd-0000-0000-0000-000000000004';
+  if n <> 0 then raise exception 'FAIL: unpaired screen account still exists'; end if;
+end $$;
+
 -- 10. Deleting a household cascades cleanly, including ledger rows (account deletion path).
 select pg_temp.as_super();
 delete from public.households where id = 'a0000000-0000-0000-0000-00000000000a';
