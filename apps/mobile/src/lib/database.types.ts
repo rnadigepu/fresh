@@ -6,6 +6,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: '17.1';
   };
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json;
+          operationName?: string;
+          query?: string;
+          variables?: Json;
+        };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
   public: {
     Tables: {
       audit_log: {
@@ -366,6 +391,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      recipe_batches: {
+        Row: {
+          created_at: string;
+          household_id: string;
+          id: string;
+          model: string;
+          prompt_version: number;
+          recipes: NonNullable<Json>;
+          stock_key: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          household_id: string;
+          id?: string;
+          model: string;
+          prompt_version: number;
+          recipes: NonNullable<Json>;
+          stock_key: string;
+        };
+        Update: {
+          created_at?: string;
+          household_id?: string;
+          id?: string;
+          model?: string;
+          prompt_version?: number;
+          recipes?: NonNullable<Json>;
+          stock_key?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'recipe_batches_household_id_fkey';
+            columns: ['household_id'];
+            isOneToOne: false;
+            referencedRelation: 'households';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       shopping_items: {
         Row: {
           created_at: string;
@@ -522,6 +586,10 @@ export type Database = {
         Args: { p_household: string; p_lines: Json; p_reason: string };
         Returns: number;
       };
+      cook_recipe: {
+        Args: { p_cook_id: string; p_household: string; p_lines: Json };
+        Returns: number;
+      };
       create_household: { Args: { p_display_name: string }; Returns: string };
       create_invite: { Args: { p_household: string }; Returns: string };
       delete_my_account: {
@@ -672,6 +740,9 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },
