@@ -49,7 +49,9 @@ function Gate() {
   const { session, loading: sessionLoading, linkPending, linkError, clearLinkError } = useSession();
   const household = useHousehold();
   const signedIn = !!session;
-  const loading = sessionLoading || linkPending || (signedIn && household.loading);
+  // Until this person's own data has arrived, show neither sign-up nor the main app.
+  const waiting = signedIn && !household.error && household.userId !== session.user.id;
+  const loading = sessionLoading || linkPending || waiting || (signedIn && household.loading);
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();

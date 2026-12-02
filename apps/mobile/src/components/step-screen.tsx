@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useCanGoBack } from 'expo-router';
 import { colors, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { bento, RoundButton } from '@/components/bento';
@@ -31,7 +31,8 @@ type Props = {
 
 export function StepScreen(p: Props) {
   const { step, title, headerLabel, headerNote, headerRight, subtitle, eyebrow, children, footer } = p;
-  const back = p.onBack === undefined ? (router.canGoBack() ? () => router.back() : null) : p.onBack;
+  const canGoBack = useCanGoBack();
+  const back = p.onBack === undefined ? (canGoBack ? () => router.back() : null) : p.onBack;
   return (
     <SafeAreaView style={bento.screen} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={bento.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

@@ -44,7 +44,7 @@ export default function Upgrade() {
         <View style={bento.between}>
           <View>
             <AppText variant="mono" color="lime">
-              Most popular
+              Planned price
             </AppText>
             <AppText variant="section" color="onInk">
               {PLAN}

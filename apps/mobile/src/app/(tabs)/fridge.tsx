@@ -1,16 +1,17 @@
 // Fridge stock (Bento design): filters, what expires soon, then everything else. Tapping a row updates that item.
 import { useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { daysUntil, filterInventory, inventoryCounts } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
-import { colors } from '@fresh/ui';
+import { colors, radii } from '@fresh/ui';
 import { AppHeader } from '@/components/app-header';
 import { AppText } from '@/components/app-text';
-import { bento, Card, ListCard, RoundButton, rowStyle } from '@/components/bento';
+import { bento, Card, ListCard, rowStyle } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { Icon } from '@/components/icons';
 import {
   categories,
   categoryLabel,
@@ -77,7 +78,9 @@ export default function Fridge() {
       </View>
       <ExpiryTag item={item} today={today} />
       {edit ? (
-        <RoundButton icon="edit" label={`Edit ${item.name}`} tone="tile" size={34} onPress={() => open(item)} />
+        <View style={styles.edit}>
+          <Icon name="edit" color={colors.ink} size={16} />
+        </View>
       ) : null}
     </Pressable>
   );
@@ -160,3 +163,15 @@ export default function Fridge() {
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  // Decorative: the whole row is the button.
+  edit: {
+    width: 34,
+    height: 34,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.tile,
+  },
+});
