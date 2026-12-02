@@ -19,6 +19,8 @@ export const appConfig = {
     maxScanImageMegabytes: 8,
     // Safety cap on AI spend, not a plan limit: scans per household per calendar month (UTC).
     maxScansPerHouseholdPerMonth: 200,
+    // Safety cap on AI spend, not a plan limit: new recipe sets per household per calendar month (UTC).
+    maxRecipeRequestsPerHouseholdPerMonth: 200,
   },
 
   features: {
@@ -33,7 +35,11 @@ export const appConfig = {
     scanModel: 'claude-haiku-5-5',
     // Extraction is simple work; low effort keeps scans fast and cheap. Raise if results are poor.
     scanEffort: 'low',
-    recipeModel: 'CONFIGURE_ME',
+    // OWNER DECISION (2026-12-02): recipes also start on the cheaper model, same approach as scans.
+    recipeModel: 'claude-haiku-5-5',
+    recipeEffort: 'low',
+    // Same fridge and same safety answers within this window reuse the last answer instead of paying again.
+    recipeCacheHours: 6,
     promptVersion: { scan: 1, recipes: 1 },
     monthlySpendLimitUsd: 50, // OWNER DECISION: also set a hard limit in the Anthropic console
   },
