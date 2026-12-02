@@ -8,6 +8,7 @@
 import Anthropic from 'npm:@anthropic-ai/sdk@1.10.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { appConfig } from '../../../packages/config/src/index.ts';
+import { checkLimits } from '../_shared/limits.ts';
 import {
   bestDisplay,
   daysUntil,
@@ -152,16 +153,15 @@ Deno.serve(async (req) => {
     if (cached) return reply(200, { mock: false, cached: true, batchId: cached.id, recipes: cached.recipes });
   }
 
-  // 5. Spending safety cap per household per calendar month (UTC).
-  const now = new Date();
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  const { count } = await userDb
-    .from('audit_log')
-    .select('id', { count: 'exact', head: true })
-    .eq('household_id', householdId)
-    .eq('action', 'recipes')
-    .gte('created_at', monthStart);
-  if ((count ?? 0) >= appConfig.limits.maxRecipeRequestsPerHouseholdPerMonth) return fail(429, 'monthly_limit');
+  // 5. Spending safety caps: a short burst window and the calendar month (packages/config).
+  const limited = await checkLimits(
+    userDb,
+    householdId,
+    'recipes',
+    appConfig.limits.maxRecipeRequestsPerHouseholdPerMonth,
+    appConfig.burst.recipeRequests,
+  );
+  if (limited) return fail(429, limited);
 
   const audit = (meta: Record<string, unknown>) =>
     admin.from('audit_log').insert({ household_id: householdId, actor: user.id, action: 'recipes', meta });
