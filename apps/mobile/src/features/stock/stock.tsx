@@ -49,7 +49,16 @@ export type ScanConfirmLine = {
   priceCents: number | null;
 };
 
-type StockState = { loading: boolean; error: string | null; items: Item[]; shopping: ShoppingItem[] };
+type StockState = {
+  loading: boolean;
+  error: string | null;
+  items: Item[];
+  shopping: ShoppingItem[];
+  /** When data last loaded successfully (ms since epoch). */
+  lastSyncedAt: number | null;
+  /** The live update channel is connected. */
+  connected: boolean;
+};
 
 type StockApi = StockState & {
   refresh: () => Promise<void>;
@@ -59,6 +68,8 @@ type StockApi = StockState & {
     deltaBase: number,
     reason: ManualReason,
     expiry?: { date: string | null },
+    /** Pass the same id when retrying, so a change sent twice is applied once. */
+    entryId?: string,
   ) => Promise<void>;
   removeItem: (itemId: string, reason: 'used_up' | 'thrown_away') => Promise<void>;
   /** Rename an item; its open shopping list lines take the new name too. */
@@ -83,7 +94,14 @@ const Ctx = createContext<StockApi | null>(null);
 export function StockProvider({ children }: { children: ReactNode }) {
   const { household } = useHousehold();
   const householdId = household?.id ?? null;
-  const [state, setState] = useState<StockState>({ loading: true, error: null, items: [], shopping: [] });
+  const [state, setState] = useState<StockState>({
+    loading: true,
+    error: null,
+    items: [],
+    shopping: [],
+    lastSyncedAt: null,
+    connected: false,
+  });
 
   const refresh = useCallback(async () => {
     if (!householdId) return; // no household: the provider shows empty data (see below)
@@ -98,7 +116,9 @@ export function StockProvider({ children }: { children: ReactNode }) {
       return;
     }
     const bal = new Map((balances.data ?? []).map((b) => [b.item_id, Number(b.balance ?? 0)]));
-    setState({
+    setState((prev) => ({
+      ...prev,
+      lastSyncedAt: Date.now(),
       loading: false,
       error: null,
       items: (items.data ?? []).map((r) => ({
@@ -121,7 +141,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
         doneAt: r.done_at,
         createdAt: r.created_at,
       })),
-    });
+    }));
   }, [householdId]);
 
   // Load, then stay live: the first load runs once the live channel is ready (or has failed, so data still
@@ -140,6 +160,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'items', filter }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items', filter }, onChange)
       .subscribe((status) => {
+        setState((s) => ({ ...s, connected: status === 'SUBSCRIBED' }));
         if (status === 'SUBSCRIBED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') void refresh();
       });
     return () => {
@@ -150,7 +171,9 @@ export function StockProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo<StockApi>(
     () => ({
-      ...(householdId ? state : { loading: false, error: null, items: [], shopping: [] }),
+      ...(householdId
+        ? state
+        : { loading: false, error: null, items: [], shopping: [], lastSyncedAt: null, connected: false }),
       refresh,
       async addItem(input) {
         if (!householdId) throw new Error('No household yet.');
@@ -172,9 +195,9 @@ export function StockProvider({ children }: { children: ReactNode }) {
         void estimateMissingPrices(); // typical price for the new item, in the background
         return id;
       },
-      async recordChange(itemId, deltaBase, reason, expiry) {
+      async recordChange(itemId, deltaBase, reason, expiry, entryId) {
         const { error } = await supabase.rpc('record_stock_change', {
-          p_entry_id: randomUUID(),
+          p_entry_id: entryId ?? randomUUID(),
           p_item: itemId,
           p_delta: deltaBase,
           p_reason: reason,

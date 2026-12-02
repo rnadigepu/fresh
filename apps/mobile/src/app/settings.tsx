@@ -8,6 +8,7 @@ import { appConfig } from '@fresh/config';
 import { colors, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { DevicesCard } from '@/features/screen/devices-card';
 import { StepScreen } from '@/components/step-screen';
 import { TextField } from '@/components/text-field';
 import { deleteAccount, signOut } from '@/lib/auth';
@@ -108,6 +109,8 @@ export default function Settings() {
         <AppText color="muted">For you and anyone without the app.</AppText>
         <Button label="Edit allergies" variant="secondary" onPress={() => router.push('/edit-safety')} />
       </View>
+
+      <DevicesCard />
 
       <View style={styles.card}>
         <AppText variant="title">Plan</AppText>

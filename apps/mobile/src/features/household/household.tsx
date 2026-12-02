@@ -28,6 +28,9 @@ export type Person = {
   tastes: Tastes;
 };
 
+/** 'device' is a paired fridge screen (Milestone 7): it shows the fridge but answers for nobody. */
+export type HouseholdRole = 'owner' | 'member' | 'device';
+
 export type Health = { conditions: HealthCondition[]; dailyCalorieGoal: number | null };
 
 export type HouseholdState = {
@@ -37,7 +40,7 @@ export type HouseholdState = {
   displayName: string;
   showCalories: boolean;
   onboarded: boolean;
-  household: { id: string; name: string; role: 'owner' | 'member' } | null;
+  household: { id: string; name: string; role: HouseholdRole } | null;
   people: Person[];
   /** Health rows the database lets this user see: their own, and (for owners) people without an account. */
   health: Record<string, Health>;
@@ -114,7 +117,7 @@ async function load(userId: string): Promise<HouseholdState> {
   check(health.error);
   return {
     ...base,
-    household: { id: m.household_id, name: m.households?.name ?? '', role: m.role as 'owner' | 'member' },
+    household: { id: m.household_id, name: m.households?.name ?? '', role: m.role as HouseholdRole },
     people: (people.data ?? []).map(toPerson),
     health: Object.fromEntries((health.data ?? []).map((h) => [h.person_id, toHealth(h)])),
   };
@@ -144,6 +147,8 @@ type Derived = {
   /** People whose health this user may see and edit (matches the database rule). */
   healthPeople: Person[];
   step: OnboardingStep;
+  /** This app is a paired fridge screen, not a person's phone. */
+  isScreen: boolean;
 };
 
 const Ctx = createContext<(HouseholdState & Actions & Derived) | null>(null);
@@ -274,8 +279,12 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
     const healthPeople = state.people.filter(
       (p) => p.userId === state.userId || (p.userId === null && state.household?.role === 'owner'),
     );
-    const step = onboardingStep({ hasHousehold: !!state.household, peopleIManage, onboarded: state.onboarded });
-    return { me, peopleIManage, healthPeople, step };
+    const isScreen = state.household?.role === 'device';
+    // A screen has no person of its own, so it never goes through sign-up.
+    const step = isScreen
+      ? 'done'
+      : onboardingStep({ hasHousehold: !!state.household, peopleIManage, onboarded: state.onboarded });
+    return { me, peopleIManage, healthPeople, step, isScreen };
   }, [state]);
 
   return <Ctx.Provider value={{ ...state, ...actions, ...derived }}>{children}</Ctx.Provider>;

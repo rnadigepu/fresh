@@ -71,25 +71,39 @@ function Gate() {
     return <Message text={household.error} action={{ label: 'Try again', onPress: () => void household.refresh() }} />;
   }
 
-  const onboarding = signedIn && household.step !== 'done';
-  const ready = signedIn && household.step === 'done';
+  // Fridge screens (Milestone 7) sign in anonymously. Until they claim a pairing code they only see the
+  // pairing screen; once paired they get their own home screen and never see sign-up, Settings or the tabs.
+  const anonymous = signedIn && session?.user.is_anonymous === true;
+  const pairing = !signedIn || (anonymous && !household.household);
+  const screen = signedIn && household.isScreen;
+  const onboarding = signedIn && !anonymous && household.step !== 'done';
+  const person = signedIn && !anonymous && household.step === 'done' && !household.isScreen;
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
+      <Stack.Protected guard={pairing}>
+        <Stack.Screen name="pair-screen" />
+      </Stack.Protected>
       <Stack.Protected guard={onboarding}>
         <Stack.Screen name="(onboarding)" />
       </Stack.Protected>
-      <Stack.Protected guard={ready}>
+      <Stack.Protected guard={screen}>
+        <Stack.Screen name="fridge-screen" />
+        <Stack.Screen name="fridge-scan" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="fridge-list" />
+      </Stack.Protected>
+      <Stack.Protected guard={person}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="receipt" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="fridge-screen" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="settings" />
         <Stack.Screen name="edit-safety" />
+      </Stack.Protected>
+      <Stack.Protected guard={person || screen}>
+        <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="receipt" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="shopping" />
         <Stack.Screen name="add-item" options={{ presentation: 'modal' }} />
         <Stack.Screen name="stock/[itemId]" />
