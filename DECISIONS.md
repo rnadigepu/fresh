@@ -31,6 +31,7 @@
 | 27 | Scanning: start on Claude Haiku 5.5 (move up later if needed); photos never stored; one scan function, answer checked by the domain; sample answer until the key is set | Owner choices for Milestone 3. See `docs/decisions/0009-scanning.md` |
 | 28 | Recipes: start on Claude Haiku 5.5 like scans; no calories until a nutrition source is chosen; model tags never trusted alone (names, titles and steps are checked too); cook in one transaction | Owner choices for Milestone 4. See `docs/decisions/0010-recipes-and-cooking.md` |
 | 29 | Milestone 5 split (savings, tour, Upgrade now; push and subscriptions after Apple enrolment); scans unlimited for now; money from receipt or AI-estimated typical prices, Australia and AUD for now | Owner choices. See `docs/decisions/0011-savings-and-plans.md` |
+| 30 | Fridge screens pair by anonymous sign-in plus a 10-minute code; role `device` (stock yes; allergies, health, invites no); owner unpairs; receipts and food photos via the front camera; built without the trial week | Owner choices for Milestone 7. See `docs/decisions/0012-fridge-screen-pairing.md` |
 
 ## Open questions (do not guess; ask the owner)
 - Final app name.
