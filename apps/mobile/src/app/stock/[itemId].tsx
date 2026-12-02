@@ -35,6 +35,7 @@ import {
   type Category,
 } from '@/features/stock/presentation';
 import { fromLocalDate, localDate, shortDate } from '@/lib/dates';
+import { IconPicker } from '@/features/stock/icon-picker';
 
 const reasons: { key: ManualReason; label: string }[] = [
   { key: 'bought', label: 'Bought' },
@@ -80,6 +81,7 @@ function StockForm({ item }: { item: Item }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [editingName, setEditingName] = useState(false);
+  const [pickingIcon, setPickingIcon] = useState(false);
   const [name, setName] = useState(item.name);
   const [nameProblem, setNameProblem] = useState<string | null>(null);
   const [savingName, setSavingName] = useState(false);
@@ -186,7 +188,13 @@ function StockForm({ item }: { item: Item }) {
       </ScrollView>
 
       <View style={[styles.card, styles.row]}>
-        <Tile name={item.name} category={item.category} size={56} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Change picture"
+          onPress={() => setPickingIcon((v) => !v)}
+        >
+          <Tile name={item.name} category={item.category} icon={item.icon} size={56} />
+        </Pressable>
         <View style={styles.flex}>
           <AppText variant="heading">{item.name}</AppText>
           <AppText color="muted">
@@ -209,6 +217,19 @@ function StockForm({ item }: { item: Item }) {
           </Pressable>
         ) : null}
       </View>
+      {pickingIcon ? (
+        <IconPicker
+          name={item.name}
+          category={item.category}
+          chosen={item.icon}
+          onPick={(icon) =>
+            void s.setItemIcon(item.id, icon).catch((e) => Alert.alert('Could not save', (e as Error).message))
+          }
+          onClose={() => setPickingIcon(false)}
+        />
+      ) : !editingName ? (
+        <Button label="Change picture" variant="text" onPress={() => setPickingIcon(true)} />
+      ) : null}
       {editingName ? (
         <View style={styles.card}>
           <AppText variant="title">Name</AppText>

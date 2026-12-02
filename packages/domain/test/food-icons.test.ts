@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CATEGORIES, FOOD_ICONS, foodIconFor, recipeIconFor } from '../src/index.ts';
+import { CATEGORIES, FOOD_ICONS, foodIconFor, itemIcon, parseFoodIcon, recipeIconFor } from '../src/index.ts';
 
 test('common fridge foods get their own picture', () => {
   assert.equal(foodIconFor('Milk 1L', 'dairy'), 'milk');
@@ -58,4 +58,14 @@ test('recipes take their picture from the title, then the main ingredient, never
     'chicken',
   );
   assert.equal(recipeIconFor({ title: 'Mystery', ingredients: [{ name: 'salt', pantry: true }] }), 'plate');
+});
+
+test('a chosen picture wins; an unknown or empty one falls back to automatic', () => {
+  assert.equal(itemIcon({ name: 'Milk', category: 'dairy', icon: 'coffee' }), 'coffee');
+  assert.equal(itemIcon({ name: 'Milk', category: 'dairy', icon: null }), 'milk');
+  assert.equal(itemIcon({ name: 'Milk', category: 'dairy' }), 'milk');
+  assert.equal(itemIcon({ name: 'Milk', category: 'dairy', icon: 'spaceship' }), 'milk');
+  assert.equal(parseFoodIcon('carrot'), 'carrot');
+  assert.equal(parseFoodIcon('Carrot'), null);
+  assert.equal(parseFoodIcon(7), null);
 });
