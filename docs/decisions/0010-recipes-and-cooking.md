@@ -6,7 +6,8 @@
 
 ## Owner decisions
 1. **Recipes start on the cheaper model, same approach as scans:** `claude-haiku-5-5` at low effort (`ai.recipeModel`, `ai.recipeEffort` in `packages/config`). This replaces "a stronger one for recipes" in decision 3 for now; moving up is a one-line config change.
-2. **No calories yet.** No nutrition data source is chosen, so recipes show no kcal. "Nutrition data source" stays an open question in `DECISIONS.md`.
+2. **Pick a cuisine first** (owner request after testing). The Recipes tab opens with the household's favourite cuisines from sign-up (most picked first), plus "Any cuisine" and "More cuisines". Recipes are then made for that cuisine. Only names from the known list (`CUISINES` in `packages/domain`) reach the prompt; anything else means any cuisine. Each cuisine is cached separately.
+3. **No calories yet.** No nutrition data source is chosen, so recipes show no kcal. "Nutrition data source" stays an open question in `DECISIONS.md`.
 
 ## Technical decisions
 - **Recipes are made by the model from the fridge.** One `recipes` edge function reads the fridge and the household's safety answers on the server (never trusting the app for them) and asks for 5 recipes as structured JSON.

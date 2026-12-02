@@ -17,11 +17,22 @@ import { useStock } from '@/features/stock/stock';
 
 type Status = 'idle' | 'loading' | 'ready' | 'error' | 'safety_incomplete' | 'empty_fridge';
 
-type RecipesState = { status: Status; error: string | null; recipes: FullRecipe[]; mock: boolean };
+type RecipesState = {
+  status: Status;
+  error: string | null;
+  recipes: FullRecipe[];
+  mock: boolean;
+  /** The cuisine picked for these ideas: a name, null for any cuisine, undefined while the picker shows. */
+  cuisine: string | null | undefined;
+};
 
 type RecipesApi = RecipesState & {
-  /** Load ideas (cached on the server for the same fridge). `fresh` asks for new ideas. */
-  load: (fresh?: boolean) => Promise<void>;
+  /** Load ideas for a cuisine (null = any), cached on the server for the same fridge. `fresh` asks for new ideas. */
+  load: (cuisine: string | null, fresh?: boolean) => Promise<void>;
+  /** Back to the cuisine picker. */
+  chooseAgain: () => void;
+  /** Everyone has answered the allergy questions; until then nothing is suggested. */
+  safetyComplete: boolean;
   /** Take the ingredients out of the fridge in one transaction. Ids make a retry harmless. */
   cook: (cookId: string, lines: { entryId: string; itemId: string; deltaBase: number }[]) => Promise<void>;
   addToShopping: (lines: readonly RecipeLine[], recipeTitle: string) => Promise<void>;
@@ -43,7 +54,13 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
   const h = useHousehold();
   const stock = useStock();
   const householdId = h.household?.id ?? null;
-  const [state, setState] = useState<RecipesState>({ status: 'idle', error: null, recipes: [], mock: false });
+  const [state, setState] = useState<RecipesState>({
+    status: 'idle',
+    error: null,
+    recipes: [],
+    mock: false,
+    cuisine: undefined,
+  });
 
   const members = useMemo<MemberProfile[]>(
     () =>
@@ -58,10 +75,16 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
   const safetyComplete = householdSafetyComplete(h.people);
 
   const load = useCallback(
-    async (fresh = false) => {
+    async (cuisine: string | null, fresh = false) => {
       if (!householdId) return;
-      setState((s) => ({ ...s, status: 'loading', error: null }));
-      const { data, error } = await supabase.functions.invoke('recipes', { body: { refresh: fresh } });
+      setState((s) => ({
+        ...s,
+        status: 'loading',
+        error: null,
+        cuisine,
+        recipes: s.cuisine === cuisine ? s.recipes : [],
+      }));
+      const { data, error } = await supabase.functions.invoke('recipes', { body: { refresh: fresh, cuisine } });
       if (error) {
         let code = 'ai_unavailable';
         try {
@@ -71,7 +94,7 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
           // keep the generic code
         }
         if (code === 'safety_incomplete' || code === 'empty_fridge') {
-          setState({ status: code, error: null, recipes: [], mock: false });
+          setState({ status: code, error: null, recipes: [], mock: false, cuisine });
           return;
         }
         setState((s) => ({
@@ -83,7 +106,7 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
       }
       const body = data as { batchId?: string; recipes?: unknown; mock?: boolean };
       const clean = normaliseRecipeResult({ recipes: body.recipes }, String(body.batchId ?? 'local'));
-      setState({ status: 'ready', error: null, recipes: clean, mock: body.mock === true });
+      setState({ status: 'ready', error: null, recipes: clean, mock: body.mock === true, cuisine });
     },
     [householdId],
   );
@@ -97,6 +120,8 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
       status,
       recipes,
       load,
+      safetyComplete,
+      chooseAgain: () => setState({ status: 'idle', error: null, recipes: [], mock: false, cuisine: undefined }),
       async cook(cookId, lines) {
         if (!householdId) throw new Error('No household yet.');
         const { error } = await supabase.rpc('cook_recipe', {

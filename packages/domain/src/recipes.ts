@@ -279,3 +279,31 @@ export function formatTimer(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+
+// ---------------------------------------------------------------------------
+// Cuisines: the person picks one before seeing recipes
+// ---------------------------------------------------------------------------
+/** Shown first in sign-up step 4 and in the recipe picker. */
+export const POPULAR_CUISINES = ['Italian', 'Indian', 'Mexican', 'Thai', 'Greek', 'Chinese'] as const;
+/** Shown under "More". */
+export const MORE_CUISINES = ['Japanese', 'Middle Eastern', 'French', 'Korean', 'Spanish', 'Vietnamese'] as const;
+export const CUISINES: readonly string[] = [...POPULAR_CUISINES, ...MORE_CUISINES];
+
+/** A cuisine from the app, checked against the known list. Anything else means "any cuisine" (null). */
+export function parseCuisine(value: unknown): string | null {
+  return typeof value === 'string' && CUISINES.includes(value) ? value : null;
+}
+
+/**
+ * The household's cuisines, most popular first (how many people picked it), then in list order.
+ * Unknown names are ignored. Empty when nobody picked any.
+ */
+export function householdCuisines(people: readonly { tastes: { cuisines: readonly string[] } }[]): string[] {
+  const votes = new Map<string, number>();
+  for (const p of people) {
+    for (const c of new Set(p.tastes.cuisines)) {
+      if (CUISINES.includes(c)) votes.set(c, (votes.get(c) ?? 0) + 1);
+    }
+  }
+  return [...votes.keys()].sort((a, b) => votes.get(b)! - votes.get(a)! || CUISINES.indexOf(a) - CUISINES.indexOf(b));
+}

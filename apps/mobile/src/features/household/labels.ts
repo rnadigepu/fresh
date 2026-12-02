@@ -1,5 +1,6 @@
 // Display text for stored values. Copy only: the allowed values and rules live in @fresh/domain.
 import type { Allergen, CookTime, CookingConfidence, Diet, HealthCondition } from '@fresh/domain';
+import { MORE_CUISINES, POPULAR_CUISINES } from '@fresh/domain';
 
 export const allergenLabel: Record<Allergen, string> = {
   peanuts: 'Peanuts',
@@ -42,6 +43,7 @@ export const confidenceLabel: Record<CookingConfidence, string> = {
 
 // Suggestions shown as chips; people can add their own.
 export const suggestedAvoidedFoods = ['Pork', 'Mushrooms', 'Coriander'];
-export const cuisines = ['Italian', 'Indian', 'Mexican', 'Thai', 'Greek', 'Chinese'];
-export const moreCuisines = ['Japanese', 'Middle Eastern', 'French', 'Korean', 'Spanish', 'Vietnamese'];
+// The cuisine lists live in @fresh/domain so the recipe server can check a chosen cuisine too.
+export const cuisines: readonly string[] = POPULAR_CUISINES;
+export const moreCuisines: readonly string[] = MORE_CUISINES;
 export const staples = ['Rice', 'Pasta', 'Eggs', 'Onions', 'Garlic', 'Milk', 'Beans'];

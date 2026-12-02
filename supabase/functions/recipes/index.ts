@@ -14,6 +14,7 @@ import {
   filterRecipes,
   householdSafetyComplete,
   normaliseRecipeResult,
+  parseCuisine,
   type Allergen,
   type Diet,
   type Dimension,
@@ -62,13 +63,15 @@ Deno.serve(async (req) => {
   if (!member) return fail(403, 'no_household');
   const householdId = member.household_id as string;
 
-  let body: { refresh?: unknown } = {};
+  let body: { refresh?: unknown; cuisine?: unknown } = {};
   try {
     body = await req.json();
   } catch {
     // an empty body is fine
   }
   const refresh = body.refresh === true;
+  // Only names from the known cuisine list reach the prompt; anything else means any cuisine.
+  const cuisine = parseCuisine(body.cuisine);
 
   // 2. Safety answers for everyone who eats here. Anyone unanswered blocks suggestions (unknown = unsafe).
   const [peopleRes, itemsRes, balancesRes] = await Promise.all([
@@ -130,6 +133,7 @@ Deno.serve(async (req) => {
   const prompt = userText(items, {
     ...household,
     maxMinutes: Number.isFinite(household.maxMinutes) ? household.maxMinutes : null,
+    cuisine,
   });
   const stockKey = await sha256(JSON.stringify([appConfig.ai.recipeModel, PROMPT_VERSION, prompt, members]));
   const admin = createClient(url, serviceKey);

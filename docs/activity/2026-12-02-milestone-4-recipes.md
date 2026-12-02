@@ -9,6 +9,8 @@
 - `recipes` edge function (Claude Haiku 5.5, low effort, structured output, server-side filtering, cache, monthly cap, sample answer without a key). Deployed to fresh-dev.
 - Screens: Recipe ideas (design 10), Cook (design 11), Recipe steps with timers (design 12).
 
+- Owner tested the preview and asked to choose a cuisine before seeing recipes: added a cuisine picker (household favourites first, any cuisine, more), cuisine sent to the server and checked against the known list. 2 new tests.
+
 ## Decisions
 - Recipes on the cheaper model; no calories for now. See `docs/decisions/0010-recipes-and-cooking.md`, DECISIONS.md row 28.
 

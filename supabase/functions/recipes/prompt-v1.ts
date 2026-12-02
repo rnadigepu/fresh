@@ -44,6 +44,8 @@ export interface PromptHousehold {
   avoidedFoods: string[];
   diets: string[];
   cuisines: string[];
+  /** The cuisine the person chose for this request (already checked against the known list), or null for any. */
+  cuisine: string | null;
   staples: string[];
   maxMinutes: number | null;
   confidence: string | null;
@@ -64,7 +66,9 @@ export function userText(items: readonly PromptItem[], h: PromptHousehold): stri
     `Allergies (must never appear): ${list(h.allergies)}.`,
     `Foods to avoid (must never appear): ${list(h.avoidedFoods)}.`,
     `Diets every recipe must fit: ${list(h.diets)}.`,
-    `Cuisines they like: ${list(h.cuisines)}.`,
+    h.cuisine
+      ? `Every recipe must be ${h.cuisine} cuisine, made with what is in the fridge.`
+      : `Cuisines they like: ${list(h.cuisines)}.`,
     `Always in the kitchen: ${list(h.staples)}.`,
     h.maxMinutes ? `Keep most recipes under ${h.maxMinutes} minutes.` : '',
     h.confidence ? `Cooking confidence: ${h.confidence.replace('_', ' ')}.` : '',
