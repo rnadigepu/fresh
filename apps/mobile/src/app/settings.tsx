@@ -110,6 +110,13 @@ export default function Settings() {
       </View>
 
       <View style={styles.card}>
+        <AppText variant="title">Plan</AppText>
+        <AppText color="muted">Free while we test: every feature, unlimited scans.</AppText>
+        <Button label="See plans" variant="secondary" onPress={() => router.push('/paywall')} />
+        <Button label="Quick tour" variant="text" onPress={() => router.push('/tour')} />
+      </View>
+
+      <View style={styles.card}>
         <Button label="Sign out" variant="text" onPress={() => void signOut()} />
         <Button label="Delete account" variant="danger" onPress={confirmDelete} busy={busy === 'delete'} />
       </View>
