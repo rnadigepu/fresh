@@ -221,6 +221,7 @@ function CuisinePicker({ onPick }: { onPick: (cuisine: string | null) => void })
         })}
       </View>
       <Button label="Any cuisine, surprise me" variant="secondary" onPress={() => onPick(null)} />
+      <Button label="Change my cuisines" variant="text" onPress={() => router.push('/edit-tastes')} />
       {showMore ? (
         <ChipRow>
           {others.map((c) => (

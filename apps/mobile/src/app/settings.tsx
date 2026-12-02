@@ -110,6 +110,14 @@ export default function Settings() {
         <Button label="Edit allergies" variant="secondary" onPress={() => router.push('/edit-safety')} />
       </View>
 
+      <View style={styles.card}>
+        <AppText variant="title">Tastes</AppText>
+        <AppText color="muted">
+          {h.me?.tastes.cuisines.length ? `Cuisines: ${h.me.tastes.cuisines.join(', ')}` : 'No cuisines chosen yet.'}
+        </AppText>
+        <Button label="Change cuisines and tastes" variant="secondary" onPress={() => router.push('/edit-tastes')} />
+      </View>
+
       <DevicesCard />
 
       <View style={styles.card}>
