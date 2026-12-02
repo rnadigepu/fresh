@@ -5,6 +5,7 @@ import { randomUUID } from 'expo-crypto';
 import { normaliseItemName, type Dimension, type ManualReason, type StockItem, type Unit } from '@fresh/domain';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/features/household/household';
+import { estimateMissingPrices } from '@/features/savings/savings';
 
 export type Item = StockItem & {
   category: string | null;
@@ -168,6 +169,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
         });
         check(error);
         await refresh();
+        void estimateMissingPrices(); // typical price for the new item, in the background
         return id;
       },
       async recordChange(itemId, deltaBase, reason, expiry) {
@@ -241,6 +243,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
         });
         check(error);
         await refresh();
+        void estimateMissingPrices(); // typical prices for new items without a receipt price
       },
       async addShoppingItem(name, quantityText) {
         if (!householdId) throw new Error('No household yet.');

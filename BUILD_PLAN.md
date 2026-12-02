@@ -39,7 +39,8 @@ This package already contains tested starter code. **Do not rewrite it; review i
 **After Milestone 4 is merged: remind the owner to enrol in the Apple Developer Program** (needed for Sign in with Apple, iOS builds and TestFlight). Then add Sign in with Apple and Google sign-in together, and do an iOS pass on a real iPhone before Milestone 6.
 
 ## Milestone 5: alerts, savings, monetisation
-- Push notifications (low stock, expiry), savings and waste screens, tour, paywall and subscriptions.
+- Part 1 (owner decision 2026-12-02): savings and waste screens, tour, paywall screen with placeholder prices (no payments).
+- Part 2, after Apple Developer enrolment and the app build: push notifications (low stock, expiry) and real subscriptions.
 
 ## Milestone 6: launch readiness
 - Privacy policy and terms, store listings, TestFlight and internal testing, crash reporting, performance pass, accessibility pass.

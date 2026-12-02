@@ -13,6 +13,8 @@ export const colors = {
   warnTint: '#FCE7A8', // use-soon background
   okTint: '#DDF0E4', // fresh background
   surface: '#FFFFFF', // cards on cream
+  forest: '#163A2C', // Upgrade screen background (design 15)
+  forestRaised: '#2A4D3F', // close button and notes on forest
   // Decorative illustration shapes only (Welcome screen). Never use for text.
   leaf: '#7EBF6B',
   carrot: '#F08A4B',

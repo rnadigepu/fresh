@@ -9,7 +9,7 @@
 - Accessibility: Cook ingredients now read their status aloud (not colour alone). Base components already meet touch size, labels and contrast.
 
 ## Next
-- After PR #18 merges, add the burst cap to the `prices` function.
+- Done: the `prices` function uses the same burst cap (added when PR #18 was brought up to date).
 - Policies and store listings drafts (Milestone 6 part 2).
 - Owner: Apple Developer enrolment; decide on backups and the Supabase plan for production.
 

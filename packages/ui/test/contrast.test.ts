@@ -15,6 +15,9 @@ const pairs: Array<[keyof typeof colors, keyof typeof colors]> = [
   ['cream', 'tomato'], // text on primary buttons
   ['cream', 'basil'], // text on secondary buttons
   ['basil', 'cream'], // active tab label
+  ['cream', 'forest'], // Upgrade screen text
+  ['cream', 'forestRaised'], // notes on the Upgrade screen
+  ['ink', 'butter'], // plan badge and ticks
 ];
 
 for (const [fg, bg] of pairs) {
