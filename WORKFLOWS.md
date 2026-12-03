@@ -55,7 +55,7 @@ ARCHITECTURE.md, SECURITY.md, TESTING.md, RELEASE.md   see each file
 1. **Sign-up:** Welcome, optional tour, then four steps: household; allergies and foods to avoid (required, each with an explicit None); health goals (optional, private); tastes (cuisines, cooking style, diet and flavours). Finish leads to the first scan.
 2. **Scan fridge:** photo, AI proposes items with confidence, user edits and confirms, items saved with default units and expiry.
 3. **Scan receipt:** photo, items parsed with prices, uncertain lines flagged for a check, user adds all to the fridge.
-4. **Fridge:** list with quantity, unit, shelf, expiry badge and low mark; filters (All, Expiring, Low, category).
+4. **Fridge:** list with quantity, unit, shelf, expiry badge and low mark; filters (All, Expiring, Low, category); swipe left to remove, after asking "used up or thrown away?".
 5. **Update stock:** pick item, pick unit, stepper or exact amount, choose reason (Bought, Used up, Thrown away, Correction), expiry for Bought, low-stock warning preview, save or remove.
 6. **Recipes:** ranked by expiring items first, then by how much stock is used; filtered by every household member's diet, allergies and avoided foods; a cuisine row on top; show "need N more" and estimated savings (calories once a nutrition source is chosen).
 7. **Cook:** ingredient list against the fridge, preview of deductions, steps with timers, "I cooked this" deducts stock.

@@ -1,6 +1,7 @@
 // A list row you swipe left to delete. The row follows the finger; letting go past about a third of the width,
 // or with a quick flick, slides it away and closes the gap. Anything less springs back. Built on React Native's own
 // PanResponder and Animated, so no extra native library is needed. Screen readers get a Delete action instead.
+// With `confirm`, the row waits off to the side for the answer: yes closes the gap, no springs it back.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, PanResponder, StyleSheet, type PressableProps } from 'react-native';
 import { colors, fonts, space } from '@fresh/ui';
@@ -9,13 +10,17 @@ import { AppText } from '@/components/app-text';
 const PAST = 0.35; // share of the row's width that counts as a delete
 const FLICK = 0.6; // or this fast to the left (px per ms), after a short drag
 
+export type SwipeA11y = Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'>;
+
 type Props = {
   onDelete: () => void;
+  /** Ask before deleting. Resolve true to delete, false to put the row back. */
+  confirm?: () => Promise<boolean>;
   /** Put these on the row's touchable element: screen readers act on the focused element. */
-  children: (a11y: Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'>) => ReactNode;
+  children: (a11y: SwipeA11y) => ReactNode;
 };
 
-export function SwipeRow({ onDelete, children }: Props) {
+export function SwipeRow({ onDelete, confirm, children }: Props) {
   const [x] = useState(() => new Animated.Value(0));
   // The red is hidden at rest, so none of it shows around the edges of a still row.
   const [opacity] = useState(() => x.interpolate({ inputRange: [-16, 0], outputRange: [1, 0], extrapolate: 'clamp' }));
@@ -24,18 +29,28 @@ export function SwipeRow({ onDelete, children }: Props) {
   const size = useRef({ width: 0, height: 0 });
 
   // The gesture is built once and reads the latest callback, so a list refresh cannot cut off a swipe.
-  const latest = useRef(onDelete);
+  const latest = useRef({ onDelete, confirm });
   useEffect(() => {
-    latest.current = onDelete;
-  }, [onDelete]);
+    latest.current = { onDelete, confirm };
+  }, [onDelete, confirm]);
 
   const pan = useMemo(() => {
     const back = () => Animated.spring(x, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
+    const close = () => {
+      height.setValue(size.current.height);
+      setClosing(true);
+      Animated.timing(height, { toValue: 0, duration: 160, useNativeDriver: false }).start(() =>
+        latest.current.onDelete(),
+      );
+    };
     const away = () =>
       Animated.timing(x, { toValue: -size.current.width, duration: 160, useNativeDriver: true }).start(() => {
-        height.setValue(size.current.height);
-        setClosing(true);
-        Animated.timing(height, { toValue: 0, duration: 160, useNativeDriver: false }).start(() => latest.current());
+        const ask = latest.current.confirm;
+        if (!ask) return close();
+        ask().then(
+          (yes) => (yes ? close() : back()),
+          () => back(),
+        );
       });
     return PanResponder.create({
       // Only clearly sideways drags to the left, so the list still scrolls and taps still tick.
@@ -62,7 +77,9 @@ export function SwipeRow({ onDelete, children }: Props) {
         {children({
           accessibilityActions: [{ name: 'delete', label: 'Delete' }],
           onAccessibilityAction: (e) => {
-            if (e.nativeEvent.actionName === 'delete') onDelete();
+            if (e.nativeEvent.actionName !== 'delete') return;
+            if (!confirm) return onDelete();
+            void confirm().then((yes) => yes && onDelete());
           },
         })}
       </Animated.View>

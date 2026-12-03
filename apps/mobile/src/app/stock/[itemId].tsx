@@ -28,6 +28,7 @@ import { Chip, ChipRow } from '@/components/chip';
 import type { IconName } from '@/components/icons';
 import { StepScreen } from '@/components/step-screen';
 import { TextField } from '@/components/text-field';
+import { askRemoveReason } from '@/features/stock/remove-prompt';
 import { useHousehold } from '@/features/household/household';
 import { useStock, type Item } from '@/features/stock/stock';
 import {
@@ -146,17 +147,9 @@ function StockForm({ item }: { item: Item }) {
     }
   }
 
-  const remove = () =>
-    Alert.alert(
-      `Remove ${item.name}?`,
-      'What happened to what was left? This keeps your savings and waste figures right.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'It was used up', onPress: () => void doRemove('used_up') },
-        { text: 'It was thrown away', style: 'destructive', onPress: () => void doRemove('thrown_away') },
-      ],
-    );
-  async function doRemove(r: 'used_up' | 'thrown_away') {
+  async function remove() {
+    const r = await askRemoveReason(item.name);
+    if (!r) return;
     try {
       await s.removeItem(item.id, r);
       router.back();
@@ -381,7 +374,7 @@ function StockForm({ item }: { item: Item }) {
           {problem}
         </AppText>
       ) : null}
-      <Button label="Remove item from fridge" variant="danger" onPress={remove} />
+      <Button label="Remove item from fridge" variant="danger" onPress={() => void remove()} />
     </StepScreen>
   );
 }
