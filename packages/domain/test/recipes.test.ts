@@ -331,3 +331,16 @@ test('search picks only among ideas that already passed the allergy filter', () 
   assert.equal(out.recipes.some((x) => x.title.includes('omelette')), false);
   assert.equal(out.matched, false);
 });
+
+test('close spellings still match the dish', () => {
+  assert.equal(recipeMatchesSearch('Omelette', 'omlette'), true);
+  assert.equal(recipeMatchesSearch('Panettone', 'panetone'), true);
+  assert.equal(recipeMatchesSearch('Butter chicken', 'buter chiken'), true);
+  assert.equal(recipeMatchesSearch('Tiramisu', 'tiramisoo'), true);
+});
+
+test('different dishes do not match by spelling', () => {
+  assert.equal(recipeMatchesSearch('Fish pie', 'dish pie'), false); // short words must be exact
+  assert.equal(recipeMatchesSearch('Beef stew', 'bean stew'), false);
+  assert.equal(recipeMatchesSearch('Chicken curry', 'chicken carbonara'), false);
+});
