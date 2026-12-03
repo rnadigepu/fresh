@@ -26,3 +26,9 @@ supabase/.branches/
 
 # Expo Go preview QR codes (regenerated on every publish)
 docs/preview/
+
+# Python caches
+__pycache__/
+
+# Owner's Stitch export; a copy is kept in docs/design/bento/
+stitch_smart_fridge_food_tracker/
