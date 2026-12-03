@@ -19,6 +19,7 @@ import { Tag } from '@/components/bento';
 import { locationLabel } from '@/features/household/labels';
 import { foodIconSvg } from '@/features/stock/food-icons.generated';
 import type { Item } from '@/features/stock/stock';
+import { shortDate } from '@/lib/dates';
 
 // The category list itself lives in the domain package (shared with scan rules).
 export const categories = CATEGORIES;
@@ -115,6 +116,18 @@ export function itemIsLow(item: Item): boolean {
 /** "250 G · CRISPER" style line under an item's name. */
 export function itemMeta(item: Item): string {
   return [quantityText(item.balance, item.dimension, item.displayUnit), item.location && locationLabel[item.location]]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** Fridge row line: amount, expiry date right next to it, then shelf. "250 g · Exp 12 Dec · Crisper · Low". */
+export function stockLine(item: Item): string {
+  return [
+    quantityText(item.balance, item.dimension, item.displayUnit),
+    item.expiryDate ? `Exp ${shortDate(item.expiryDate)}` : 'No expiry date',
+    item.location && locationLabel[item.location],
+    itemIsLow(item) ? 'Low' : null,
+  ]
     .filter(Boolean)
     .join(' · ');
 }

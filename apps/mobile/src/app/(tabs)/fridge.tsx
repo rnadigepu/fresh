@@ -1,9 +1,10 @@
-// Fridge stock (Bento design): filters, what expires soon, then everything else. Tapping a row updates that item.
+// Fridge stock (Bento design): category buttons, what expires soon, then everything else. Each row shows the amount
+// with its expiry date right next to it (owner request 2026-12-03). Tapping a row updates that item.
 import { useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, useLocalSearchParams } from 'expo-router';
-import { daysUntil, filterInventory, inventoryCounts } from '@fresh/domain';
+import { router } from 'expo-router';
+import { daysUntil, inventoryCounts } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
 import { colors, radii } from '@fresh/ui';
 import { AppHeader } from '@/components/app-header';
@@ -17,8 +18,7 @@ import {
   categories,
   categoryLabel,
   ExpiryTag,
-  itemIsLow,
-  itemMeta,
+  stockLine,
   Tile,
   type Category,
 } from '@/features/stock/presentation';
@@ -26,16 +26,11 @@ import { askRemoveReason, type RemoveReason } from '@/features/stock/remove-prom
 import { useStock, type Item } from '@/features/stock/stock';
 import { localToday } from '@/lib/dates';
 
-type Filter = 'all' | 'expiring' | 'low' | Category;
-
 export default function Fridge() {
   const s = useStock();
-  const params = useLocalSearchParams<{ filter?: string }>();
-  // A choice made here wins over the one the bell opened the screen with.
-  const [picked, setPicked] = useState<{ filter: Filter; from: string | undefined } | null>(null);
-  const opened: Filter = params.filter === 'expiring' ? 'expiring' : 'all';
-  const filter = picked && picked.from === params.filter ? picked.filter : opened;
-  const setFilter = (f: Filter) => setPicked({ filter: f, from: params.filter });
+  // One category at a time; tapping it again shows everything.
+  const [category, setCategory] = useState<Category | null>(null);
+  const toggle = (c: Category) => setCategory((now) => (now === c ? null : c));
 
   const [refreshing, setRefreshing] = useState(false);
   const today = localToday();
@@ -43,12 +38,10 @@ export default function Fridge() {
   const counts = useMemo(() => inventoryCounts(s.items, today, soonDays), [s.items, today, soonDays]);
   const present = categories.filter((c) => s.items.some((i) => i.category === c));
 
-  const shown = useMemo(() => {
-    const base = filter === 'expiring' || filter === 'low' ? filter : 'all';
-    return filterInventory(s.items, base, today, soonDays)
-      .map((i) => s.items.find((x) => x.id === i.id)!)
-      .filter((i) => base !== 'all' || filter === 'all' || i.category === filter);
-  }, [s.items, filter, today, soonDays]);
+  const shown = useMemo(
+    () => s.items.filter((i) => category === null || i.category === category),
+    [s.items, category],
+  );
   const isSoon = (i: Item) => {
     const d = daysUntil(i.expiryDate, today);
     return i.balance > 0 && d !== null && d <= soonDays;
@@ -98,10 +91,10 @@ export default function Fridge() {
       <View style={bento.flex}>
         <AppText variant="title">{item.name}</AppText>
         <AppText variant="mono" color="muted">
-          {itemIsLow(item) ? `${itemMeta(item)} · Low` : itemMeta(item)}
+          {stockLine(item)}
         </AppText>
       </View>
-      <ExpiryTag item={item} today={today} />
+      {item.expiryDate ? <ExpiryTag item={item} today={today} /> : null}
       {edit ? (
         <View style={styles.edit}>
           <Icon name="edit" color={colors.ink} size={16} />
@@ -131,20 +124,13 @@ export default function Fridge() {
           <AppText variant="heading">Fridge stock</AppText>
           <AppText variant="mono" color="muted">{`${counts.all} ${counts.all === 1 ? 'item' : 'items'}`}</AppText>
         </View>
-        <ChipRow>
-          <Chip label={`All (${counts.all})`} selected={filter === 'all'} onPress={() => setFilter('all')} />
-          <Chip
-            label={`Expiring (${counts.expiring})`}
-            selected={filter === 'expiring'}
-            onPress={() => setFilter('expiring')}
-          />
-          {counts.low ? (
-            <Chip label={`Low (${counts.low})`} selected={filter === 'low'} onPress={() => setFilter('low')} />
-          ) : null}
-          {present.map((c) => (
-            <Chip key={c} label={categoryLabel[c]} selected={filter === c} onPress={() => setFilter(c)} />
-          ))}
-        </ChipRow>
+        {present.length > 1 ? (
+          <ChipRow>
+            {present.map((c) => (
+              <Chip key={c} label={categoryLabel[c]} selected={category === c} onPress={() => toggle(c)} />
+            ))}
+          </ChipRow>
+        ) : null}
 
         {s.error ? (
           <AppText variant="small" color="danger">
