@@ -1,6 +1,6 @@
 // Fridge stock (Bento design): filters, what expires soon, then everything else. Tapping a row updates that item.
-import { useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { daysUntil, filterInventory, inventoryCounts } from '@fresh/domain';
@@ -12,6 +12,7 @@ import { bento, Card, ListCard, rowStyle } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { Icon } from '@/components/icons';
+import { SwipeRow, type SwipeA11y } from '@/components/swipe-row';
 import {
   categories,
   categoryLabel,
@@ -21,6 +22,7 @@ import {
   Tile,
   type Category,
 } from '@/features/stock/presentation';
+import { askRemoveReason, type RemoveReason } from '@/features/stock/remove-prompt';
 import { useStock, type Item } from '@/features/stock/stock';
 import { localToday } from '@/lib/dates';
 
@@ -56,11 +58,34 @@ export default function Fridge() {
   const rest = shown.filter((i) => !isSoon(i)).sort((a, b) => days(a) - days(b) || a.name.localeCompare(b.name));
 
   const open = (i: Item) => router.push({ pathname: '/stock/[itemId]', params: { itemId: i.id } });
+  // The answer to "used up or thrown away?" waits here between the question and the row closing.
+  const reasons = useRef(new Map<string, RemoveReason>());
+  const ask = async (item: Item) => {
+    const r = await askRemoveReason(item.name);
+    if (r) reasons.current.set(item.id, r);
+    return r !== null;
+  };
+  const remove = async (item: Item) => {
+    const r = reasons.current.get(item.id);
+    reasons.current.delete(item.id);
+    if (!r) return;
+    try {
+      await s.removeItem(item.id, r);
+    } catch (e) {
+      Alert.alert('Could not remove', (e as Error).message);
+      void s.refresh();
+    }
+  };
   const row = (item: Item, i: number, edit: boolean) => (
+    <SwipeRow key={item.id} confirm={() => ask(item)} onDelete={() => void remove(item)}>
+      {(a11y) => rowBody(item, i, edit, a11y)}
+    </SwipeRow>
+  );
+  const rowBody = (item: Item, i: number, edit: boolean, a11y: SwipeA11y) => (
     <Pressable
-      key={item.id}
       accessibilityRole="button"
-      accessibilityHint="Opens Update stock for this item"
+      accessibilityHint="Opens Update stock for this item. Swipe left to remove"
+      {...a11y}
       onPress={() => open(item)}
       style={rowStyle(i)}
     >
