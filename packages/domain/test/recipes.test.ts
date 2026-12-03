@@ -11,6 +11,8 @@ import {
   householdCuisines,
   parseCuisine,
   parseRecipeSearch,
+  recipeMatchesSearch,
+  searchResults,
   matchIngredients,
   needCount,
   normaliseRecipeResult,
@@ -287,4 +289,38 @@ test('nothing usable means no search', () => {
   assert.equal(parseRecipeSearch('123'), null);
   assert.equal(parseRecipeSearch(42), null);
   assert.equal(parseRecipeSearch(null), null);
+});
+
+test('a title names the searched dish when every main word is in it', () => {
+  assert.equal(recipeMatchesSearch('Orange chilli chicken', 'chilli chicken'), true);
+  assert.equal(recipeMatchesSearch('Quick butter chicken with rice', 'Butter Chicken'), true);
+  assert.equal(recipeMatchesSearch('Veggie tacos', 'taco'), true);
+  assert.equal(recipeMatchesSearch('Crème brûlée', 'creme brulee'), true);
+  assert.equal(recipeMatchesSearch('Mac and cheese bake', 'mac & cheese'), true);
+  assert.equal(recipeMatchesSearch('Chicken and carrot rice', 'chilli chicken'), false);
+  assert.equal(recipeMatchesSearch('Anything', '&&&'), false);
+});
+
+test('a search shows at most 3 ideas named after the dish', () => {
+  const r = (title: string) => ({ title });
+  const out = searchResults(
+    [r('Chicken stir-fry'), r('Chilli chicken bowl'), r('Orange chilli chicken'), r('Bean chilli'), r('Chilli chicken wraps'), r('Crispy chilli chicken')],
+    'chilli chicken',
+  );
+  assert.equal(out.matched, true);
+  assert.deepEqual(out.recipes.map((x) => x.title), ['Chilli chicken bowl', 'Orange chilli chicken', 'Chilli chicken wraps']);
+});
+
+test('no idea named after the dish: the closest safe ideas, marked as not matched', () => {
+  const out = searchResults([{ title: 'Tofu pad see ew' }, { title: 'Rice noodle salad' }], 'peanut satay');
+  assert.equal(out.matched, false);
+  assert.equal(out.recipes.length, 2);
+});
+
+test('search picks only among ideas that already passed the allergy filter', () => {
+  const eggAllergic: MemberProfile = { memberId: 'm', allergies: ['eggs'], avoidedFoods: [], diets: [] };
+  const safe = filterRecipes([omelette, wraps], [eggAllergic]).safe;
+  const out = searchResults(safe, 'omelette');
+  assert.equal(out.recipes.some((x) => x.title.includes('omelette')), false);
+  assert.equal(out.matched, false);
 });

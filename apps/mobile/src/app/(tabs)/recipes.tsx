@@ -131,6 +131,11 @@ export default function Recipes() {
                 </AppText>
               </View>
             ) : null}
+            {searching && status === 'ready' && ranked.length > 0 && !r.searchMatched ? (
+              <AppText variant="small" color="muted">
+                {`No “${searching}” that is safe for everyone with your fridge. These are the closest ideas.`}
+              </AppText>
+            ) : null}
             {r.mock ? (
               <Card style={styles.mock}>
                 <AppText variant="title">Sample recipes</AppText>
