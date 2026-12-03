@@ -30,11 +30,21 @@ export interface RecipeStep {
   timerSeconds: number | null;
 }
 
+/** A stock photo of a similar dish (owner decision 2026-12-03: Pexels). Never sent by the AI. */
+export interface RecipePhoto {
+  url: string;
+  alt: string;
+  photographer: string;
+  /** The photo's page on Pexels, for the credit. */
+  pageUrl: string;
+}
+
 export interface FullRecipe extends Recipe {
   minutes: number;
   servings: number;
   ingredients: RecipeLine[];
   steps: RecipeStep[];
+  photo?: RecipePhoto;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -81,6 +91,40 @@ function cleanStep(raw: unknown, i: number): RecipeStep | null {
   };
 }
 
+const PHOTO_HOST = 'images.pexels.com';
+const PAGE_HOST = 'www.pexels.com';
+
+function httpsOn(v: unknown, host: string): string | null {
+  if (typeof v !== 'string' || v.length > 500) return null;
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' && u.hostname === host && !u.username && !u.password ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A recipe photo is kept only if the picture comes from Pexels' image server and the credit links to Pexels. */
+export function cleanRecipePhoto(raw: unknown): RecipePhoto | undefined {
+  if (!isObj(raw)) return undefined;
+  const url = httpsOn(raw.url, PHOTO_HOST);
+  const pageUrl = httpsOn(raw.pageUrl, PAGE_HOST);
+  const photographer = text(raw.photographer, 60);
+  if (!url || !pageUrl || !photographer) return undefined;
+  return { url, pageUrl, photographer, alt: text(raw.alt, 120) };
+}
+
+/** Search words for a recipe photo: the title without brackets or "with ..." side dishes, which narrow too much. */
+export function photoQuery(title: string): string {
+  const main = title
+    .replace(/\([^)]*\)/g, ' ')
+    .split(/\s+with\s+/i)[0]!
+    .replace(/[^\p{L}\p{N}\s'-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return main.slice(0, 60);
+}
+
 /** Checks and tidies the model's answer. Recipes without ingredients or steps are dropped. */
 export function normaliseRecipeResult(raw: unknown, batchId: string): FullRecipe[] {
   const list = isObj(raw) && Array.isArray(raw.recipes) ? raw.recipes : [];
@@ -99,7 +143,9 @@ export function normaliseRecipeResult(raw: unknown, batchId: string): FullRecipe
     if (!title || ingredients.length === 0 || steps.length === 0) continue;
     const minutes = num(r.minutes);
     const servings = num(r.servings);
+    const photo = cleanRecipePhoto(r.photo);
     out.push({
+      ...(photo ? { photo } : {}),
       id: `${batchId}-${out.length}`,
       title,
       minutes: minutes !== null && minutes > 0 && minutes <= 600 ? Math.round(minutes) : 30,

@@ -45,11 +45,18 @@ diets and tastes (including cooking styles and flavours) **without anyone's name
 Anthropic processes this to return the answer under its commercial terms. [VERIFY with legal: Anthropic's current
 commercial terms on data retention and on not using API data for model training.]
 
+## Recipe photos
+Recipe pictures are free stock photos of a similar dish from Pexels. Our server sends Pexels only the words of the
+recipe title (for example "Vegetable stir fry"), never your name, allergies or fridge. When the picture shows, your
+phone loads it from Pexels' image server, which sees your device's internet address as with any website.
+[VERIFY with legal: Pexels terms and privacy policy.]
+
 Recipe suggestions are always checked by our own safety filter as well, but **always check labels for allergens**.
 Fresh is not medical advice. Calories and savings are estimates.
 
 ## Where your data is stored
 - Database and sign-in: Supabase, in the Sydney (Australia) region. [VERIFY: production project region.]
+- Recipe photos: Pexels (stock photo library) receives recipe title words only.
 - App updates: Expo (EAS Update) delivers new app versions; it does not receive your fridge or household data.
 - Payments, when subscriptions start: handled by the Apple App Store or Google Play. We never see card details.
 

@@ -7,7 +7,6 @@ import {
   daysUntil,
   needCount,
   rankRecipes,
-  recipeIconFor,
   rescueValueCents,
   type IngredientMatch,
 } from '@fresh/domain';
@@ -19,9 +18,10 @@ import { Button } from '@/components/button';
 import { StepScreen } from '@/components/step-screen';
 import { useHousehold } from '@/features/household/household';
 import { amountText, stockNote } from '@/features/recipes/presentation';
+import { RecipeArt } from '@/features/recipes/recipe-art';
 import { useRecipes } from '@/features/recipes/recipes';
 import { useCook } from '@/features/recipes/use-cook';
-import { formatMoney, IconTile, quantityText } from '@/features/stock/presentation';
+import { formatMoney, quantityText } from '@/features/stock/presentation';
 import { useStock } from '@/features/stock/stock';
 import { localToday } from '@/lib/dates';
 
@@ -107,9 +107,7 @@ export default function Cook() {
       }
     >
       <ListCard>
-        <View style={styles.art}>
-          <IconTile icon={recipeIconFor(recipe)} size={130} background={colors.tile} />
-        </View>
+        <RecipeArt recipe={recipe} height={190} iconSize={130} background={colors.tile} />
         <View style={styles.body}>
           <AppText variant="heading">{recipe.title}</AppText>
           <View style={bento.row}>
@@ -197,7 +195,6 @@ function Stat({ value, label, lime = false }: { value: string; label: string; li
 }
 
 const styles = StyleSheet.create({
-  art: { height: 190, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.tile },
   body: { padding: space.lg, gap: space.md },
   stat: {
     flex: 1,
