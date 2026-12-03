@@ -97,8 +97,8 @@ export default function Recipes() {
                 label="Recipes with fridge items"
                 variant="secondary"
                 leftIcon="fridge"
-                accessibilityHint="Clears the search and shows ideas made from what is in your fridge"
-                onPress={() => pickCuisine(null)}
+                accessibilityHint="Clears the search and shows ideas from your fridge in your household's top cuisine"
+                onPress={() => pickCuisine(favourites[0] ?? null)}
               />
             ) : null}
             <ScrollView
@@ -152,7 +152,7 @@ export default function Recipes() {
             ) : null}
 
             {ranked.map((x, i) => (
-              <RecipeCard key={x.recipe.id} ranked={x} first={i === 0} />
+              <RecipeCard key={x.recipe.id} ranked={x} first={i === 0} lists={!!searching} />
             ))}
             {status === 'ready' && ranked.length === 0 ? (
               <AppText variant="small" color="muted">
