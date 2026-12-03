@@ -9,6 +9,8 @@ import {
   normaliseRecipeResult,
   parseRecipeSearch,
   searchResults,
+  searchWarning,
+  type SearchWarning,
   type FullRecipe,
   type MemberProfile,
   type RecipeLine,
@@ -30,12 +32,23 @@ type RecipesState = {
   search: string | null;
 };
 
+export type SearchedRecipe = { recipe: FullRecipe; warning: SearchWarning | null };
+
 type RecipesApi = RecipesState & {
-  /** False when a search found no idea named after the dish, so the closest safe ideas are shown instead. */
+  /** Suggestions: ALWAYS safe for everyone (filterRecipes). Home, the tab bar and the door screen use only these. */
+  recipes: FullRecipe[];
+  /**
+   * The dish the person searched for, as normally made, with a warning when it is not safe for everyone
+   * (owner decision 0015). Only the Recipes tab and the recipe screens show it, always with the warning.
+   */
+  searched: SearchedRecipe[];
+  /** False when a search found nothing named after the dish, so the closest dish is shown instead. */
   searchMatched: boolean;
+  /** A recipe by id, from the suggestions or the search, with its warning (null when safe). */
+  find: (id: string | undefined) => SearchedRecipe | undefined;
   /** Load ideas for a cuisine (null = any), cached on the server for the same fridge. `fresh` asks for new ideas. */
   load: (cuisine: string | null, fresh?: boolean) => Promise<void>;
-  /** Ideas for a dish the person typed, made from the fridge and filtered like every other idea. */
+  /** The recipe for a dish the person typed, as normally made (not filtered; see `searched`). */
   searchFor: (text: string, fresh?: boolean) => Promise<void>;
   /** Back to the cuisine picker. */
   chooseAgain: () => void;
@@ -127,15 +140,26 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
   const api = useMemo<RecipesApi>(() => {
     // Filter again with the answers as they are NOW: someone may have added an allergy since the ideas were made.
     const safe = safetyComplete ? filterRecipes(state.recipes, members).safe : [];
-    // A search shows only the dish asked for; the server does the same, this covers older cached answers.
-    const picked = state.search ? searchResults(safe, state.search) : { recipes: safe, matched: true };
-    const recipes = picked.recipes;
+    // A search shows only the dish asked for, unfiltered but with a warning worked out from the answers as they are NOW.
+    const picked = state.search ? searchResults(state.recipes, state.search) : { recipes: [], matched: true };
+    const searched: SearchedRecipe[] = safetyComplete
+      ? picked.recipes.map((recipe) => ({ recipe, warning: searchWarning(recipe, members) }))
+      : [];
+    // Suggestions never include an unsafe dish, searched or not.
+    const recipes = state.search ? safe.filter((x) => searched.some((y) => y.recipe.id === x.id)) : safe;
     const status: Status = !safetyComplete && state.status !== 'idle' ? 'safety_incomplete' : state.status;
     return {
       ...state,
       status,
       recipes,
+      searched,
       searchMatched: picked.matched,
+      find: (id) => {
+        const hit = searched.find((x) => x.recipe.id === id);
+        if (hit) return hit;
+        const recipe = recipes.find((x) => x.id === id);
+        return recipe ? { recipe, warning: null } : undefined;
+      },
       load: (cuisine, fresh) => load(cuisine, fresh, null),
       searchFor: async (text, fresh) => {
         const search = parseRecipeSearch(text);

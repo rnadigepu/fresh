@@ -21,7 +21,7 @@ Read `BRIEF.md`, `DESIGN.md`, `DECISIONS.md`, `WORKFLOWS.md` and `BUILD_PLAN.md`
 At the end of every session create `docs/activity/YYYY-MM-DD-topic.md` with: what was done, decisions made, what is next, PR links. Add `docs/decisions/NNNN-title.md` for major choices. Never include secrets, user data or health details.
 
 ## Safety rules
-- Allergies and avoided foods must never appear in suggestions. Test this.
+- Allergies and avoided foods must never appear in suggestions. Test this. Only exception: a dish the person searched for shows as normally made, always with the allergy warning (decision 0015).
 - Never put the Claude API key or any secret in the app or in git. Server-side only.
 - No medical claims. Calories and savings are estimates.
 - Every schema change is a migration file.

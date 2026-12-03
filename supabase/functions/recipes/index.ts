@@ -2,6 +2,8 @@
 // - The server reads the fridge and the household's safety answers itself; it never trusts the app for them.
 // - Every recipe goes through filterRecipes (packages/domain) BEFORE it is stored or returned. The app filters
 //   again before showing. Unknown allergen data counts as unsafe.
+// - Exception (owner decision 0015): a dish the person SEARCHED FOR is returned as normally made, not filtered.
+//   The app shows searchWarning above it and never uses it as a suggestion.
 // - Answers are cached per fridge-and-safety fingerprint for a few hours, and capped per household per month.
 // - Without the Anthropic key a recorded sample is returned (mock: true), still filtered.
 // - Each safe recipe gets a Pexels stock photo of a similar dish when PEXELS_API_KEY is set (title words only).
@@ -23,13 +25,14 @@ import {
   parseCuisine,
   parseRecipeSearch,
   searchResults,
+  searchWarning,
   type Allergen,
   type Diet,
   type Dimension,
   type MemberProfile,
   type Unit,
 } from '../../../packages/domain/src/index.ts';
-import { OUTPUT_SCHEMA, PROMPT_VERSION, SAFE_REWRITE, SYSTEM_PROMPT, userText, type PromptItem } from './prompt-v1.ts';
+import { OUTPUT_SCHEMA, PROMPT_VERSION, SYSTEM_PROMPT, userText, type PromptItem } from './prompt-v1.ts';
 import sample from './sample-recipes.json' with { type: 'json' };
 
 const cors = {
@@ -205,7 +208,7 @@ Deno.serve(async (req) => {
       usage.input_tokens += response.usage.input_tokens;
       usage.output_tokens += response.usage.output_tokens;
       if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') {
-        return { stop: response.stop_reason, filtered: null };
+        return { stop: response.stop_reason, recipes: null };
       }
       const textBlock = response.content.find((b) => b.type === 'text');
       let raw: unknown = null;
@@ -214,42 +217,37 @@ Deno.serve(async (req) => {
       } catch {
         raw = null;
       }
-      return { stop: response.stop_reason, filtered: filterRecipes(normaliseRecipeResult(raw, batchId), members) };
+      return { stop: response.stop_reason, recipes: normaliseRecipeResult(raw, batchId) };
     };
 
-    let result = await attempt(prompt);
-    // A search is one recipe. If it did not pass the allergy filter, ask once more for a safe rewrite rather than
-    // showing nothing. The second answer goes through the same filter; safety never depends on the model.
-    let retried = false;
-    if (search && result.filtered && result.filtered.safe.length === 0) {
-      retried = true;
-      result = await attempt(`${prompt}\n\n${SAFE_REWRITE}`);
-    }
-    const { stop, filtered } = result;
-    if (!filtered) {
-      await audit({ model: appConfig.ai.recipeModel, stop, ...usage, searched: search !== null, retried });
+    const { stop, recipes: all } = await attempt(prompt);
+    if (!all) {
+      await audit({ model: appConfig.ai.recipeModel, stop, ...usage, searched: search !== null });
       return fail(502, 'no_recipes');
     }
+    // Suggestions keep only what is safe for everyone. A searched dish is NOT filtered (owner decision 0015): it is
+    // shown as normally made, the app puts searchWarning above it, and it is never used as a suggestion.
+    const filtered = filterRecipes(all, members);
     const excluded = filtered.excluded;
-    // A search shows only the dish asked for, picked among the ideas that already passed the filter.
-    const picked = search ? searchResults(filtered.safe, search) : { recipes: filtered.safe, matched: null };
-    // Photos are added after the safety filter, and any photo in the model's answer is thrown away first.
-    const { recipes: safe, found: photos } = await withPhotos(picked.recipes);
+    const picked = search ? searchResults(all, search) : { recipes: filtered.safe, matched: null };
+    const unsafe = search ? picked.recipes.some((r) => searchWarning(r, members) !== null) : null;
+    // Photos are added last, and any photo in the model's answer is thrown away first.
+    const { recipes: shown, found: photos } = await withPhotos(picked.recipes);
     await audit({
       model: appConfig.ai.recipeModel,
       prompt: PROMPT_VERSION,
       ...usage,
       stop,
-      kept: safe.length,
+      kept: shown.length,
       excluded: excluded.length,
       photos,
-      // Whether this was a search, whether the title named the dish, and whether a safe rewrite was needed.
+      // Whether this was a search, whether the title named the dish, and whether it carries an allergy warning.
       // Never the search text itself.
       searched: search !== null,
       matched: picked.matched,
-      retried,
+      unsafe,
     });
-    if (safe.length === 0) return fail(502, 'no_recipes');
+    if (shown.length === 0) return fail(502, 'no_recipes');
 
     await admin.from('recipe_batches').insert({
       id: batchId,
@@ -257,7 +255,7 @@ Deno.serve(async (req) => {
       stock_key: stockKey,
       model: appConfig.ai.recipeModel,
       prompt_version: PROMPT_VERSION,
-      recipes: safe,
+      recipes: shown,
     });
     // Keep the table small: a week of answers is plenty.
     await admin
@@ -266,7 +264,7 @@ Deno.serve(async (req) => {
       .eq('household_id', householdId)
       .lt('created_at', new Date(Date.now() - 7 * 86400_000).toISOString());
 
-    return reply(200, { mock: false, cached: false, batchId, recipes: safe });
+    return reply(200, { mock: false, cached: false, batchId, recipes: shown });
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) return fail(429, 'busy');
     if (e instanceof Anthropic.AuthenticationError) {

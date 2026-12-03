@@ -290,3 +290,43 @@ export function filterRecipes<R extends Recipe>(
   }
   return { safe, excluded };
 }
+
+/**
+ * Why a recipe the person SEARCHED FOR is not safe for everyone, grouped for a warning. Owner decision
+ * 2026-12-03 (docs/decisions/0015): a searched dish shows as it is normally made, with this warning, instead of
+ * being hidden. Suggestions the app makes itself still go through filterRecipes. null means safe for everyone.
+ * No member names or ids: only the foods, diets and ingredients involved.
+ */
+export interface SearchWarning {
+  /** Allergens in the recipe that someone is allergic to. */
+  allergens: Allergen[];
+  /** Foods someone avoids, found in an ingredient or the text. */
+  foods: string[];
+  /** Diets the recipe breaks. */
+  diets: Diet[];
+  /** Ingredients whose allergen information is missing, so they may contain an allergen. */
+  unknown: string[];
+}
+
+export function searchWarning(recipe: Recipe, members: readonly MemberProfile[]): SearchWarning | null {
+  const reasons = reasonsFor(recipe, members);
+  if (reasons.length === 0) return null;
+  const allergens = new Set<Allergen>();
+  const foods = new Set<string>();
+  const diets = new Set<Diet>();
+  const unknown = new Set<string>();
+  const allergenIds = new Set<string>(members.flatMap((m) => m.allergies));
+  for (const r of reasons) {
+    if (r.kind === 'allergen') allergens.add(r.allergen);
+    else if (r.kind === 'unknown_allergens') unknown.add(r.ingredient);
+    else if (r.kind === 'diet') diets.add(r.diet);
+    else if (r.kind === 'avoided_food') foods.add(r.food);
+    else {
+      // A word in the title or steps: an allergen word ("peanut") counts under its allergen, anything else as a food.
+      const allergen = [...allergenIds].find((x) => allergenWords(x as Allergen).includes(r.food)) as Allergen | undefined;
+      if (allergen) allergens.add(allergen);
+      else foods.add(r.food);
+    }
+  }
+  return { allergens: [...allergens], foods: [...foods], diets: [...diets], unknown: [...unknown] };
+}
