@@ -390,8 +390,29 @@ const searchWords = (text: string) =>
 export function recipeMatchesSearch(title: string, search: string): boolean {
   const want = searchWords(search);
   if (want.length === 0) return false;
-  const have = new Set(searchWords(title));
-  return want.every((w) => have.has(w));
+  const have = searchWords(title);
+  return want.every((w) => have.some((h) => closeSpelling(w, h)));
+}
+
+/** Letters you can change, add or drop and still mean the same word: none up to 4 letters, 1 up to 7, then 2. */
+const allowedTypos = (word: string) => (word.length <= 4 ? 0 : word.length <= 7 ? 1 : 2);
+
+/** "omlette" is "omelette", "panetone" is "panettone": a typed word within a few letters of the title's word. */
+function closeSpelling(typed: string, word: string): boolean {
+  if (typed === word) return true;
+  const max = allowedTypos(typed);
+  if (max === 0 || Math.abs(typed.length - word.length) > max) return false;
+  // Edit distance, one row at a time.
+  let prev = Array.from({ length: word.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= typed.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= word.length; j++) {
+      const cost = typed[i - 1] === word[j - 1] ? 0 : 1;
+      row[j] = Math.min(prev[j]! + 1, row[j - 1]! + 1, prev[j - 1]! + cost);
+    }
+    prev = row;
+  }
+  return prev[word.length]! <= max;
 }
 
 /**
