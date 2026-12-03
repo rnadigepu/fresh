@@ -19,6 +19,7 @@ import { StepScreen } from '@/components/step-screen';
 import { useHousehold } from '@/features/household/household';
 import { amountText, stockNote } from '@/features/recipes/presentation';
 import { RecipeArt } from '@/features/recipes/recipe-art';
+import { AllergyWarning } from '@/features/recipes/allergy-warning';
 import { useRecipes } from '@/features/recipes/recipes';
 import { useCook } from '@/features/recipes/use-cook';
 import { formatMoney, quantityText } from '@/features/stock/presentation';
@@ -30,7 +31,8 @@ export default function Cook() {
   const h = useHousehold();
   const r = useRecipes();
   const s = useStock();
-  const recipe = r.recipes.find((x) => x.id === id);
+  const found = r.find(id);
+  const recipe = found?.recipe;
   const { matches, plan, busy, cooked, run } = useCook(recipe);
   const today = localToday();
   const soonDays = appConfig.stock.expirySoonDays;
@@ -82,7 +84,10 @@ export default function Cook() {
 
   return (
     <StepScreen
-      headerRight={<Tag text={`Checked for all ${h.people.length}`} tone="lime" icon="shield" pill />}
+      headerRight={
+        // Never "checked" on a searched dish that is not safe for everyone (decision 0015).
+        found?.warning ? undefined : <Tag text={`Checked for all ${h.people.length}`} tone="lime" icon="shield" pill />
+      }
       footer={
         <View style={bento.row}>
           <View style={bento.flex}>
@@ -106,6 +111,7 @@ export default function Cook() {
         </View>
       }
     >
+      {found?.warning ? <AllergyWarning warning={found.warning} /> : null}
       <ListCard>
         <RecipeArt recipe={recipe} height={190} iconSize={130} background={colors.tile} />
         <View style={styles.body}>

@@ -35,9 +35,11 @@ export default function Recipes() {
     if (status === 'idle' && safetyComplete) void load(null);
   }, [status, load, safetyComplete]);
 
+  // A search shows the dish as normally made, with its warning (decision 0015); otherwise only safe suggestions.
+  const shownRecipes = useMemo(() => (r.search ? r.searched.map((x) => x.recipe) : r.recipes), [r.search, r.searched, r.recipes]);
   const ranked = useMemo(
-    () => rankRecipes(r.recipes, s.items, today, appConfig.stock.expirySoonDays),
-    [r.recipes, s.items, today],
+    () => rankRecipes(shownRecipes, s.items, today, appConfig.stock.expirySoonDays),
+    [shownRecipes, s.items, today],
   );
   const favourites = householdCuisines(h.people);
   const main = favourites.length ? favourites : [...POPULAR_CUISINES];
@@ -128,13 +130,13 @@ export default function Recipes() {
               <View style={styles.loading}>
                 <ActivityIndicator color={colors.ink} size="large" />
                 <AppText variant="small" color="muted">
-                  {searching ? `Finding a safe ${searching} recipe…` : 'Finding recipes for your fridge…'}
+                  {searching ? `Finding the recipe for ${searching}…` : 'Finding recipes for your fridge…'}
                 </AppText>
               </View>
             ) : null}
             {searching && status === 'ready' && ranked.length > 0 && !r.searchMatched ? (
               <AppText variant="small" color="muted">
-                {`We could not make “${searching}” safe for everyone. This is the closest safe dish.`}
+                {`We could not find “${searching}”. This is the closest dish.`}
               </AppText>
             ) : null}
             {r.mock ? (
@@ -152,7 +154,13 @@ export default function Recipes() {
             ) : null}
 
             {ranked.map((x, i) => (
-              <RecipeCard key={x.recipe.id} ranked={x} first={i === 0} lists={!!searching} />
+              <RecipeCard
+                key={x.recipe.id}
+                ranked={x}
+                first={i === 0}
+                lists={!!searching}
+                warning={searching ? r.find(x.recipe.id)?.warning : null}
+              />
             ))}
             {status === 'ready' && ranked.length === 0 ? (
               <AppText variant="small" color="muted">
@@ -168,8 +176,9 @@ export default function Recipes() {
               />
             ) : null}
             <AppText variant="caption" color="muted">
-              Checked against everyone’s allergies, foods to avoid and diets. Always check labels for allergens. Savings
-              are estimates.
+              {searching
+                ? 'A searched recipe is shown as it is normally made, with a warning if it is not safe for everyone. Always check labels for allergens. Savings are estimates.'
+                : 'Checked against everyone’s allergies, foods to avoid and diets. Always check labels for allergens. Savings are estimates.'}
             </AppText>
           </>
         )}

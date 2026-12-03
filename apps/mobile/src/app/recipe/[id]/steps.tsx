@@ -19,7 +19,7 @@ type Timer = { total: number; left: number; endsAt: number | null; label: string
 export default function Steps() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const h = useHousehold();
-  const recipe = useRecipes().recipes.find((x) => x.id === id);
+  const recipe = useRecipes().find(id)?.recipe;
   const { busy, cooked, run } = useCook(recipe);
   const [done, setDone] = useState<Set<number>>(new Set());
   const [timer, setTimer] = useState<Timer | null>(null);

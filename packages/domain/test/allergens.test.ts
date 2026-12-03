@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterRecipes, type MemberProfile, type Recipe } from '../src/index.ts';
+import { filterRecipes, searchWarning, type MemberProfile, type Recipe } from '../src/index.ts';
 
 const nutAllergic: MemberProfile = { memberId: 'a', allergies: ['peanuts', 'tree_nuts'], avoidedFoods: [], diets: [] };
 const noMushrooms: MemberProfile = { memberId: 'b', allergies: [], avoidedFoods: ['mushrooms'], diets: [] };
@@ -174,4 +174,32 @@ test('no red meat: beef and pork are out, chicken and fish are fine', () => {
   // An untagged ingredient is unknown, so it is unsafe for a diet.
   const untagged: Recipe = { id: 'e', title: 'Rice', ingredients: [{ name: 'rice', allergens: [] }] };
   assert.equal(filterRecipes([untagged], [m]).safe.length, 0);
+});
+
+// --- Warnings for a dish the person searched for (decision 0015) ---------------------------------------------
+
+test('a searched dish that is safe for everyone has no warning', () => {
+  assert.equal(searchWarning(omelette, [nutAllergic, noMushrooms]), null);
+});
+
+test('a searched dish warns about every allergen, avoided food, diet and unknown ingredient', () => {
+  assert.deepEqual(searchWarning(pesto, [nutAllergic]), { allergens: ['tree_nuts'], foods: [], diets: [], unknown: [] });
+  assert.deepEqual(searchWarning(mushroomSoup, [noMushrooms]), { allergens: [], foods: ['mushrooms'], diets: [], unknown: [] });
+  assert.deepEqual(searchWarning(chickenSalad, [vegetarian])?.diets, ['vegetarian']);
+  assert.deepEqual(searchWarning(unknownSauce, [nutAllergic])?.unknown, ['secret sauce']);
+});
+
+test('an allergen named only in the steps is still warned about, under its allergen', () => {
+  const satay: Recipe = {
+    id: 'r9',
+    title: 'Chicken skewers',
+    ingredients: [{ name: 'chicken', allergens: [], compatibleDiets: [] }],
+    steps: [{ text: 'Serve with crushed peanuts.' }],
+  };
+  assert.deepEqual(searchWarning(satay, [nutAllergic])?.allergens, ['peanuts']);
+});
+
+test('the warning never contains member ids', () => {
+  const w = JSON.stringify(searchWarning(pesto, [nutAllergic, noMushrooms, vegetarian]));
+  assert.equal(w.includes('"a"'), false);
 });

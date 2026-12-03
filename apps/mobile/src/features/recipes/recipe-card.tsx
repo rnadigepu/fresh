@@ -2,11 +2,12 @@
 // when one was found, otherwise the recipe's food icon. Calories are left out: there is no source for them.
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { haveAndNeed, rescueValueCents, type RankedRecipe } from '@fresh/domain';
+import { haveAndNeed, rescueValueCents, type RankedRecipe, type SearchWarning } from '@fresh/domain';
 import { colors, fonts, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { bento, ListCard, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
+import { AllergyWarning, warningLines } from '@/features/recipes/allergy-warning';
 import { RecipeArt } from '@/features/recipes/recipe-art';
 import { useCook } from '@/features/recipes/use-cook';
 import { formatMoney } from '@/features/stock/presentation';
@@ -30,11 +31,14 @@ export function RecipeCard({
   ranked,
   first = false,
   lists = false,
+  warning = null,
 }: {
   ranked: RankedRecipe;
   first?: boolean;
   /** Show what you have and what you need to buy (search results). */
   lists?: boolean;
+  /** A searched dish that is not safe for everyone: shown above the picture (decision 0015). */
+  warning?: SearchWarning | null;
 }) {
   const { recipe } = ranked;
   const { busy, cooked, run } = useCook(recipe);
@@ -42,9 +46,10 @@ export function RecipeCard({
   const { have, need } = haveAndNeed(ranked.matches);
   return (
     <ListCard>
+      {warning ? <AllergyWarning warning={warning} compact /> : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${recipe.title}, ${recipe.minutes} minutes. ${summary}`}
+        accessibilityLabel={`${recipe.title}, ${recipe.minutes} minutes. ${warning ? `Not safe for everyone. ${warningLines(warning).join(' ')} ` : ''}${summary}`}
         onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })}
       >
         <RecipeArt recipe={recipe} height={150} iconSize={104} background={first ? colors.lime : colors.tile}>
