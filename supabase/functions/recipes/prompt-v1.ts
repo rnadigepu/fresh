@@ -39,6 +39,12 @@ Rules:
   match. Never name the swapped-out ingredient anywhere. Only if the dish cannot be made safely even with
   swaps, give the 1 closest safe dish instead, under its own name.`;
 
+/** Sent once more, only for a search whose recipe did not pass the allergy filter. Names no allergen itself. */
+export const SAFE_REWRITE = `Your last recipe for this search was not safe for this household. Write it again so it is:
+swap every ingredient that is, or may contain, one of the household's allergies or foods to avoid, or that breaks
+one of their diets, for a safe one that does the same job, and change the steps to match. List every allergen
+each ingredient contains; never leave the list empty unless you are sure.`;
+
 export interface PromptItem {
   id: string;
   name: string;

@@ -14,3 +14,11 @@
 ## Not checked
 - A real AI answer: needs merge and the `recipes` function redeployed. If the AI's one recipe fails the allergy
   filter, the person sees "could not find recipes" and can press "Show different ideas".
+
+## Follow-up: make sure it is allergy free (owner request)
+- If the searched recipe does not pass the allergy filter, the server asks the AI once more to rewrite it safely
+  (swap every unsafe ingredient, tag allergens fully). The rewrite goes through the same filter. Only if that also
+  fails does the person see "no safe recipe". Audit records `retried` (true/false).
+- Cost: at most one extra AI call, only on searches that failed the filter. Wait time can roughly double then.
+- Not checked: the server code with a type checker (Deno is not set up locally; running it changed package.json,
+  which I reverted). Checked by reading.

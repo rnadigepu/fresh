@@ -29,7 +29,7 @@ import {
   type MemberProfile,
   type Unit,
 } from '../../../packages/domain/src/index.ts';
-import { OUTPUT_SCHEMA, PROMPT_VERSION, SYSTEM_PROMPT, userText, type PromptItem } from './prompt-v1.ts';
+import { OUTPUT_SCHEMA, PROMPT_VERSION, SAFE_REWRITE, SYSTEM_PROMPT, userText, type PromptItem } from './prompt-v1.ts';
 import sample from './sample-recipes.json' with { type: 'json' };
 
 const cors = {
@@ -191,48 +191,63 @@ Deno.serve(async (req) => {
   // 7. Ask Claude. Structured output fixes the JSON shape; packages/domain checks every value and filters.
   const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 90_000 });
   try {
-    const response = await client.messages.create({
-      model: appConfig.ai.recipeModel,
-      max_tokens: 12000,
-      system: SYSTEM_PROMPT,
-      output_config: { effort: appConfig.ai.recipeEffort, format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
-      messages: [{ role: 'user', content: prompt }],
-    });
-
-    if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') {
-      await audit({
+    const ask = (content: string) =>
+      client.messages.create({
         model: appConfig.ai.recipeModel,
-        stop: response.stop_reason,
-        input_tokens: response.usage.input_tokens,
-        output_tokens: response.usage.output_tokens,
+        max_tokens: 12000,
+        system: SYSTEM_PROMPT,
+        output_config: { effort: appConfig.ai.recipeEffort, format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
+        messages: [{ role: 'user', content }],
       });
+    const usage = { input_tokens: 0, output_tokens: 0 };
+    const attempt = async (content: string) => {
+      const response = await ask(content);
+      usage.input_tokens += response.usage.input_tokens;
+      usage.output_tokens += response.usage.output_tokens;
+      if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') {
+        return { stop: response.stop_reason, filtered: null };
+      }
+      const textBlock = response.content.find((b) => b.type === 'text');
+      let raw: unknown = null;
+      try {
+        raw = textBlock && textBlock.type === 'text' ? JSON.parse(textBlock.text) : null;
+      } catch {
+        raw = null;
+      }
+      return { stop: response.stop_reason, filtered: filterRecipes(normaliseRecipeResult(raw, batchId), members) };
+    };
+
+    let result = await attempt(prompt);
+    // A search is one recipe. If it did not pass the allergy filter, ask once more for a safe rewrite rather than
+    // showing nothing. The second answer goes through the same filter; safety never depends on the model.
+    let retried = false;
+    if (search && result.filtered && result.filtered.safe.length === 0) {
+      retried = true;
+      result = await attempt(`${prompt}\n\n${SAFE_REWRITE}`);
+    }
+    const { stop, filtered } = result;
+    if (!filtered) {
+      await audit({ model: appConfig.ai.recipeModel, stop, ...usage, searched: search !== null, retried });
       return fail(502, 'no_recipes');
     }
-    const textBlock = response.content.find((b) => b.type === 'text');
-    let raw: unknown = null;
-    try {
-      raw = textBlock && textBlock.type === 'text' ? JSON.parse(textBlock.text) : null;
-    } catch {
-      raw = null;
-    }
-    const filtered = filterRecipes(normaliseRecipeResult(raw, batchId), members);
     const excluded = filtered.excluded;
-    // A search shows only the dish asked for (at most 3), picked among the ideas that already passed the filter.
+    // A search shows only the dish asked for, picked among the ideas that already passed the filter.
     const picked = search ? searchResults(filtered.safe, search) : { recipes: filtered.safe, matched: null };
     // Photos are added after the safety filter, and any photo in the model's answer is thrown away first.
     const { recipes: safe, found: photos } = await withPhotos(picked.recipes);
     await audit({
       model: appConfig.ai.recipeModel,
       prompt: PROMPT_VERSION,
-      input_tokens: response.usage.input_tokens,
-      output_tokens: response.usage.output_tokens,
-      stop: response.stop_reason,
+      ...usage,
+      stop,
       kept: safe.length,
       excluded: excluded.length,
       photos,
-      // Whether this was a search and whether the titles named the dish. Never the search text itself.
+      // Whether this was a search, whether the title named the dish, and whether a safe rewrite was needed.
+      // Never the search text itself.
       searched: search !== null,
       matched: picked.matched,
+      retried,
     });
     if (safe.length === 0) return fail(502, 'no_recipes');
 
