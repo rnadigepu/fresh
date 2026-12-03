@@ -2,7 +2,7 @@
 // ideas (owner decisions 2026-12-03). Every recipe shown has passed filterRecipes twice: on the server and in RecipesProvider with the
 // household's current answers. No calories: there is no nutrition source.
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { CUISINES, householdCuisines, MAX_RECIPE_SEARCH, POPULAR_CUISINES, rankRecipes } from '@fresh/domain';
@@ -15,6 +15,7 @@ import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { TextField } from '@/components/text-field';
 import { useHousehold } from '@/features/household/household';
+import { CookingLoader } from '@/features/recipes/cooking-loader';
 import { RecipeCard } from '@/features/recipes/recipe-card';
 import { useRecipes } from '@/features/recipes/recipes';
 import { useStock } from '@/features/stock/stock';
@@ -127,12 +128,9 @@ export default function Recipes() {
               </Card>
             ) : null}
             {status === 'loading' && ranked.length === 0 ? (
-              <View style={styles.loading}>
-                <ActivityIndicator color={colors.ink} size="large" />
-                <AppText variant="small" color="muted">
-                  {searching ? `Finding the recipe for ${searching}…` : 'Finding recipes for your fridge…'}
-                </AppText>
-              </View>
+              <CookingLoader
+                text={searching ? `Finding the recipe for ${searching}…` : 'Finding recipes for your fridge…'}
+              />
             ) : null}
             {searching && status === 'ready' && ranked.length > 0 && !r.searchMatched ? (
               <AppText variant="small" color="muted">
@@ -191,6 +189,5 @@ const styles = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   bleed: { marginHorizontal: -space.xl },
   cuisines: { gap: space.sm, paddingHorizontal: space.xl },
-  loading: { alignItems: 'center', gap: space.lg, paddingVertical: space.xxl },
   mock: { backgroundColor: colors.amberTint, borderColor: colors.amberTint },
 });
