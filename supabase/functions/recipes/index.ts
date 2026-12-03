@@ -4,11 +4,13 @@
 //   again before showing. Unknown allergen data counts as unsafe.
 // - Answers are cached per fridge-and-safety fingerprint for a few hours, and capped per household per month.
 // - Without the Anthropic key a recorded sample is returned (mock: true), still filtered.
+// - Each safe recipe gets a Pexels stock photo of a similar dish when PEXELS_API_KEY is set (title words only).
 // - Logs counts and token use to audit_log, never food names, allergies or recipe text.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.10.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { appConfig } from '../../../packages/config/src/index.ts';
 import { checkLimits } from '../_shared/limits.ts';
+import { withPhotos } from '../_shared/pexels.ts';
 import {
   bestDisplay,
   COOKING_STYLES,
@@ -176,8 +178,9 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
   if (!apiKey) {
     const safe = filterRecipes(normaliseRecipeResult(sample, batchId), members);
-    await audit({ mock: true, kept: safe.safe.length, excluded: safe.excluded.length });
-    return reply(200, { mock: true, cached: false, batchId, recipes: safe.safe });
+    const pictured = await withPhotos(safe.safe);
+    await audit({ mock: true, kept: safe.safe.length, excluded: safe.excluded.length, photos: pictured.found });
+    return reply(200, { mock: true, cached: false, batchId, recipes: pictured.recipes });
   }
 
   // 7. Ask Claude. Structured output fixes the JSON shape; packages/domain checks every value and filters.
@@ -207,7 +210,10 @@ Deno.serve(async (req) => {
     } catch {
       raw = null;
     }
-    const { safe, excluded } = filterRecipes(normaliseRecipeResult(raw, batchId), members);
+    const filtered = filterRecipes(normaliseRecipeResult(raw, batchId), members);
+    const excluded = filtered.excluded;
+    // Photos are added after the safety filter, and any photo in the model's answer is thrown away first.
+    const { recipes: safe, found: photos } = await withPhotos(filtered.safe);
     await audit({
       model: appConfig.ai.recipeModel,
       prompt: PROMPT_VERSION,
@@ -216,6 +222,7 @@ Deno.serve(async (req) => {
       stop: response.stop_reason,
       kept: safe.length,
       excluded: excluded.length,
+      photos,
     });
     if (safe.length === 0) return fail(502, 'no_recipes');
 

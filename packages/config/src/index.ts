@@ -73,6 +73,15 @@ export const appConfig = {
     monthlySpendLimitUsd: 50, // OWNER DECISION: also set a hard limit in the Anthropic console
   },
 
+  // OWNER DECISION (2026-12-03): recipe pictures are free Pexels stock photos of a similar dish, looked up on the
+  // server (key PEXELS_API_KEY in Supabase secrets). No key means the food icons stay.
+  recipePhotos: {
+    provider: 'pexels',
+    searchUrl: 'https://api.pexels.com/v1/search',
+    // A slow photo search must not hold up recipes: give up and show the icon.
+    timeoutMs: 4000,
+  },
+
   privacy: {
     // OWNER DECISION: retention for scan images. Default: delete right after the user confirms the list.
     // OWNER DECISION (2026-12-02): never store scan photos. They are read in memory and discarded in the same request.

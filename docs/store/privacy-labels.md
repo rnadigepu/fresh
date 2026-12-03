@@ -10,6 +10,7 @@
 - **Encrypted in transit:** yes.
 - **Users can request deletion:** yes, in the app (Settings > Delete account) and by email.
 - **Photos:** sent to the AI provider only to read them, then discarded. Not stored.
+- **Recipe photos:** the server sends only recipe title words to Pexels; the phone loads the stock photo from Pexels. No user data is shared.
 
 ## App Store: "Data linked to you" (used for App Functionality only, not tracking)
 | Apple category | What | Linked to user | Used for tracking |

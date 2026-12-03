@@ -1,14 +1,15 @@
-// A recipe idea card (Bento design), used on Home and Recipes. The design's photo and calories are left out: there
-// is no source for either, so the recipe's food picture fills the space.
+// A recipe idea card (Bento design), used on Home and Recipes. The picture is a Pexels stock photo of a similar dish
+// when one was found, otherwise the recipe's food icon. Calories are left out: there is no source for them.
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { recipeIconFor, rescueValueCents, type RankedRecipe } from '@fresh/domain';
+import { rescueValueCents, type RankedRecipe } from '@fresh/domain';
 import { colors, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { bento, ListCard, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
+import { RecipeArt } from '@/features/recipes/recipe-art';
 import { useCook } from '@/features/recipes/use-cook';
-import { formatMoney, IconTile } from '@/features/stock/presentation';
+import { formatMoney } from '@/features/stock/presentation';
 import { useStock } from '@/features/stock/stock';
 
 /** "Uses Baby Spinach · Saves ~$3.50" */
@@ -36,12 +37,11 @@ export function RecipeCard({ ranked, first = false }: { ranked: RankedRecipe; fi
         accessibilityLabel={`${recipe.title}, ${recipe.minutes} minutes. ${summary}`}
         onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })}
       >
-        <View style={[styles.art, { backgroundColor: first ? colors.lime : colors.tile }]}>
+        <RecipeArt recipe={recipe} height={150} iconSize={104} background={first ? colors.lime : colors.tile}>
           <View style={styles.tag}>
             <Tag text={`${recipe.minutes} min`} tone="ink" />
           </View>
-          <IconTile icon={recipeIconFor(recipe)} size={104} background={first ? colors.lime : colors.tile} />
-        </View>
+        </RecipeArt>
       </Pressable>
       <View style={styles.foot}>
         <View style={bento.flex}>
@@ -64,7 +64,6 @@ export function RecipeCard({ ranked, first = false }: { ranked: RankedRecipe; fi
 }
 
 const styles = StyleSheet.create({
-  art: { height: 150, alignItems: 'center', justifyContent: 'center' },
   tag: { position: 'absolute', left: space.md, top: space.md },
   foot: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
 });

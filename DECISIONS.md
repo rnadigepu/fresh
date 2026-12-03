@@ -33,6 +33,7 @@
 | 29 | Milestone 5 split (savings, tour, Upgrade now; push and subscriptions after Apple enrolment); scans unlimited for now; money from receipt or AI-estimated typical prices, Australia and AUD for now | Owner choices. See `docs/decisions/0011-savings-and-plans.md` |
 | 30 | Fridge screens pair by anonymous sign-in plus a 10-minute code; role `device` (stock yes; allergies, health, invites no); owner unpairs; receipts and food photos via the front camera; built without the trial week | Owner choices for Milestone 7. See `docs/decisions/0012-fridge-screen-pairing.md` |
 | 31 | Bento Electric redesign of every screen; health goals private and not sent to AI; $3.99 a month and 14-day trial shown only | Owner's Stitch design and choices. See `docs/decisions/0013-bento-redesign.md` |
+| 32 | Recipe pictures are free Pexels stock photos of a similar dish, found on the server by recipe title; credit shown on each photo; icons when there is no key or no match | Owner choice 2026-12-03. See `docs/decisions/0014-recipe-photos.md` |
 
 ## Open questions (do not guess; ask the owner)
 - Final app name.

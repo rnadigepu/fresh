@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   applyRecipeFilters,
+  cleanRecipePhoto,
+  photoQuery,
   bestMatchReason,
   filterRecipes,
   formatTimer,
@@ -215,4 +217,53 @@ test('a recipe saves only the value of expiring food it uses, never more than is
   const prices = new Map<string, number | null>([['lettuce', 250], ['eggs', 60], ['cheddar', null]]);
   assert.equal(rescueValueCents(ranked.find((r) => r.recipe.title === 'Lettuce wraps')!, prices), 250); // needs 4, has 1
   assert.equal(rescueValueCents(ranked.find((r) => r.recipe.title !== 'Lettuce wraps')!, prices), 0);
+});
+
+// --- Recipe photos (Pexels) ---------------------------------------------------------------------------
+
+const goodPhoto = {
+  url: 'https://images.pexels.com/photos/1/pexels-photo-1.jpeg?auto=compress&h=627&w=1200',
+  pageUrl: 'https://www.pexels.com/photo/stir-fry-1/',
+  photographer: 'A Photographer',
+  alt: 'Stir fry in a pan',
+};
+
+test('a recipe photo is kept only from Pexels, over https, with a credit', () => {
+  assert.deepEqual(cleanRecipePhoto(goodPhoto), {
+    url: goodPhoto.url,
+    pageUrl: goodPhoto.pageUrl,
+    photographer: 'A Photographer',
+    alt: 'Stir fry in a pan',
+  });
+  assert.equal(cleanRecipePhoto({ ...goodPhoto, url: 'https://evil.example/x.jpg' }), undefined);
+  assert.equal(cleanRecipePhoto({ ...goodPhoto, url: 'http://images.pexels.com/x.jpg' }), undefined);
+  assert.equal(cleanRecipePhoto({ ...goodPhoto, url: 'https://images.pexels.com.evil.example/x.jpg' }), undefined);
+  assert.equal(cleanRecipePhoto({ ...goodPhoto, url: 'https://user@images.pexels.com/x.jpg' }), undefined);
+  assert.equal(cleanRecipePhoto({ ...goodPhoto, pageUrl: 'javascript:alert(1)' }), undefined);
+  assert.equal(cleanRecipePhoto({ ...goodPhoto, photographer: '' }), undefined);
+  assert.equal(cleanRecipePhoto('https://images.pexels.com/x.jpg'), undefined);
+  assert.equal(cleanRecipePhoto(null), undefined);
+});
+
+test('normalising keeps a valid photo and drops a bad one, without touching the recipe', () => {
+  const withPhoto = { recipes: [{ ...sample.recipes[0], photo: goodPhoto }] };
+  const [kept] = normaliseRecipeResult(withPhoto, 'b');
+  assert.equal(kept?.photo?.url, goodPhoto.url);
+  const bad = { recipes: [{ ...sample.recipes[0], photo: { ...goodPhoto, url: 'https://evil.example/x.jpg' } }] };
+  const [dropped] = normaliseRecipeResult(bad, 'b');
+  assert.equal(dropped?.photo, undefined);
+  assert.equal(dropped?.title, omelette.title);
+});
+
+test('a photo does not change the allergy filter', () => {
+  const egg: MemberProfile = { memberId: 'm', allergies: ['eggs'], avoidedFoods: [], diets: [] };
+  const withPhoto = normaliseRecipeResult({ recipes: [{ ...sample.recipes[0], photo: goodPhoto }] }, 'b');
+  assert.equal(filterRecipes(withPhoto, [egg]).safe.length, 0);
+});
+
+test('photo search words drop side dishes, brackets and symbols', () => {
+  assert.equal(photoQuery('Chicken and Vegetable Stir Fry with Rice'), 'Chicken and Vegetable Stir Fry');
+  assert.equal(photoQuery('Quick Bean & Carrot Soup (vegan)'), 'Quick Bean Carrot Soup');
+  assert.equal(photoQuery('  Dal  '), 'Dal');
+  assert.ok(photoQuery('x'.repeat(200)).length <= 60);
 });
