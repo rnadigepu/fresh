@@ -1,7 +1,7 @@
 // Recipe ideas for the household, and the writes for cooking. The server makes and filters the ideas; this file
 // checks and filters them AGAIN with the household's current answers before anything is shown (WORKFLOWS.md).
 // Ideas load the first time the Recipes tab opens, not at app start, so nobody pays for unseen recipes.
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { randomUUID } from 'expo-crypto';
 import {
   filterRecipes,
@@ -96,21 +96,26 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
     [h.people],
   );
   const safetyComplete = householdSafetyComplete(h.people);
+  // Only the latest request may change the screen: a slow earlier reply must not replace newer ideas.
+  const latest = useRef(0);
 
   const load = useCallback(
     async (cuisine: string | null, fresh = false, search: string | null = null) => {
       if (!householdId) return;
+      const request = ++latest.current;
       setState((s) => ({
         ...s,
         status: 'loading',
         error: null,
         cuisine,
         search,
-        recipes: s.cuisine === cuisine && s.search === search ? s.recipes : [],
+        // New ideas replace the old ones: clear them so the spinner shows while they are made.
+        recipes: !fresh && s.cuisine === cuisine && s.search === search ? s.recipes : [],
       }));
       const { data, error } = await supabase.functions.invoke('recipes', {
         body: { refresh: fresh, cuisine, search },
       });
+      if (request !== latest.current) return;
       if (error) {
         let code = 'ai_unavailable';
         try {
