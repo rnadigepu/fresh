@@ -41,7 +41,7 @@ export function AppHeader() {
         <RoundButton
           icon="bell"
           label="What expires soon"
-          onPress={() => router.navigate({ pathname: '/fridge', params: { filter: 'expiring' } })}
+          onPress={() => router.navigate('/fridge')}
         />
       )}
     </View>
