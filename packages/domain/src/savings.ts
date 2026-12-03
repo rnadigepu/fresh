@@ -174,3 +174,82 @@ export function amountsText(a: Amounts): string {
   if (a.count > 0) parts.push(`${fmt(a.count)} ${a.count === 1 ? 'item' : 'items'}`);
   return parts.length <= 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
+
+/** Food saved (used up or cooked) between two dates, both included. */
+export function savedBetween(
+  entries: readonly SavingsEntry[],
+  items: readonly PricedItem[],
+  from: string,
+  to: string,
+): Tally {
+  return tally(
+    entries.filter((e) => inRange(e.date, from, to)),
+    toMap(items),
+    SAVED,
+  );
+}
+
+/** How many different items were rescued (used up or cooked) between two dates. */
+export function rescuedCount(entries: readonly SavingsEntry[], from: string, to: string): number {
+  return new Set(
+    entries.filter((e) => e.delta < 0 && SAVED.includes(e.reason) && inRange(e.date, from, to)).map((e) => e.itemId),
+  ).size;
+}
+
+/** Value rescued in each of the last seven-day windows, oldest first; the last one ends today. */
+export function weeklyRescued(
+  entries: readonly SavingsEntry[],
+  items: readonly PricedItem[],
+  today: string,
+  weeks = 4,
+): number[] {
+  return Array.from({ length: weeks }, (_, i) => {
+    const to = shiftDate(today, -7 * (weeks - 1 - i));
+    return savedBetween(entries, items, shiftDate(to, -6), to).cents;
+  });
+}
+
+/**
+ * This month so far against the same days of last month, as a percentage. null when last month has nothing to
+ * compare with. Day 31 is compared with the last day of a shorter month.
+ */
+export function changeFromLastMonth(
+  entries: readonly SavingsEntry[],
+  items: readonly PricedItem[],
+  today: string,
+): number | null {
+  const thisStart = `${today.slice(0, 7)}-01`;
+  const lastEndOfMonth = shiftDate(thisStart, -1);
+  const lastStart = `${lastEndOfMonth.slice(0, 7)}-01`;
+  const sameDay = `${lastEndOfMonth.slice(0, 7)}-${today.slice(8)}`;
+  const lastEnd = sameDay > lastEndOfMonth ? lastEndOfMonth : sameDay;
+  const before = savedBetween(entries, items, lastStart, lastEnd).cents;
+  if (before <= 0) return null;
+  return Math.round(((savedBetween(entries, items, thisStart, today).cents - before) / before) * 100);
+}
+
+export interface Rescue {
+  itemId: string;
+  reason: Reason;
+  date: string;
+  /** null when the item has no price yet. */
+  cents: number | null;
+}
+
+/** The latest food used up or cooked, newest first. */
+export function recentRescues(entries: readonly SavingsEntry[], items: readonly PricedItem[], max = 5): Rescue[] {
+  const map = toMap(items);
+  return entries
+    .filter((e) => e.delta < 0 && SAVED.includes(e.reason) && map.has(e.itemId))
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, max)
+    .map((e) => {
+      const price = map.get(e.itemId)!.unitPriceCents;
+      return {
+        itemId: e.itemId,
+        reason: e.reason,
+        date: e.date,
+        cents: price === null ? null : Math.round(-e.delta * price),
+      };
+    });
+}

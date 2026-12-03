@@ -1,220 +1,177 @@
-// Fridge (design 08). Tapping a row opens Update stock on THAT item (fixes the prototype, which always opened Milk).
+// Fridge stock (Bento design): filters, what expires soon, then everything else. Tapping a row updates that item.
 import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
-import { filterInventory, inventoryCounts, type InventoryFilter } from '@fresh/domain';
+import { router, useLocalSearchParams } from 'expo-router';
+import { daysUntil, filterInventory, inventoryCounts } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
-import { colors, minTouchTarget, radii, space } from '@fresh/ui';
+import { colors, radii } from '@fresh/ui';
+import { AppHeader } from '@/components/app-header';
 import { AppText } from '@/components/app-text';
+import { bento, Card, ListCard, rowStyle } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { Icon } from '@/components/icons';
-import { useHousehold } from '@/features/household/household';
-import { useStock } from '@/features/stock/stock';
-import { Badge, itemIsLow, itemSubtitle, Tile } from '@/features/stock/presentation';
+import {
+  categories,
+  categoryLabel,
+  ExpiryTag,
+  itemIsLow,
+  itemMeta,
+  Tile,
+  type Category,
+} from '@/features/stock/presentation';
+import { useStock, type Item } from '@/features/stock/stock';
 import { localToday } from '@/lib/dates';
 
+type Filter = 'all' | 'expiring' | 'low' | Category;
+
 export default function Fridge() {
-  const h = useHousehold();
   const s = useStock();
-  const [filter, setFilter] = useState<InventoryFilter>('all');
+  const params = useLocalSearchParams<{ filter?: string }>();
+  // A choice made here wins over the one the bell opened the screen with.
+  const [picked, setPicked] = useState<{ filter: Filter; from: string | undefined } | null>(null);
+  const opened: Filter = params.filter === 'expiring' ? 'expiring' : 'all';
+  const filter = picked && picked.from === params.filter ? picked.filter : opened;
+  const setFilter = (f: Filter) => setPicked({ filter: f, from: params.filter });
+
   const [refreshing, setRefreshing] = useState(false);
   const today = localToday();
-  const soon = appConfig.stock.expirySoonDays;
+  const soonDays = appConfig.stock.expirySoonDays;
+  const counts = useMemo(() => inventoryCounts(s.items, today, soonDays), [s.items, today, soonDays]);
+  const present = categories.filter((c) => s.items.some((i) => i.category === c));
 
-  const counts = useMemo(() => inventoryCounts(s.items, today, soon), [s.items, today, soon]);
   const shown = useMemo(() => {
-    const order = filterInventory(s.items, filter, today, soon).map((i) => i.id);
-    return order.map((id) => s.items.find((i) => i.id === id)!);
-  }, [s.items, filter, today, soon]);
-  const low = s.items.filter(itemIsLow);
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await s.refresh();
-    setRefreshing(false);
+    const base = filter === 'expiring' || filter === 'low' ? filter : 'all';
+    return filterInventory(s.items, base, today, soonDays)
+      .map((i) => s.items.find((x) => x.id === i.id)!)
+      .filter((i) => base !== 'all' || filter === 'all' || i.category === filter);
+  }, [s.items, filter, today, soonDays]);
+  const isSoon = (i: Item) => {
+    const d = daysUntil(i.expiryDate, today);
+    return i.balance > 0 && d !== null && d <= soonDays;
   };
+  const days = (i: Item) => daysUntil(i.expiryDate, today) ?? Number.POSITIVE_INFINITY;
+  const soon = shown.filter(isSoon).sort((a, b) => days(a) - days(b));
+  const rest = shown.filter((i) => !isSoon(i)).sort((a, b) => days(a) - days(b) || a.name.localeCompare(b.name));
+
+  const open = (i: Item) => router.push({ pathname: '/stock/[itemId]', params: { itemId: i.id } });
+  const row = (item: Item, i: number, edit: boolean) => (
+    <Pressable
+      key={item.id}
+      accessibilityRole="button"
+      accessibilityHint="Opens Update stock for this item"
+      onPress={() => open(item)}
+      style={rowStyle(i)}
+    >
+      <Tile
+        name={item.name}
+        category={item.category}
+        icon={item.icon}
+        background={edit ? colors.amberTint : colors.tile}
+      />
+      <View style={bento.flex}>
+        <AppText variant="title">{item.name}</AppText>
+        <AppText variant="mono" color="muted">
+          {itemIsLow(item) ? `${itemMeta(item)} · Low` : itemMeta(item)}
+        </AppText>
+      </View>
+      <ExpiryTag item={item} today={today} />
+      {edit ? (
+        <View style={styles.edit}>
+          <Icon name="edit" color={colors.ink} size={16} />
+        </View>
+      ) : null}
+    </Pressable>
+  );
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={bento.screen} edges={['top']}>
+      <AppHeader />
       <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.basil} />}
+        contentContainerStyle={bento.tabContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor={colors.ink}
+            onRefresh={async () => {
+              setRefreshing(true);
+              await s.refresh();
+              setRefreshing(false);
+            }}
+          />
+        }
       >
-        <View style={styles.header}>
-          <View style={styles.flex}>
-            <AppText color="muted">{h.household?.name}</AppText>
-            <AppText variant="display" style={styles.title}>
-              Your fridge
-            </AppText>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Scan"
-            onPress={() => router.push('/scan')}
-            style={styles.scan}
-          >
-            <Icon name="scan" color={colors.cream} size={28} />
-          </Pressable>
+        <View style={bento.between}>
+          <AppText variant="heading">Fridge stock</AppText>
+          <AppText variant="mono" color="muted">{`${counts.all} ${counts.all === 1 ? 'item' : 'items'}`}</AppText>
         </View>
-
-        {low.length > 0 ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${low.length} items running low. Open shopping list`}
-            onPress={() => router.push('/shopping')}
-            style={styles.banner}
-          >
-            <View style={styles.bang}>
-              <AppText style={styles.bangText}>!</AppText>
-            </View>
-            <View style={styles.flex}>
-              <AppText variant="title">
-                {low.length} {low.length === 1 ? 'item' : 'items'} running low
-              </AppText>
-              <AppText color="tomato" numberOfLines={2}>
-                {low
-                  .map((i) => i.name)
-                  .slice(0, 3)
-                  .join(', ')}
-                {low.length > 3 ? ' and more' : ''} {low.length === 1 ? 'is' : 'are'} at or below your limit.
-              </AppText>
-            </View>
-            <AppText color="tomato" style={styles.shop}>
-              Shop
-            </AppText>
-          </Pressable>
-        ) : null}
-
         <ChipRow>
-          <Chip label={`All ${counts.all}`} selected={filter === 'all'} onPress={() => setFilter('all')} />
+          <Chip label={`All (${counts.all})`} selected={filter === 'all'} onPress={() => setFilter('all')} />
           <Chip
-            label={`Expiring ${counts.expiring}`}
+            label={`Expiring (${counts.expiring})`}
             selected={filter === 'expiring'}
             onPress={() => setFilter('expiring')}
           />
-          <Chip label={`Low ${counts.low}`} selected={filter === 'low'} onPress={() => setFilter('low')} />
+          {counts.low ? (
+            <Chip label={`Low (${counts.low})`} selected={filter === 'low'} onPress={() => setFilter('low')} />
+          ) : null}
+          {present.map((c) => (
+            <Chip key={c} label={categoryLabel[c]} selected={filter === c} onPress={() => setFilter(c)} />
+          ))}
         </ChipRow>
 
-        <View style={styles.actions}>
-          <View style={styles.flex}>
-            <Button
-              label="Update stock"
-              variant="secondary"
-              disabled={s.items.length === 0}
-              onPress={() => shown[0] && router.push({ pathname: '/stock/[itemId]', params: { itemId: shown[0].id } })}
-            />
-          </View>
-          <View style={styles.flex}>
-            <Pressable accessibilityRole="button" onPress={() => router.push('/add-item')} style={styles.add}>
-              <AppText variant="title" style={styles.addText}>
-                + Add item
-              </AppText>
-            </Pressable>
-          </View>
-        </View>
-
-        {s.error ? <AppText color="tomato">{s.error}</AppText> : null}
+        {s.error ? (
+          <AppText variant="small" color="danger">
+            {s.error}
+          </AppText>
+        ) : null}
 
         {!s.loading && s.items.length === 0 ? (
-          <View style={styles.card}>
-            <AppText variant="title">Your fridge is empty</AppText>
-            <AppText color="muted">Add what you have, or scan your fridge or a receipt once scanning arrives.</AppText>
-          </View>
+          <Card>
+            <AppText variant="section">Your fridge is empty</AppText>
+            <AppText variant="small" color="muted">
+              Scan your fridge or a receipt, or add items by hand.
+            </AppText>
+            <Button label="Scan fridge" leftIcon="camera" onPress={() => router.push('/scan')} />
+            <Button label="Add an item" variant="secondary" leftIcon="plus" onPress={() => router.push('/add-item')} />
+          </Card>
         ) : null}
 
-        {shown.length > 0 ? (
-          <View style={styles.card}>
-            {shown.map((item, i) => (
-              <Pressable
-                key={item.id}
-                accessibilityRole="button"
-                accessibilityHint="Opens Update stock for this item"
-                onPress={() => router.push({ pathname: '/stock/[itemId]', params: { itemId: item.id } })}
-                style={[styles.row, i > 0 && styles.divider]}
-              >
-                <Tile name={item.name} category={item.category} icon={item.icon} />
-                <View style={styles.flex}>
-                  <AppText variant="title" style={styles.name}>
-                    {item.name}
-                  </AppText>
-                  <AppText color="muted">{itemSubtitle(item, h.showCalories)}</AppText>
-                </View>
-                <Badge item={item} today={today} />
-              </Pressable>
-            ))}
-          </View>
+        {soon.length ? (
+          <>
+            <AppText variant="mono" color="amber">
+              Expiring soon
+            </AppText>
+            <ListCard>{soon.map((i, n) => row(i, n, true))}</ListCard>
+          </>
         ) : null}
-        {filter !== 'all' && shown.length === 0 && s.items.length > 0 ? (
-          <AppText color="muted">Nothing here right now.</AppText>
+        {rest.length ? (
+          <>
+            <AppText variant="mono" color="muted">
+              Fresh & stocked
+            </AppText>
+            <ListCard>{rest.map((i, n) => row(i, n, false))}</ListCard>
+          </>
+        ) : null}
+        {s.items.length > 0 && shown.length === 0 ? (
+          <AppText variant="small" color="muted">
+            Nothing here right now.
+          </AppText>
         ) : null}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const SCAN = 64;
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.cream },
-  content: { padding: space.xl, gap: space.lg, paddingBottom: space.xxl },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  flex: { flex: 1 },
-  title: { fontSize: 34, lineHeight: 40 },
-  scan: {
-    width: SCAN,
-    height: SCAN,
-    borderRadius: SCAN / 2,
-    backgroundColor: colors.tomato,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    backgroundColor: colors.alertTint,
-    borderRadius: radii.lg,
-    padding: space.lg,
-  },
-  bang: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.tomato,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bangText: { color: colors.cream, fontWeight: '700' },
-  shop: { fontWeight: '700', fontSize: 17 },
-  actions: { flexDirection: 'row', gap: space.md },
-  add: {
-    minHeight: 56,
-    minWidth: minTouchTarget,
+  // Decorative: the whole row is the button.
+  edit: {
+    width: 34,
+    height: 34,
     borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.tile,
   },
-  addText: { fontSize: 17 },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radii.lg,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.xs,
-    gap: space.xs,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    paddingVertical: space.md,
-    minHeight: minTouchTarget,
-  },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  name: { fontSize: 18 },
 });

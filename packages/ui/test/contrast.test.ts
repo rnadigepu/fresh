@@ -1,23 +1,36 @@
-import { test } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { colors, contrastRatio, minContrastRatio } from '../src/index.ts';
 
 // Text/background pairs the design actually uses. Each must meet 4.5:1 (DESIGN.md).
 const pairs: Array<[keyof typeof colors, keyof typeof colors]> = [
-  ['ink', 'cream'],
-  ['muted', 'cream'],
+  ['ink', 'background'],
   ['ink', 'surface'],
+  ['ink', 'tile'],
+  ['ink', 'bar'],
+  ['ink', 'lime'], // lime tiles, selected chips
+  ['muted', 'background'],
   ['muted', 'surface'],
-  ['ink', 'alertTint'],
-  ['ink', 'warnTint'],
-  ['ink', 'okTint'],
-  ['ink', 'butter'], // label on the scan button
-  ['cream', 'tomato'], // text on primary buttons
-  ['cream', 'basil'], // text on secondary buttons
-  ['basil', 'cream'], // active tab label
-  ['cream', 'forest'], // Upgrade screen text
-  ['cream', 'forestRaised'], // notes on the Upgrade screen
-  ['ink', 'butter'], // plan badge and ticks
+  ['muted', 'tile'],
+  ['onInk', 'ink'], // primary buttons, black tiles
+  ['lime', 'ink'], // accents on black tiles
+  ['onInkMuted', 'ink'],
+  ['onInk', 'panel'], // Fridge Mode and camera
+  ['onInkMuted', 'panel'],
+  ['lime', 'panel'],
+  ['onInk', 'panelRaised'],
+  ['lime', 'panelRaised'],
+  ['onInkMuted', 'panelRaised'],
+  ['success', 'background'],
+  ['success', 'surface'],
+  ['amber', 'amberTint'],
+  ['amberTint', 'amber'], // "saved" badge in Fridge Mode
+  ['amber', 'background'],
+  ['danger', 'background'],
+  ['danger', 'surface'],
+  ['ink', 'amberTint'],
+  ['ink', 'dangerTint'],
+  ['onInk', 'danger'],
 ];
 
 for (const [fg, bg] of pairs) {

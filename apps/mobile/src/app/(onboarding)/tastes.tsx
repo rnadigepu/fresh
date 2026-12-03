@@ -8,14 +8,12 @@ export default function TastesStep() {
   return (
     <TastesForm
       step={4}
-      title="What do you love to eat?"
-      subtitle="Pick a few so recipes feel like yours."
-      submitLabel="Finish and scan my fridge"
+      title="What does your home like to eat?"
+      subtitle="Pick a few styles so weeknight recipe ideas actually get cooked."
+      submitLabel="Open my fridge"
       onSaved={async () => {
         await h.finishOnboarding();
-        // The gate now shows the main app; open the first scan on top of Home.
-        router.replace('/');
-        router.push('/scan');
+        router.replace('/'); // the gate now shows the main app
       }}
     />
   );

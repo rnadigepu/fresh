@@ -6,6 +6,7 @@ import { TastesForm } from '@/features/household/tastes-form';
 export default function EditTastes() {
   return (
     <TastesForm
+      full
       title="What do you love to eat?"
       subtitle="Change your cuisines any time. Recipe ideas follow your choices."
       submitLabel="Save"

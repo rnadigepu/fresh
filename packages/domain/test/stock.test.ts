@@ -15,6 +15,7 @@ import {
   unitsFor,
   type StockItem,
   normaliseItemName,
+  parseLocation,
 } from '../src/index.ts';
 
 // --- Expiry by local calendar date --------------------------------------------------------------
@@ -148,4 +149,10 @@ test('item names are tidied; empty or too long names are refused', () => {
   assert.equal(normaliseItemName(''), null);
   assert.equal(normaliseItemName('a'.repeat(80)), 'a'.repeat(80));
   assert.equal(normaliseItemName('a'.repeat(81)), null);
+});
+
+test('only known shelf locations are kept', () => {
+  assert.equal(parseLocation('crisper'), 'crisper');
+  assert.equal(parseLocation('Crisper'), null);
+  assert.equal(parseLocation(null), null);
 });

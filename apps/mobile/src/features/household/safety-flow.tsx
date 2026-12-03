@@ -12,6 +12,7 @@ import {
 } from '@fresh/domain';
 import { colors, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { bento, Choice, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { StepScreen } from '@/components/step-screen';
@@ -39,7 +40,7 @@ const problemText: Partial<Record<SafetyProblem, string>> = {
 
 type Props = { step?: number; people: Person[]; onDone: () => void; doneLabel?: string };
 
-export function SafetyFlow({ step, people, onDone, doneLabel = 'Continue' }: Props) {
+export function SafetyFlow({ step, people, onDone, doneLabel = 'Save safety profile' }: Props) {
   const h = useHousehold();
   const firstOpen = people.find((p) => !p.safetyConfirmed) ?? people[0];
   const [currentId, setCurrentId] = useState(firstOpen?.id);
@@ -103,9 +104,10 @@ export function SafetyFlow({ step, people, onDone, doneLabel = 'Continue' }: Pro
   return (
     <StepScreen
       step={step}
-      title="Keep everyone safe"
-      subtitle="We will never suggest recipes with these. Choose at least one option in each section."
-      footer={<Button label={doneLabel} onPress={save} busy={busy} />}
+      eyebrow={<Tag text="Safety first · Required" tone="lime" icon="shield" pill />}
+      title="Any allergies or foods to avoid?"
+      subtitle="Recipe ideas with these are filtered out for everyone in your household. Choose at least one option in each section."
+      footer={<Button label={doneLabel} icon="forward" onPress={save} busy={busy} />}
     >
       {people.length > 1 ? (
         <ChipRow>
@@ -120,26 +122,32 @@ export function SafetyFlow({ step, people, onDone, doneLabel = 'Continue' }: Pro
         </ChipRow>
       ) : null}
 
-      <SectionTitle title={isMe ? 'Allergies' : `Allergies for ${who}`} />
-      <ChipRow>
-        <Chip label="None" tone="tomato" selected={d.noAllergies} onPress={() => set(toggleAllergy(d, 'none'))} />
+      <AppText variant="mono" color="muted">
+        {isMe ? 'Allergies' : `Allergies for ${who}`}
+      </AppText>
+      <View style={bento.grid}>
+        <View style={bento.half}>
+          <Choice label="None" selected={d.noAllergies} onPress={() => set(toggleAllergy(d, 'none'))} />
+        </View>
         {ALLERGENS.map((a) => (
-          <Chip
-            key={a}
-            label={allergenLabel[a]}
-            tone="tomato"
-            selected={d.allergies.includes(a)}
-            onPress={() => set(toggleAllergy(d, a))}
-          />
+          <View key={a} style={bento.half}>
+            <Choice
+              label={allergenLabel[a]}
+              selected={d.allergies.includes(a)}
+              onPress={() => set(toggleAllergy(d, a))}
+            />
+          </View>
         ))}
-      </ChipRow>
+      </View>
       {problems.includes('allergies_unanswered') ? <Problem text={problemText.allergies_unanswered!} /> : null}
 
-      <SectionTitle title={isMe ? 'Foods to avoid' : `Foods to avoid for ${who}`} />
+      <AppText variant="mono" color="muted">
+        {isMe ? 'Other foods to avoid' : `Other foods to avoid for ${who}`}
+      </AppText>
       <TextField
         value={food}
         onChangeText={setFood}
-        placeholder="Add a food, for example olives"
+        placeholder="e.g. Cilantro, mushrooms, pork"
         returnKeyType="done"
         onSubmitEditing={addFood}
         maxLength={40}
@@ -147,7 +155,6 @@ export function SafetyFlow({ step, people, onDone, doneLabel = 'Continue' }: Pro
       <ChipRow>
         <Chip
           label="Nothing to avoid"
-          tone="tomato"
           selected={d.nothingToAvoid}
           onPress={() => set({ nothingToAvoid: !d.nothingToAvoid, avoidedFoods: [] })}
         />
@@ -155,7 +162,6 @@ export function SafetyFlow({ step, people, onDone, doneLabel = 'Continue' }: Pro
           <Chip
             key={f}
             label={f}
-            tone="tomato"
             selected={d.avoidedFoods.some((x) => x.toLowerCase() === f.toLowerCase())}
             onPress={() => toggleFood(f)}
           />
@@ -166,7 +172,7 @@ export function SafetyFlow({ step, people, onDone, doneLabel = 'Continue' }: Pro
         .map((p) => (problemText[p] ? <Problem key={p} text={problemText[p]!} /> : null))}
 
       <View style={styles.labels}>
-        <AppText variant="caption" color="ink">
+        <AppText variant="caption" color="amber">
           Always check food labels too. Recipe suggestions cannot know every ingredient in a packaged product.
         </AppText>
       </View>
@@ -174,37 +180,14 @@ export function SafetyFlow({ step, people, onDone, doneLabel = 'Continue' }: Pro
   );
 }
 
-function SectionTitle({ title }: { title: string }) {
-  return (
-    <View style={styles.section}>
-      <AppText variant="title" style={styles.sectionTitle}>
-        {title}
-      </AppText>
-      <AppText variant="caption" color="tomato" style={styles.badge}>
-        Required
-      </AppText>
-    </View>
-  );
-}
-
 function Problem({ text }: { text: string }) {
   return (
-    <AppText variant="caption" color="tomato" accessibilityLiveRegion="polite">
+    <AppText variant="caption" color="danger" accessibilityLiveRegion="polite">
       {text}
     </AppText>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm },
-  sectionTitle: { fontSize: 18 },
-  badge: {
-    backgroundColor: colors.alertTint,
-    paddingHorizontal: space.sm,
-    paddingVertical: 2,
-    borderRadius: radii.pill,
-    overflow: 'hidden',
-    fontWeight: '700',
-  },
-  labels: { backgroundColor: colors.warnTint, padding: space.md, borderRadius: radii.md },
+  labels: { backgroundColor: colors.amberTint, padding: space.lg, borderRadius: radii.lg },
 });

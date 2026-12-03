@@ -1,54 +1,92 @@
-// Layout shared by sign-up steps and the sign-in screens: round back button, "Step N of 4", big title,
-// scrolling content, and a footer with the main action.
+// Layout shared by sign-up steps and detail screens: round back button, "STEP 02 / 04" with a progress bar or a
+// centred title, scrolling content, and a footer with the main action.
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
-import Svg, { Path } from 'react-native-svg';
-import { colors, minTouchTarget, space } from '@fresh/ui';
+import { router, useCanGoBack } from 'expo-router';
+import { colors, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { bento, RoundButton } from '@/components/bento';
+
+const STEPS = 4;
 
 type Props = {
   step?: number;
-  /** Big heading. Optional for screens that only use a small header label (headerLabel). */
+  /** Big heading. */
   title?: string;
-  /** Small centred label in the header, used instead of "Step N of 4" (for example "Update stock"). */
+  /** Centred title in the header bar (detail screens such as Update stock). */
   headerLabel?: string;
+  /** Small line under the centred title. */
+  headerNote?: string;
+  /** Extra control on the right of the header. */
+  headerRight?: ReactNode;
   subtitle?: string;
+  /** Tag above the heading, such as "SAFETY FIRST". */
+  eyebrow?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   onBack?: (() => void) | null; // null hides the back button
+  backIcon?: 'back' | 'close';
 };
 
-export function StepScreen({ step, title, headerLabel, subtitle, children, footer, onBack }: Props) {
-  const back = onBack === undefined ? (router.canGoBack() ? () => router.back() : null) : onBack;
+export function StepScreen(p: Props) {
+  const { step, title, headerLabel, headerNote, headerRight, subtitle, eyebrow, children, footer } = p;
+  const canGoBack = useCanGoBack();
+  const back = p.onBack === undefined ? (canGoBack ? () => router.back() : null) : p.onBack;
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <SafeAreaView style={bento.screen} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView style={bento.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
           {back ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} style={styles.back}>
-              <Svg width={22} height={22} viewBox="0 0 24 24" aria-hidden>
-                <Path d="M15 5l-7 7 7 7" stroke={colors.ink} strokeWidth={2.4} fill="none" strokeLinecap="round" />
-              </Svg>
-            </Pressable>
+            <RoundButton icon={p.backIcon ?? 'back'} label={p.backIcon === 'close' ? 'Close' : 'Back'} onPress={back} />
           ) : (
-            <View style={styles.backSpacer} />
+            <View style={styles.spacer} />
           )}
-          {step || headerLabel ? (
-            <AppText variant="body" color="muted" style={styles.stepLabel}>
-              {headerLabel ?? `Step ${step} of 4`}
-            </AppText>
-          ) : null}
-          <View style={styles.backSpacer} />
+          {headerLabel ? (
+            <View style={styles.center}>
+              <AppText variant="section" style={styles.centerText} numberOfLines={1}>
+                {headerLabel}
+              </AppText>
+              {headerNote ? (
+                <AppText variant="mono" color="muted" style={styles.centerText} numberOfLines={1}>
+                  {headerNote}
+                </AppText>
+              ) : null}
+            </View>
+          ) : (
+            <View style={bento.flex} />
+          )}
+          {headerRight ??
+            (step ? (
+              <AppText variant="mono" color="muted">{`Step 0${step} / 0${STEPS}`}</AppText>
+            ) : (
+              <View style={styles.spacer} />
+            ))}
         </View>
+        {step ? (
+          <View
+            style={styles.progress}
+            accessibilityRole="progressbar"
+            accessibilityLabel={`Step ${step} of ${STEPS}`}
+            accessibilityValue={{ min: 1, max: STEPS, now: step }}
+          >
+            {Array.from({ length: STEPS }, (_, i) => (
+              <View key={i} style={[styles.seg, { backgroundColor: i < step ? colors.ink : colors.border }]} />
+            ))}
+          </View>
+        ) : null}
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {title ? (
-            <AppText variant="display" style={styles.title}>
-              {title}
-            </AppText>
+          {eyebrow}
+          {title || subtitle ? (
+            <View style={styles.heads}>
+              {title ? <AppText variant="heading">{title}</AppText> : null}
+              {subtitle ? (
+                <AppText variant="small" color="muted">
+                  {subtitle}
+                </AppText>
+              ) : null}
+            </View>
           ) : null}
-          {subtitle ? <AppText color="muted">{subtitle}</AppText> : null}
           {children}
         </ScrollView>
         {footer ? <View style={styles.footer}>{footer}</View> : null}
@@ -57,32 +95,20 @@ export function StepScreen({ step, title, headerLabel, subtitle, children, foote
   );
 }
 
-const BACK = 52;
-
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.cream },
-  flex: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: space.md,
     paddingHorizontal: space.xl,
-    paddingTop: space.sm,
+    paddingVertical: space.md,
   },
-  back: {
-    width: BACK,
-    height: BACK,
-    minWidth: minTouchTarget,
-    borderRadius: BACK / 2,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backSpacer: { width: BACK, height: BACK },
-  stepLabel: { fontWeight: '600' },
-  content: { padding: space.xl, gap: space.lg, paddingBottom: space.xxl },
-  title: { fontSize: 34, lineHeight: 40 },
+  spacer: { width: minTouchTarget - 4, height: minTouchTarget - 4 },
+  center: { flex: 1 },
+  centerText: { textAlign: 'center' },
+  progress: { flexDirection: 'row', gap: space.xs, paddingHorizontal: space.xl, paddingBottom: space.md },
+  seg: { flex: 1, height: 6, borderRadius: radii.pill },
+  content: { paddingHorizontal: space.xl, paddingTop: space.xs, gap: space.lg, paddingBottom: space.xxl },
+  heads: { gap: space.xs },
   footer: { paddingHorizontal: space.xl, paddingBottom: space.md, paddingTop: space.sm, gap: space.xs },
 });

@@ -92,11 +92,11 @@ export default function Verify() {
         />
       ) : null}
       {!showCode && error ? (
-        <AppText variant="caption" color="tomato" accessibilityLiveRegion="polite">
+        <AppText variant="caption" color="danger" accessibilityLiveRegion="polite">
           {error}
         </AppText>
       ) : null}
-      {info ? <AppText color="basil">{info}</AppText> : null}
+      {info ? <AppText color="success">{info}</AppText> : null}
     </StepScreen>
   );
 }

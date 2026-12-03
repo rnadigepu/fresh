@@ -1,16 +1,17 @@
-// Fridge screen mode (design 18, Milestone 7): the home screen of a paired old phone on the fridge door.
-// Always on (keep awake), dims at night until touched, shifts a few pixels every few minutes against burn-in,
-// shows whether it is synced, and keeps edits made while offline. No health details are shown here.
-import { useEffect, useMemo, useState } from 'react';
+// Fridge Mode (Bento design, Milestone 7). Opens on a person's phone from Home, and is the only home screen of a
+// paired old phone. Always on (keep awake), dims at night until touched, shifts a few pixels against burn-in, shows
+// whether it is synced, and keeps edits made while offline. No health details are shown here.
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import {
-  bestMatchReason,
   burnInOffset,
+  daysUntil,
   fridgeScreenSummary,
   isNight,
+  monthSavings,
   rankRecipes,
   stepFor,
   syncState,
@@ -18,31 +19,37 @@ import {
   withPending,
 } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
-import { colors, radii, space } from '@fresh/ui';
+import { colors, fonts, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { bento, RoundButton, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
+import { Icon, type IconName } from '@/components/icons';
 import { signOut } from '@/lib/auth';
 import { localToday } from '@/lib/dates';
 import { useHousehold } from '@/features/household/household';
 import { useRecipes } from '@/features/recipes/recipes';
+import { useSavingsData } from '@/features/savings/savings';
 import { heartbeat } from '@/features/screen/pairing';
 import { usePendingChanges } from '@/features/screen/pending';
-import { quantityText, Tile } from '@/features/stock/presentation';
+import { formatMoney, itemMeta, Tile } from '@/features/stock/presentation';
 import { useStock, type Item } from '@/features/stock/stock';
 
 const TICK_MS = 15_000;
 const HEARTBEAT_MS = 5 * 60_000;
 const WAKE_MS = 2 * 60_000;
+type Panel = 'use' | 'log' | null;
 
-export default function FridgeScreen() {
+export default function FridgeMode() {
   useKeepAwake();
   const h = useHousehold();
   const s = useStock();
   const r = useRecipes();
+  const d = useSavingsData();
   const q = usePendingChanges();
   const [now, setNow] = useState(() => Date.now());
   const [startedAt] = useState(() => Date.now());
   const [awakeUntil, setAwakeUntil] = useState(0);
+  const [panel, setPanel] = useState<Panel>(null);
 
   // Clock, night dimming and burn-in shift all follow this tick.
   useEffect(() => {
@@ -50,217 +57,214 @@ export default function FridgeScreen() {
     return () => clearInterval(t);
   }, []);
 
-  // Tell the owner's phone this screen is alive, and refresh in case a live update was missed.
+  // Tell the owner's phone a paired screen is alive, and refresh in case a live update was missed.
   const { refresh } = s;
+  const { isScreen } = h;
   useEffect(() => {
-    void heartbeat();
+    if (isScreen) void heartbeat();
     const t = setInterval(() => {
-      void heartbeat();
+      if (isScreen) void heartbeat();
       void refresh();
     }, HEARTBEAT_MS);
     return () => clearInterval(t);
-  }, [refresh]);
+  }, [refresh, isScreen]);
 
-  // Tonight's idea: any cuisine, from the server cache when the fridge has not changed.
-  const { status, load } = r;
+  // Tonight's ideas: any cuisine, from the server cache when the fridge has not changed.
+  const { status, load, safetyComplete } = r;
   useEffect(() => {
-    if (status === 'idle') void load(null);
-  }, [status, load]);
+    if (status === 'idle' && safetyComplete) void load(null);
+  }, [status, load, safetyComplete]);
 
   const today = localToday();
+  const soonDays = appConfig.stock.expirySoonDays;
   const items = useMemo(() => withPending(s.items, q.pending), [s.items, q.pending]);
-  const summary = useMemo(() => fridgeScreenSummary(items, today), [items, today]);
-  const tonight = useMemo(
-    () => rankRecipes(r.recipes, s.items, today, appConfig.stock.expirySoonDays)[0],
-    [r.recipes, s.items, today],
-  );
+  const stocked = useMemo(() => {
+    const days = (i: Item) => daysUntil(i.expiryDate, today) ?? Number.POSITIVE_INFINITY;
+    return items.filter((i) => i.balance > 0).sort((a, b) => days(a) - days(b) || a.name.localeCompare(b.name));
+  }, [items, today]);
+  const soon = stocked.filter((i) => (daysUntil(i.expiryDate, today) ?? Infinity) <= soonDays);
+  const low = useMemo(() => fridgeScreenSummary(items, today).runningLow.length, [items, today]);
+  const ideas = useMemo(() => rankRecipes(r.recipes, s.items, today, soonDays), [r.recipes, s.items, today, soonDays]);
+  const saved = useMemo(() => monthSavings(d.entries, d.items, today).saved.cents, [d.entries, d.items, today]);
+  const toBuy = s.shopping.filter((x) => !x.doneAt).length;
 
   const date = new Date(now);
   const dimmed = isNight(date.getHours()) && now > awakeUntil;
   const offset = burnInOffset((now - startedAt) / 60_000);
   const sync = syncState({ connected: s.connected, lastSyncedAt: s.lastSyncedAt, now, pending: q.pending.length });
-  const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  const day = date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-  const lastSynced = s.lastSyncedAt
-    ? new Date(s.lastSyncedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-    : 'never';
+  const clock = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const step = (i: Item) => Math.min(toBase(stepFor(i.displayUnit), i.displayUnit), i.balance);
 
-  const step = (i: Item) => toBase(stepFor(i.displayUnit), i.displayUnit);
-  const use = summary.useFirst;
-
-  const menu = () =>
-    Alert.alert('This fridge screen', `Paired with ${h.household?.name ?? 'your household'}.`, [
+  const exit = () => {
+    if (!isScreen) return router.canGoBack() ? router.back() : router.replace('/');
+    Alert.alert('Disconnect this phone?', 'It stops showing your fridge. Ask the owner to remove it in Settings too.', [
       { text: 'Keep it', style: 'cancel' },
-      {
-        text: 'Disconnect this phone',
-        style: 'destructive',
-        onPress: () =>
-          Alert.alert(
-            'Disconnect?',
-            'This phone stops showing your fridge. Ask the household owner to remove it in Settings too.',
-            [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Disconnect', style: 'destructive', onPress: () => void signOut() },
-            ],
-          ),
-      },
+      { text: 'Disconnect', style: 'destructive', onPress: () => void signOut() },
     ]);
+  };
+  const toggle = (p: Panel) => setPanel((x) => (x === p ? null : p));
+  const openList = () => (isScreen ? router.push('/screen-shopping') : router.navigate('/shopping'));
+  const openFridge = () => (isScreen ? router.push('/fridge-list') : router.navigate('/fridge'));
+
+  const syncText =
+    sync === 'offline'
+      ? `Offline · last synced ${s.lastSyncedAt ? clock(s.lastSyncedAt) : 'never'}`
+      : sync === 'syncing'
+        ? `Syncing ${q.pending.length} ${q.pending.length === 1 ? 'change' : 'changes'}`
+        : `Synced to ${h.household?.name ?? 'your household'}`;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScrollView
         contentContainerStyle={[styles.content, { transform: [{ translateX: offset.x }, { translateY: offset.y }] }]}
       >
-        <View style={styles.top}>
-          <View style={styles.flex}>
-            <AppText style={styles.clock} accessibilityRole="header">
-              {time}
-            </AppText>
-            <AppText color="muted" style={styles.day}>
-              {day}
+        <View style={bento.between}>
+          <View style={bento.row}>
+            <Tag text="Fridge Mode" tone="lime" pill />
+            <AppText variant="mono" color="onInkMuted">
+              {clock(now)}
             </AppText>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${sync === 'offline' ? `Offline, last synced ${lastSynced}` : sync === 'syncing' ? 'Syncing' : 'Synced'}. Screen options`}
-            onPress={menu}
-            style={[styles.pill, { backgroundColor: sync === 'offline' ? colors.warnTint : colors.okTint }]}
-          >
-            <View
-              aria-hidden
-              style={[styles.pillDot, { backgroundColor: sync === 'offline' ? colors.tomato : colors.basil }]}
-            />
-            <AppText style={[styles.pillText, { color: sync === 'offline' ? colors.ink : colors.basil }]}>
-              {sync === 'offline'
-                ? `Offline · ${lastSynced}`
-                : sync === 'syncing'
-                  ? `Syncing ${q.pending.length}`
-                  : `Synced · ${h.household?.name ?? ''}`}
+          <Pressable accessibilityRole="button" onPress={exit} style={styles.exit}>
+            <Icon name="close" color={colors.onInk} size={14} />
+            <AppText variant="small" color="onInk" style={styles.bold}>
+              Exit
             </AppText>
           </Pressable>
         </View>
 
         {q.failed ? (
           <Pressable onPress={q.clearFailed} style={styles.failed} accessibilityRole="button">
-            <AppText color="tomato">{q.failed} Tap to dismiss.</AppText>
+            <AppText variant="small" color="ink">
+              {q.failed} Tap to dismiss.
+            </AppText>
           </Pressable>
         ) : null}
 
-        {use ? (
-          <View style={styles.useFirst}>
-            <AppText color="tomato" style={styles.kicker}>
-              USE FIRST
-            </AppText>
-            <View style={styles.row}>
-              <Tile name={use.name} category={use.category} icon={use.icon} size={88} />
-              <View style={styles.flex}>
-                <AppText variant="display" style={styles.useName} numberOfLines={2}>
-                  {use.name}
-                </AppText>
-                <AppText color="muted" style={styles.big}>
-                  {quantityText(use.balance, use.dimension, use.displayUnit)} ·{' '}
-                  {use.daysLeft < 0
-                    ? 'past its date'
-                    : use.daysLeft === 0
-                      ? 'today'
-                      : `${use.daysLeft} ${use.daysLeft === 1 ? 'day' : 'days'} left`}
-                </AppText>
-              </View>
-            </View>
-            <View style={styles.row}>
-              <View style={styles.flex}>
-                <Button
-                  label="Used it"
-                  variant="secondary"
-                  onPress={() => q.add({ itemId: use.id, delta: -use.balance, reason: 'used_up' })}
-                />
-              </View>
-              <View style={styles.flex}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => q.add({ itemId: use.id, delta: -use.balance, reason: 'thrown_away' })}
-                  style={styles.threw}
-                >
-                  <AppText color="tomato" style={styles.bold}>
-                    Threw it out
-                  </AppText>
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        ) : null}
-
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <AppText variant="title" style={styles.flex}>
-              Running low
-            </AppText>
-            <Pressable accessibilityRole="button" onPress={() => router.push('/shopping')} style={styles.link}>
-              <AppText color="basil" style={styles.bold}>
-                Shopping list
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint="Opens the full list"
+          onPress={openFridge}
+          style={styles.panel}
+        >
+          <View style={bento.between}>
+            <View style={bento.flex}>
+              <AppText variant="mono" color="onInkMuted">
+                {h.household?.name ?? 'Your fridge'}
               </AppText>
-            </Pressable>
+              <AppText variant="heading" color="onInk">
+                {`${stocked.length} ${stocked.length === 1 ? 'item' : 'items'} · ${soon.length} soon`}
+              </AppText>
+            </View>
+            {saved > 0 ? <Tag text={`~${formatMoney(saved)} saved`} tone="saved" pill /> : null}
           </View>
-          {summary.runningLow.length === 0 ? (
-            <AppText color="muted">Nothing is running low.</AppText>
-          ) : (
-            summary.runningLow.map((i, n) => (
-              <View key={i.id} style={[styles.row, styles.lowRow, n > 0 && styles.divider]}>
-                <Tile name={i.name} category={i.category} icon={i.icon} size={56} />
-                <View style={styles.flex}>
-                  <AppText variant="title">{i.name}</AppText>
-                  <AppText color="tomato">
-                    {i.balance > 0 ? `${quantityText(i.balance, i.dimension, i.displayUnit)} left` : 'None left'}
-                  </AppText>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Less ${i.name}`}
-                  disabled={i.balance <= 0}
-                  onPress={() => q.add({ itemId: i.id, delta: -Math.min(step(i), i.balance), reason: 'used_up' })}
-                  style={[styles.round, styles.minus, i.balance <= 0 && styles.off]}
-                >
-                  <AppText style={styles.sign}>−</AppText>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`More ${i.name}`}
-                  onPress={() => q.add({ itemId: i.id, delta: step(i), reason: 'bought' })}
-                  style={[styles.round, styles.plus]}
-                >
-                  <AppText style={[styles.sign, { color: colors.cream }]}>+</AppText>
-                </Pressable>
-              </View>
-            ))
-          )}
+        </Pressable>
+
+        <Pressable accessibilityRole="button" onPress={() => router.push('/fridge-scan')} style={styles.scan}>
+          <View style={bento.flex}>
+            <AppText variant="mono">Front camera</AppText>
+            <AppText variant="heading">Hold item to scan</AppText>
+          </View>
+          <View style={styles.scanIcon}>
+            <Icon name="camera" color={colors.lime} size={26} />
+          </View>
+        </Pressable>
+
+        <View style={styles.grid}>
+          <ActionTile
+            icon="clock"
+            hot
+            title="Use today"
+            note={
+              soon
+                .slice(0, 2)
+                .map((i) => i.name)
+                .join(' · ') || 'Nothing soon'
+            }
+            selected={panel === 'use'}
+            onPress={() => toggle('use')}
+          />
+          <ActionTile
+            icon="recipes"
+            title="Cook now"
+            note={ideas.length ? `${ideas.length} checked ${ideas.length === 1 ? 'meal' : 'meals'}` : 'No ideas yet'}
+            onPress={() =>
+              ideas[0] ? router.push({ pathname: '/recipe/[id]', params: { id: ideas[0].recipe.id } }) : void load(null)
+            }
+          />
+          <ActionTile
+            icon="minus"
+            title="Log used"
+            note="1-tap deduct"
+            selected={panel === 'log'}
+            onPress={() => toggle('log')}
+          />
+          <ActionTile
+            icon="cart"
+            title="Add to list"
+            note={`${toBuy} on list${low ? ` · ${low} low` : ''}`}
+            onPress={openList}
+          />
         </View>
 
-        {tonight ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: tonight.recipe.id } })}
-            style={styles.tonight}
-          >
-            <View style={styles.flex}>
-              <AppText style={[styles.kicker, { color: colors.cream }]}>TONIGHT</AppText>
-              <AppText variant="heading" style={styles.tonightTitle} numberOfLines={2}>
-                {tonight.recipe.title}
-              </AppText>
-              <AppText style={{ color: colors.cream }}>
-                {tonight.recipe.minutes} min · {bestMatchReason(tonight)}
-              </AppText>
-            </View>
-            <AppText style={styles.chevron}>›</AppText>
-          </Pressable>
+        {panel === 'use' ? (
+          <PanelList empty="Nothing needs using soon.">
+            {soon.slice(0, 6).map((i) => (
+              <View key={i.id} style={styles.useRow}>
+                <ItemLine item={i} today={today} />
+                <View style={bento.row}>
+                  <View style={bento.flex}>
+                    <Button
+                      label="Used it"
+                      variant="lime"
+                      onPress={() => q.add({ itemId: i.id, delta: -i.balance, reason: 'used_up' })}
+                    />
+                  </View>
+                  <View style={bento.flex}>
+                    <Button
+                      label="Threw it out"
+                      variant="secondary"
+                      onPress={() => q.add({ itemId: i.id, delta: -i.balance, reason: 'thrown_away' })}
+                    />
+                  </View>
+                </View>
+              </View>
+            ))}
+          </PanelList>
+        ) : null}
+        {panel === 'log' ? (
+          <PanelList empty="Your fridge is empty.">
+            {stocked.slice(0, 12).map((i) => (
+              <View key={i.id} style={bento.row}>
+                <View style={bento.flex}>
+                  <ItemLine item={i} today={today} />
+                </View>
+                <RoundButton
+                  icon="minus"
+                  label={`Use some ${i.name}`}
+                  tone="panel"
+                  size={52}
+                  onPress={() => q.add({ itemId: i.id, delta: -step(i), reason: 'used_up' })}
+                />
+                <RoundButton
+                  icon="plus"
+                  label={`Add ${i.name}`}
+                  tone="lime"
+                  size={52}
+                  onPress={() =>
+                    q.add({ itemId: i.id, delta: toBase(stepFor(i.displayUnit), i.displayUnit), reason: 'bought' })
+                  }
+                />
+              </View>
+            ))}
+          </PanelList>
         ) : null}
 
-        <View style={styles.row}>
-          <View style={styles.scanBtn}>
-            <Button label="Scan an item" onPress={() => router.push('/fridge-scan')} />
-          </View>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/fridge-list')} style={styles.full}>
-            <AppText style={styles.bold}>Full list</AppText>
-          </Pressable>
+        <View style={styles.sync} accessible accessibilityLabel={syncText}>
+          <View style={[styles.dot, { backgroundColor: sync === 'offline' ? colors.amberTint : colors.lime }]} />
+          <AppText variant="mono" color="onInkMuted">
+            {syncText}
+          </AppText>
         </View>
       </ScrollView>
 
@@ -271,85 +275,138 @@ export default function FridgeScreen() {
           onPress={() => setAwakeUntil(Date.now() + WAKE_MS)}
           style={styles.dim}
         >
-          <AppText style={styles.dimClock}>{time}</AppText>
+          <AppText style={styles.dimClock}>{clock(now)}</AppText>
         </Pressable>
       ) : null}
     </SafeAreaView>
   );
 }
 
-const R = 64;
+function ActionTile({
+  icon,
+  title,
+  note,
+  onPress,
+  hot = false,
+  selected = false,
+}: {
+  icon: IconName;
+  title: string;
+  note: string;
+  onPress: () => void;
+  hot?: boolean;
+  selected?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${note}`}
+      accessibilityState={{ expanded: selected }}
+      onPress={onPress}
+      style={[styles.tile, selected && { borderColor: colors.lime }]}
+    >
+      <View style={[styles.tileIcon, { backgroundColor: hot ? colors.amber : colors.panelRaised }]}>
+        <Icon name={icon} color={hot ? colors.amberTint : colors.lime} size={22} />
+      </View>
+      <View>
+        <AppText variant="section" color="onInk">
+          {title}
+        </AppText>
+        <AppText variant="mono" color="onInkMuted" numberOfLines={2}>
+          {note}
+        </AppText>
+      </View>
+    </Pressable>
+  );
+}
+
+function ItemLine({ item, today }: { item: Item; today: string }) {
+  const days = daysUntil(item.expiryDate, today);
+  const when = days === null ? null : days < 0 ? 'Expired' : days === 0 ? 'Today' : `${days}d left`;
+  return (
+    <View style={bento.row}>
+      <Tile name={item.name} category={item.category} icon={item.icon} size={44} />
+      <View style={bento.flex}>
+        <AppText variant="title" color="onInk">
+          {item.name}
+        </AppText>
+        <AppText variant="mono" color="onInkMuted">
+          {[itemMeta(item), when].filter(Boolean).join(' · ')}
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
+function PanelList({ children, empty }: { children: ReactNode[]; empty: string }) {
+  return (
+    <View style={[styles.panel, styles.list]}>
+      {children.length ? (
+        children
+      ) : (
+        <AppText variant="small" color="onInkMuted">
+          {empty}
+        </AppText>
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.cream },
-  content: { padding: space.xl, gap: space.lg },
-  flex: { flex: 1 },
-  bold: { fontWeight: '700' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  top: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
-  clock: { fontSize: 72, lineHeight: 80, fontWeight: '700' },
-  day: { fontSize: 20 },
-  pill: {
+  safe: { flex: 1, backgroundColor: colors.ink },
+  content: { flexGrow: 1, padding: space.xl, gap: space.lg, justifyContent: 'center' },
+  bold: { fontFamily: fonts.bodyBold },
+  exit: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    borderRadius: radii.pill,
-    paddingHorizontal: space.lg,
     minHeight: 44,
-    maxWidth: '55%',
-  },
-  pillDot: { width: 10, height: 10, borderRadius: 5 },
-  pillText: { fontWeight: '700', flexShrink: 1 },
-  failed: { backgroundColor: colors.alertTint, borderRadius: radii.lg, padding: space.lg },
-  useFirst: { backgroundColor: colors.alertTint, borderRadius: radii.lg + 8, padding: space.xl, gap: space.lg },
-  kicker: { fontWeight: '700', letterSpacing: 1 },
-  useName: { fontSize: 40, lineHeight: 46 },
-  big: { fontSize: 18 },
-  threw: {
-    minHeight: 56,
+    paddingHorizontal: space.lg,
     borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.tomato,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: colors.panelRaised,
   },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
+  failed: { backgroundColor: colors.dangerTint, borderRadius: radii.lg, padding: space.lg },
+  panel: {
+    backgroundColor: colors.panel,
     borderWidth: 1,
-    borderRadius: radii.lg + 8,
-    padding: space.xl,
-    gap: space.sm,
+    borderColor: colors.panelRaised,
+    borderRadius: radii.xl,
+    padding: space.lg,
   },
-  link: { minHeight: 44, justifyContent: 'center' },
-  lowRow: { paddingVertical: space.md },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  round: { width: R, height: R, borderRadius: R / 2, alignItems: 'center', justifyContent: 'center' },
-  minus: { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.border },
-  plus: { backgroundColor: colors.basil },
-  off: { opacity: 0.4 },
-  sign: { fontSize: 30, color: colors.ink },
-  tonight: {
+  list: { gap: space.lg },
+  useRow: { gap: space.md },
+  scan: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    backgroundColor: colors.basil,
-    borderRadius: radii.lg + 8,
-    padding: space.xl,
+    backgroundColor: colors.lime,
+    borderRadius: 24,
+    padding: 24,
   },
-  tonightTitle: { color: colors.cream, fontSize: 28, lineHeight: 34 },
-  chevron: { color: colors.cream, fontSize: 36 },
-  scanBtn: { flex: 2 },
-  full: {
-    flex: 1,
-    minHeight: 56,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+  scanIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  tile: {
+    flexBasis: '46%',
+    flexGrow: 1,
+    minHeight: 136,
+    justifyContent: 'space-between',
+    gap: space.md,
+    backgroundColor: colors.panel,
+    borderWidth: 1,
+    borderColor: colors.panelRaised,
+    borderRadius: radii.xl,
+    padding: space.xl,
+  },
+  tileIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  sync: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
+  dot: { width: 8, height: 8, borderRadius: 4 },
   dim: {
     position: 'absolute',
     top: 0,
@@ -357,9 +414,8 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: colors.ink,
-    opacity: 0.92,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dimClock: { color: colors.muted, fontSize: 56, fontWeight: '700' },
+  dimClock: { color: colors.muted, fontFamily: fonts.heading, fontSize: 56, lineHeight: 64 },
 });

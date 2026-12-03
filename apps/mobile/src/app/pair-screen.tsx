@@ -88,7 +88,7 @@ export default function PairScreen() {
         Codes work once and expire after 10 minutes.
       </AppText>
       {error ? (
-        <AppText color="tomato" accessibilityLiveRegion="polite">
+        <AppText color="danger" accessibilityLiveRegion="polite">
           {error}
         </AppText>
       ) : null}
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   point: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.tomato, marginTop: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger, marginTop: 8 },
   flex: { flex: 1 },
   code: { fontSize: 32, letterSpacing: 6, textAlign: 'center' },
 });

@@ -5,6 +5,8 @@ import { randomUUID } from 'expo-crypto';
 import {
   normaliseItemName,
   parseFoodIcon,
+  parseLocation,
+  type Location,
   type FoodIcon,
   type Dimension,
   type ManualReason,
@@ -21,6 +23,10 @@ export type Item = StockItem & {
   caloriesPer100: number | null;
   /** A picture a person chose; null means automatic from the name. */
   icon: FoodIcon | null;
+  /** Where it is kept; null when not set. */
+  location: Location | null;
+  /** Cents per g, ml or item; null when unknown. An estimate unless it came from a receipt. */
+  unitPriceCents: number | null;
 };
 
 export type ShoppingItem = {
@@ -82,12 +88,14 @@ type StockApi = StockState & {
     entryId?: string,
   ) => Promise<void>;
   removeItem: (itemId: string, reason: 'used_up' | 'thrown_away') => Promise<void>;
+  /** Where the item is kept, or null to clear it. */
+  setItemLocation: (itemId: string, location: Location | null) => Promise<void>;
   /** Choose a picture for an item, or null to go back to automatic. */
   setItemIcon: (itemId: string, icon: FoodIcon | null) => Promise<void>;
   /** Rename an item; its open shopping list lines take the new name too. */
   renameItem: (itemId: string, name: string) => Promise<void>;
   setShoppingDone: (id: string, done: boolean) => Promise<void>;
-  /** Take a line off the shopping list. A low-stock line comes back only if the item runs low again later. */
+  /** Take a line off the shopping list. A low-stock line returns at that item's next stock change if still low. */
   removeShoppingItem: (id: string) => Promise<void>;
   addShoppingItem: (name: string, quantityText: string | null) => Promise<void>;
   confirmScan: (reason: 'scan_confirmed' | 'bought', lines: ScanConfirmLine[]) => Promise<void>;
@@ -145,6 +153,8 @@ export function StockProvider({ children }: { children: ReactNode }) {
         caloriesPer100: r.calories_per_100 === null ? null : Number(r.calories_per_100),
         expiryDate: r.expiry_date,
         icon: parseFoodIcon(r.icon),
+        location: parseLocation(r.location),
+        unitPriceCents: r.unit_price_cents === null ? null : Number(r.unit_price_cents),
         balance: bal.get(r.id) ?? 0,
       })),
       shopping: (shopping.data ?? []).map((r) => ({
@@ -231,6 +241,11 @@ export function StockProvider({ children }: { children: ReactNode }) {
         check(error);
         await refresh();
       },
+      async setItemLocation(itemId, location) {
+        const { error } = await supabase.from('items').update({ location }).eq('id', itemId);
+        check(error);
+        await refresh();
+      },
       async setItemIcon(itemId, icon) {
         const { error } = await supabase
           .from('items')
@@ -247,10 +262,13 @@ export function StockProvider({ children }: { children: ReactNode }) {
         await refresh();
       },
       async removeShoppingItem(id) {
-        // Optimistic: gone at once, then saved.
+        // Optimistic: gone at once, then saved. If saving fails, the line comes straight back.
+        const line = state.shopping.find((x) => x.id === id);
         setState((s) => ({ ...s, shopping: s.shopping.filter((x) => x.id !== id) }));
         const { error } = await supabase.from('shopping_items').delete().eq('id', id);
-        if (error) await refresh();
+        if (error && line) {
+          setState((s) => (s.shopping.some((x) => x.id === id) ? s : { ...s, shopping: [...s.shopping, line] }));
+        }
         check(error);
       },
       async setShoppingDone(id, done) {

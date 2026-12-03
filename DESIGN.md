@@ -1,66 +1,55 @@
 # Fresh: design
 
-Design source of truth: the prototype canvas
-https://claude.ai/artifact/F91xLmH1AgX39K6jgPidYY
+Design source of truth: **Bento Electric**, chosen by the owner on 2026-12-03 (`docs/decisions/0013-bento-redesign.md`).
+The design system and all 18 screens (HTML) are in `docs/design/bento/`. It replaces the tomato, basil and cream
+design; those screenshots stay in `docs/design/screens/` for history only.
 
-The design is **locked as a baseline**. Change it only as a deliberate update. The screens were not visually checked after being written, so expect small layout fixes during the build.
+The design is **locked as a baseline**. Change it only as a deliberate update.
 
 ## Tokens
+All in `packages/ui/src/tokens.ts`. Never hard-code colours in components.
+
 | Token | Value | Use |
 |---|---|---|
-| tomato | #C73E1D | primary action, alerts |
-| basil | #1F6B4A | secondary action, success, active tab |
-| butter | #F6C445 | highlights, scan button, calorie ring |
-| cream | #FFF6EA | app background |
-| ink | #2A1B14 | text |
-| muted | #6E5B4E | secondary text |
-| border | #EBDCCB | card borders |
-| alert tint | #FDE3D8 | low stock background |
-| warn tint | #FCE7A8 | use-soon background |
-| ok tint | #DDF0E4 | fresh background |
+| background | #F5F5F2 | chalk canvas |
+| surface | #FFFFFF | cards |
+| tile | #ECECE8 | quiet tiles, inputs |
+| border | #E0E0DA | 1px card borders |
+| ink | #111211 | text, black focal tiles, primary buttons |
+| muted | #5C5E5A | secondary text |
+| lime | #BEF264 | Fridge Mode, live status, selected, accents on ink |
+| success | #3F6212 | green text |
+| amber, amberTint | #78350F on #FEF3C7 | expiring soon |
+| danger, dangerTint | #BA1A1A on #FFDAD6 | errors, delete |
 
-Type: **Fraunces** (headings, large numbers) and **DM Sans** (body). Touch targets at least 44px. Text must meet 4.5:1 contrast. Icons are stroke SVGs, no emoji in the UI.
+Type: **Space Grotesk** (headings, large numbers), **Inter** (body), **JetBrains Mono** (small capital labels). Touch
+targets 48px (smaller only where the whole row is also tappable). Text meets 4.5:1 contrast (tested). Icons are stroke
+SVGs. Only the floating dock has a shadow. Light only: the system also defines dark colours, which are not built.
 
-Implement these as theme tokens in one file. Never hard-code colours in components.
-
-## Screens (18)
-Sign-up and onboarding:
-1. Welcome ("Stop throwing out food you already bought")
-2. Interactive tour (Scan, Fridge, Cook, Shop tabs)
-3. Household and diet (step 1 of 4)
-4. Allergies and foods to avoid (step 2, required)
-5. Health needs, calorie goal, show-calories switch (step 3, optional)
-6. Tastes and kitchen: cuisines, always-stocked items, cooking time and confidence (step 4)
-
-Core loop:
-7. Home dashboard (calorie ring, macros, use-before-it-spoils, savings, loop strip)
-8. Scan and confirm (fridge photo, editable list)
-9. Receipt scan
-10. Inventory (fridge list, low-stock banner, update and add buttons)
-11. Update stock (item switcher, unit picker, stepper, exact amount, reason, expiry)
-12. Recipe ideas
-13. Cook view (ingredients with kcal, deduction preview)
-14. Recipe steps (timer)
-15. Shopping list
-16. Savings and waste
-17. Upgrade (paywall)
-18. Fridge screen mode (old phone on the fridge door; built in Milestone 7)
+## Screens
+Sign-up: Welcome, Interactive tour, Household (1 of 4), Allergies (2, required), Health goals (3, optional), Tastes (4).
+Core: Home, Scan and confirm, Receipt scan, Fridge stock, Update stock, Recipes, Cook, Steps, Shopping list, Savings,
+Upgrade, Fridge Mode.
 
 ## Navigation
-Bottom bar: **Home, Fridge, Scan (raised gold button), Recipes, Savings**. The shopping list is reached from the fridge low-stock banner and from the loop strip. (The prototype used a four-tab bar on some screens; unify to this five-item bar in the build.)
+Floating dock: **Home, Fridge, Recipes, List**, plus a round **+** with quick actions (Receipt scan, Update stock, Add
+item, Cook, Steps, Fridge Mode). Savings opens from the Home savings tile. Settings opens from the header logo.
+
+## Where the app differs from the Bento screens on purpose
+- **Allergies:** Fish, Wheat and Gluten stay separate choices (the screens drop or merge them). Recipes say
+  "allergy-checked" or "checked for all", never "safe" or "peanut-free".
+- **Recipes:** a cuisine row stays above the list.
+- **Shopping:** no prices; adding items and swipe to delete stay.
+- **Health:** goals are a private note, not sent to the AI.
+- **Numbers:** real data only. No calories until a nutrition source is chosen; shelf location is optional; no
+  "most popular" or scan-limit claims on Upgrade. $3.99 and the 14-day trial are shown only; nothing is charged.
+- **Photos:** the screens use stock photos; the app uses the food icons.
 
 ## Missing screens (design before building)
 Built in Milestone 1 in the existing style, by owner decision (0007): sign-in with email, code entry, join a household, a minimal Settings with delete account. Still to design: permission explainers, empty states, error states, fridge-screen pairing.
 
 Sign-in (Apple, Google, email code), Settings and profile (notifications, units, household members, data export, delete account, fridge screen pairing), camera and push permission explainers, empty states (first launch, no scan results), error states (scan failed, offline), join a household, and fridge-screen pairing.
 
-## Known prototype gaps to fix in the build
-- Tapping a fridge row should open Update stock on **that item** (the prototype always opens Milk).
-- The bottom bar differs between older and newer screens; unify it.
-- All numbers (calories, savings, prices) are placeholders. Prices show as `[YOUR PRICE]`.
-- Food images are coloured shapes; real photos come later.
-- Screenshots of every screen live in `docs/design/screens/` (01-Welcome to 18-FridgeScreen). Headings in them use a fallback serif; the real font is **Fraunces**. A few hero titles (Recipes, Cook, Paywall) touch the decorative circles in the screenshots; give titles safe padding in the build.
-
 ## Rejected options
 - Oak, marble and gold palette was trialled and **rejected**.
-- Copying another calorie app's look was **rejected**. The dashboard borrows only common patterns (calorie ring, macro bars) with a fridge-first twist.
+- Copying another calorie app's look was **rejected**.

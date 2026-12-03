@@ -125,11 +125,11 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   bold: { fontWeight: '700' },
   codeBox: {
-    backgroundColor: colors.cream,
+    backgroundColor: colors.background,
     borderRadius: radii.lg,
     padding: space.lg,
     gap: space.sm,
     alignItems: 'center',
   },
-  code: { fontSize: 40, lineHeight: 48, fontWeight: '700', letterSpacing: 8, color: colors.basil },
+  code: { fontSize: 40, lineHeight: 48, fontWeight: '700', letterSpacing: 8, color: colors.success },
 });

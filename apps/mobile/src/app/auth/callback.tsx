@@ -17,7 +17,7 @@ export default function AuthCallback() {
 
   return (
     <View style={styles.center}>
-      <ActivityIndicator color={colors.basil} />
+      <ActivityIndicator color={colors.success} />
       <AppText color="muted">Signing you in…</AppText>
     </View>
   );
@@ -30,6 +30,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.lg,
     padding: space.xl,
-    backgroundColor: colors.cream,
+    backgroundColor: colors.background,
   },
 });

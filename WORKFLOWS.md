@@ -52,17 +52,17 @@ ARCHITECTURE.md, SECURITY.md, TESTING.md, RELEASE.md   see each file
 ---
 ## B. Product flows
 
-1. **Sign-up:** Welcome, optional tour, then four steps: household and diet; allergies and foods to avoid (required, each with an explicit None); health needs (optional, skippable); tastes and kitchen. Finish leads to the first scan.
+1. **Sign-up:** Welcome, optional tour, then four steps: household; allergies and foods to avoid (required, each with an explicit None); health goals (optional, private); tastes (cuisines, cooking style, diet and flavours). Finish leads to the first scan.
 2. **Scan fridge:** photo, AI proposes items with confidence, user edits and confirms, items saved with default units and expiry.
 3. **Scan receipt:** photo, items parsed with prices, uncertain lines flagged for a check, user adds all to the fridge.
-4. **Fridge:** list with quantity, unit, calories, expiry badge and low badge; filters (All, Expiring, Low).
+4. **Fridge:** list with quantity, unit, shelf, expiry badge and low mark; filters (All, Expiring, Low, category).
 5. **Update stock:** pick item, pick unit, stepper or exact amount, choose reason (Bought, Used up, Thrown away, Correction), expiry for Bought, low-stock warning preview, save or remove.
-6. **Recipes:** ranked by expiring items first, then by how much stock is used; filtered by every household member's diet, allergies and avoided foods; show calories per serving and "need N more".
-7. **Cook:** ingredient list with kcal, preview of deductions, steps with timers, "I cooked this" deducts stock.
-8. **Shopping list:** filled from low stock and recipe gaps; tick off; "I've done the shop" leads to receipt scan.
-9. **Savings:** money and food saved, weekly waste chart, loop progress, use-soon card.
-10. **Paywall:** free tier limits, yearly and monthly plans (prices are placeholders), restore purchase, terms, privacy.
-11. **Tour:** four tappable steps (Scan, Fridge, Cook, Shop), skippable.
+6. **Recipes:** ranked by expiring items first, then by how much stock is used; filtered by every household member's diet, allergies and avoided foods; a cuisine row on top; show "need N more" and estimated savings (calories once a nutrition source is chosen).
+7. **Cook:** ingredient list against the fridge, preview of deductions, steps with timers, "I cooked this" deducts stock.
+8. **Shopping list:** filled from low stock and recipe gaps; add, tick off, swipe left to delete; no prices; "I've done the shop" offers the receipt scan now or later.
+9. **Savings:** money and food saved, weekly rescued chart, recently rescued items.
+10. **Paywall:** one plan, $3.99 a month with a 14-day trial, shown only until store subscriptions exist; then restore purchase, terms, privacy.
+11. **Tour:** three tappable steps (Door, Scan, Cook), skippable.
 
 **Reason codes drive the numbers:** Used up feeds savings; Thrown away feeds waste; Correction changes neither.
 

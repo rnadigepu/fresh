@@ -1,48 +1,56 @@
-// Design tokens from DESIGN.md. The ONLY place colours, fonts and sizes are defined.
-// Components must read from here; never hard-code a colour anywhere else.
+// Design tokens: the "Bento Electric" system chosen by the owner on 2026-12-03 (docs/design/bento/fresh_design_system.md).
+// The ONLY place colours, fonts and sizes are defined. Components must read from here; never hard-code a colour.
 
 export const colors = {
-  tomato: '#C73E1D', // primary action, alerts
-  basil: '#1F6B4A', // secondary action, success, active tab
-  butter: '#F6C445', // highlights, scan button, calorie ring
-  cream: '#FFF6EA', // app background
-  ink: '#2A1B14', // text
-  muted: '#6E5B4E', // secondary text
-  border: '#EBDCCB', // card borders
-  alertTint: '#FDE3D8', // low stock background
-  warnTint: '#FCE7A8', // use-soon background
-  okTint: '#DDF0E4', // fresh background
-  surface: '#FFFFFF', // cards on cream
-  forest: '#163A2C', // Upgrade screen background (design 15)
-  forestRaised: '#2A4D3F', // close button and notes on forest
-  // Decorative illustration shapes only (Welcome screen). Never use for text.
-  leaf: '#7EBF6B',
-  carrot: '#F08A4B',
+  background: '#F5F5F2', // chalk canvas
+  surface: '#FFFFFF', // cards
+  tile: '#ECECE8', // quiet tiles, inputs, inactive chips
+  bar: '#E4E4DE', // resting chart bars and progress tracks
+  border: '#E0E0DA', // 1px card borders
+  outline: '#73756F', // empty checkboxes and radio rings
+  ink: '#111211', // text, and the black focal tiles and primary buttons
+  muted: '#5C5E5A', // secondary text on light
+  onInk: '#FFFFFF', // text on ink
+  onInkMuted: '#A8ABA4', // secondary text on ink
+  panel: '#1A1C19', // cards on an ink screen
+  panelRaised: '#2C2E2A', // round buttons on an ink screen
+  lime: '#BEF264', // Fridge Mode, live status, selected; also accents on ink
+  success: '#3F6212', // green text on light
+  amber: '#78350F', // expiring-soon text
+  amberTint: '#FEF3C7', // expiring-soon background
+  danger: '#BA1A1A', // errors and destructive actions
+  dangerTint: '#FFDAD6', // error background
 } as const;
 
 export type ColorToken = keyof typeof colors;
 
 // Font family names as registered by the app's font loader (see apps/mobile/src/app/_layout.tsx).
 export const fonts = {
-  heading: 'Fraunces_600SemiBold',
-  headingBold: 'Fraunces_700Bold',
-  body: 'DMSans_400Regular',
-  bodyMedium: 'DMSans_500Medium',
-  bodyBold: 'DMSans_700Bold',
+  heading: 'SpaceGrotesk_700Bold',
+  body: 'Inter_400Regular',
+  bodyMedium: 'Inter_500Medium',
+  bodyBold: 'Inter_600SemiBold',
+  mono: 'JetBrainsMono_600SemiBold',
 } as const;
 
 export const fontSizes = {
-  caption: 13,
+  mono: 11,
+  caption: 12,
+  small: 14,
   body: 16,
-  title: 20,
-  heading: 28,
-  display: 40,
+  title: 16,
+  section: 18,
+  heading: 24,
+  display: 28,
 } as const;
 
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 32 } as const;
 
-export const radii = { sm: 8, md: 14, lg: 20, pill: 999 } as const;
+export const radii = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;
 
-// Accessibility minimums from DESIGN.md.
-export const minTouchTarget = 44;
+// Accessibility minimums (48, from the Bento design system).
+export const minTouchTarget = 48;
 export const minContrastRatio = 4.5;
+
+/** The floating dock is the only thing with a shadow. */
+export const dockShadow = '0px 6px 18px rgba(17, 18, 17, 0.12)';

@@ -1,24 +1,31 @@
-import { ActivityIndicator, Pressable, StyleSheet, type PressableProps } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 import { colors, fonts, fontSizes, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { Icon, type IconName } from '@/components/icons';
 
-type Variant = 'primary' | 'secondary' | 'text' | 'danger';
+type Variant = 'primary' | 'secondary' | 'lime' | 'text' | 'danger';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
   variant?: Variant;
   busy?: boolean;
+  /** Shown after the label, in lime on the black button. */
+  icon?: IconName;
+  /** Shown before the label. */
+  leftIcon?: IconName;
 };
 
-const bg: Record<Variant, string> = {
-  primary: colors.tomato,
-  secondary: colors.basil,
-  text: 'transparent',
-  danger: 'transparent',
+const look: Record<Variant, { bg: string; fg: string; accent: string; border?: string }> = {
+  primary: { bg: colors.ink, fg: colors.onInk, accent: colors.lime },
+  secondary: { bg: colors.surface, fg: colors.ink, accent: colors.ink, border: colors.border },
+  lime: { bg: colors.lime, fg: colors.ink, accent: colors.ink },
+  text: { bg: 'transparent', fg: colors.ink, accent: colors.ink },
+  danger: { bg: 'transparent', fg: colors.danger, accent: colors.danger },
 };
 
-export function Button({ label, variant = 'primary', busy = false, disabled, ...rest }: Props) {
-  const filled = variant === 'primary' || variant === 'secondary';
+export function Button({ label, variant = 'primary', busy = false, disabled, icon, leftIcon, ...rest }: Props) {
+  const l = look[variant];
+  const filled = variant !== 'text' && variant !== 'danger';
   const off = disabled || busy;
   return (
     <Pressable
@@ -28,25 +35,27 @@ export function Button({ label, variant = 'primary', busy = false, disabled, ...
       style={({ pressed }) => [
         styles.base,
         filled && styles.filled,
-        { backgroundColor: bg[variant], opacity: off ? 0.5 : pressed ? 0.85 : 1 },
+        l.border ? { borderWidth: 1, borderColor: l.border } : null,
+        { backgroundColor: l.bg, opacity: off ? 0.5 : pressed ? 0.85 : 1 },
       ]}
       {...rest}
     >
       {busy ? (
-        <ActivityIndicator color={filled ? colors.cream : colors.ink} />
+        <ActivityIndicator color={l.fg} />
       ) : (
-        <AppText
-          style={[styles.label, { color: filled ? colors.cream : variant === 'danger' ? colors.tomato : colors.ink }]}
-        >
-          {label}
-        </AppText>
+        <View style={styles.row}>
+          {leftIcon ? <Icon name={leftIcon} color={l.accent} size={20} /> : null}
+          <AppText style={[styles.label, { color: l.fg }]}>{label}</AppText>
+          {icon ? <Icon name={icon} color={l.accent} size={20} /> : null}
+        </View>
       )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  base: { minHeight: minTouchTarget, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xl },
-  filled: { minHeight: 56, borderRadius: radii.pill },
-  label: { fontFamily: fonts.bodyBold, fontSize: fontSizes.body + 1 },
+  base: { minHeight: minTouchTarget, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg },
+  filled: { borderRadius: radii.pill },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  label: { fontFamily: fonts.bodyBold, fontSize: fontSizes.small + 1, textAlign: 'center', flexShrink: 1 },
 });

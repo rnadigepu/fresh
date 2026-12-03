@@ -1,29 +1,24 @@
-// Fridge screen > Full list: the normal fridge list, with a large way back to the fridge screen.
-import { StyleSheet, View } from 'react-native';
+// Paired fridge screen > Full list: the normal screen, with a large way back to Fridge Mode.
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { colors, space } from '@fresh/ui';
+import { space } from '@fresh/ui';
+import { bento } from '@/components/bento';
 import { Button } from '@/components/button';
-import Fridge from './(tabs)/fridge';
+import Inner from './(tabs)/fridge';
 
-export default function FridgeList() {
+export default function Screen() {
   return (
-    <View style={styles.flex}>
-      <View style={styles.flex}>
-        <Fridge />
+    <View style={bento.screen}>
+      <View style={bento.flex}>
+        <Inner />
       </View>
-      <SafeAreaView edges={['bottom']} style={styles.bar}>
+      <SafeAreaView edges={['bottom']} style={{ padding: space.xl }}>
         <Button
-          label="Back to fridge screen"
-          variant="secondary"
+          label="Back to Fridge Mode"
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/fridge-screen'))}
         />
       </SafeAreaView>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.cream },
-  bar: { paddingHorizontal: space.xl, paddingTop: space.sm, backgroundColor: colors.cream },
-});

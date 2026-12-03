@@ -4,8 +4,9 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
-import { Fraunces_600SemiBold, Fraunces_700Bold } from '@expo-google-fonts/fraunces';
-import { DMSans_400Regular, DMSans_500Medium, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
+import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { JetBrainsMono_600SemiBold } from '@expo-google-fonts/jetbrains-mono';
 import { colors, space } from '@fresh/ui';
 import { SessionProvider, useSession } from '@/lib/auth';
 import { supabaseConfigured } from '@/lib/supabase';
@@ -20,11 +21,11 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   // Keys must match the family names in packages/ui/src/tokens.ts.
   const [loaded, error] = useFonts({
-    Fraunces_600SemiBold,
-    Fraunces_700Bold,
-    DMSans_400Regular,
-    DMSans_500Medium,
-    DMSans_700Bold,
+    SpaceGrotesk_700Bold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    JetBrainsMono_600SemiBold,
   });
   if (!loaded && !error) return null;
 
@@ -48,7 +49,9 @@ function Gate() {
   const { session, loading: sessionLoading, linkPending, linkError, clearLinkError } = useSession();
   const household = useHousehold();
   const signedIn = !!session;
-  const loading = sessionLoading || linkPending || (signedIn && household.loading);
+  // Until this person's own data has arrived, show neither sign-up nor the main app.
+  const waiting = signedIn && !household.error && household.userId !== session.user.id;
+  const loading = sessionLoading || linkPending || waiting || (signedIn && household.loading);
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
@@ -61,7 +64,7 @@ function Gate() {
   if (loading)
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.basil} />
+        <ActivityIndicator color={colors.success} />
       </View>
     );
   if (!signedIn && linkError) {
@@ -80,7 +83,7 @@ function Gate() {
   const person = signedIn && !anonymous && household.step === 'done' && !household.isScreen;
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
@@ -90,11 +93,6 @@ function Gate() {
       <Stack.Protected guard={onboarding}>
         <Stack.Screen name="(onboarding)" />
       </Stack.Protected>
-      <Stack.Protected guard={screen}>
-        <Stack.Screen name="fridge-screen" />
-        <Stack.Screen name="fridge-scan" options={{ presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="fridge-list" />
-      </Stack.Protected>
       <Stack.Protected guard={person}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
@@ -102,14 +100,20 @@ function Gate() {
         <Stack.Screen name="edit-safety" />
         <Stack.Screen name="edit-tastes" />
       </Stack.Protected>
+      {/* First here, so a paired fridge screen opens on it. A person's phone opens it as Fridge Mode. */}
       <Stack.Protected guard={person || screen}>
+        <Stack.Screen name="fridge-screen" />
+        <Stack.Screen name="fridge-scan" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="receipt" options={{ presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="shopping" />
         <Stack.Screen name="add-item" options={{ presentation: 'modal' }} />
         <Stack.Screen name="stock/[itemId]" />
         <Stack.Screen name="recipe/[id]/index" />
         <Stack.Screen name="recipe/[id]/steps" />
+      </Stack.Protected>
+      <Stack.Protected guard={screen}>
+        <Stack.Screen name="fridge-list" />
+        <Stack.Screen name="screen-shopping" />
       </Stack.Protected>
       <Stack.Screen name="tour" />
       <Stack.Screen name="auth/callback" />
@@ -131,7 +135,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.cream,
+    backgroundColor: colors.background,
     padding: space.xl,
     gap: space.lg,
   },

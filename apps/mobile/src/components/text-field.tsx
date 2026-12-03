@@ -8,7 +8,7 @@ export function TextField({ label, error, style, ...rest }: Props) {
   return (
     <View style={styles.wrap}>
       {label ? (
-        <AppText variant="title" style={styles.label}>
+        <AppText variant="mono" color="muted">
           {label}
         </AppText>
       ) : null}
@@ -19,7 +19,7 @@ export function TextField({ label, error, style, ...rest }: Props) {
         {...rest}
       />
       {error ? (
-        <AppText variant="caption" color="tomato" accessibilityLiveRegion="polite">
+        <AppText variant="caption" color="danger" accessibilityLiveRegion="polite">
           {error}
         </AppText>
       ) : null}
@@ -29,17 +29,16 @@ export function TextField({ label, error, style, ...rest }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { gap: space.sm },
-  label: { fontSize: fontSizes.body + 1 },
   input: {
-    minHeight: minTouchTarget + 12,
-    borderRadius: radii.pill,
+    minHeight: minTouchTarget + 4,
+    borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    paddingHorizontal: space.xl,
+    paddingHorizontal: space.lg,
     fontFamily: fonts.body,
-    fontSize: fontSizes.body + 1,
+    fontSize: fontSizes.body,
     color: colors.ink,
   },
-  inputError: { borderColor: colors.tomato },
+  inputError: { borderColor: colors.danger },
 });

@@ -163,3 +163,15 @@ test('a recipe with clean names, tags and steps is still kept', () => {
   };
   assert.equal(filterRecipes([r], [nutAllergic, milkAllergic, vegetarian, noMushrooms]).safe.length, 1);
 });
+
+test('no red meat: beef and pork are out, chicken and fish are fine', () => {
+  const m: MemberProfile = { memberId: 'nr', allergies: [], avoidedFoods: [], diets: ['no_red_meat'] };
+  const r = (id: string, name: string): Recipe => ({
+    id, title: 'Dinner', ingredients: [{ name, allergens: [], compatibleDiets: ['no_red_meat'] }],
+  });
+  const out = filterRecipes([r('a', 'beef strips'), r('b', 'bacon'), r('c', 'chicken thighs'), r('d', 'salmon')], [m]);
+  assert.deepEqual(out.safe.map((x) => x.id), ['c', 'd']);
+  // An untagged ingredient is unknown, so it is unsafe for a diet.
+  const untagged: Recipe = { id: 'e', title: 'Rice', ingredients: [{ name: 'rice', allergens: [] }] };
+  assert.equal(filterRecipes([untagged], [m]).safe.length, 0);
+});

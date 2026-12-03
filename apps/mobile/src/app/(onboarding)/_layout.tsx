@@ -16,5 +16,5 @@ export default function OnboardingLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }} />;
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />;
 }

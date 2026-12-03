@@ -1,0 +1,290 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Steps — Fresh</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#3F6212',
+        'warning': '#F59E0B',
+        'light-primary': '#111211',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#262825',
+        'light-on-primary-container': '#BEF264',
+        'light-secondary': '#3F6212',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#BEF264',
+        'light-on-secondary-container': '#111211',
+        'light-tertiary': '#78350F',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FEF3C7',
+        'light-on-tertiary-container': '#78350F',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F5F5F2',
+        'light-on-background': '#111211',
+        'light-surface': '#F5F5F2',
+        'light-surface-dim': '#E0E0DA',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#ECECE8',
+        'light-surface-container': '#E4E4DE',
+        'light-surface-container-high': '#DCDCD5',
+        'light-surface-container-highest': '#D4D4CC',
+        'light-on-surface': '#111211',
+        'light-surface-variant': '#E4E4DE',
+        'light-on-surface-variant': '#5C5E5A',
+        'light-outline': '#73756F',
+        'light-outline-variant': '#E0E0DA',
+        'light-inverse-surface': '#111211',
+        'light-inverse-on-surface': '#F5F5F2',
+        'light-inverse-primary': '#BEF264',
+        'dark-primary': '#BEF264',
+        'dark-on-primary': '#111211',
+        'dark-primary-container': '#262825',
+        'dark-on-primary-container': '#BEF264',
+        'dark-secondary': '#A3E635',
+        'dark-on-secondary': '#1A2E05',
+        'dark-secondary-container': '#365314',
+        'dark-on-secondary-container': '#ECFCCB',
+        'dark-tertiary': '#FCD34D',
+        'dark-on-tertiary': '#451A03',
+        'dark-tertiary-container': '#78350F',
+        'dark-on-tertiary-container': '#FEF3C7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111211',
+        'dark-on-background': '#F5F5F2',
+        'dark-surface': '#111211',
+        'dark-surface-dim': '#0B0C0B',
+        'dark-surface-bright': '#262825',
+        'dark-surface-container-lowest': '#0B0C0B',
+        'dark-surface-container-low': '#1A1C19',
+        'dark-surface-container': '#222420',
+        'dark-surface-container-high': '#2C2E2A',
+        'dark-surface-container-highest': '#363834',
+        'dark-on-surface': '#F5F5F2',
+        'dark-surface-variant': '#2C2E2A',
+        'dark-on-surface-variant': '#A8ABA4',
+        'dark-outline': '#73756F',
+        'dark-outline-variant': '#2C2E2A',
+        'dark-inverse-surface': '#F5F5F2',
+        'dark-inverse-on-surface': '#111211',
+        'dark-inverse-primary': '#3F6212',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-light-surface flex flex-col justify-between px-page-margin py-gutter-lg gap-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Recipe Header -->
+    <header class="flex items-center justify-between gap-gutter-md">
+      <a href="../cook/Cook.html" aria-label="Back to recipe" class="w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+      </a>
+      <div class="text-center">
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Spinach &amp; Egg Skillet</h1>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">4 STEPS · 15 MIN · 340 KCAL</span>
+      </div>
+      <span class="w-10"></span>
+    </header>
+
+    <!-- Whole-Recipe Timer + Full Step List -->
+    <main class="flex flex-col gap-gutter-lg flex-1">
+
+      <!-- Whole-Recipe Timer Bento Tile -->
+      <section class="rounded-lg bg-light-primary text-light-on-primary p-4 flex items-center justify-between gap-gutter-md">
+        <div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant uppercase">WHOLE RECIPE TIMER</span>
+          <p id="timer-display" data-design-text-token="display-lg-mobile" class="font-mono text-display-lg-mobile text-light-on-primary tabular-nums mt-0.5">15:00</p>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" onclick="resetTimer()" aria-label="Reset timer" class="w-11 h-11 rounded-full bg-light-primary-container text-light-on-primary flex items-center justify-center hover:opacity-90">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">replay</span>
+          </button>
+          <button type="button" onclick="toggleTimer(this)" class="h-11 px-4 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+            <span>Start</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- All Steps on One Page -->
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant uppercase">ALL STEPS</span>
+          <span id="steps-progress" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-secondary tabular-nums">0 / 4 DONE</span>
+        </div>
+
+        <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant divide-y divide-light-outline-variant overflow-hidden">
+          <label class="p-4 flex items-start gap-gutter-md cursor-pointer">
+            <input type="checkbox" onchange="updateProgress()" class="step-check mt-0.5 w-5 h-5 rounded-sm text-light-primary border-light-outline-variant focus:ring-light-primary">
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">STEP 01 · PREP</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface text-pretty">Warm 1 tbsp olive oil in a medium skillet over medium heat.</p>
+            </div>
+          </label>
+
+          <label class="p-4 flex items-start gap-gutter-md cursor-pointer">
+            <input type="checkbox" onchange="updateProgress()" class="step-check mt-0.5 w-5 h-5 rounded-sm text-light-primary border-light-outline-variant focus:ring-light-primary">
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">STEP 02 · WILT SPINACH</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface text-pretty">Toss in 250g baby spinach with a pinch of salt and stir until bright green.</p>
+            </div>
+          </label>
+
+          <label class="p-4 flex items-start gap-gutter-md cursor-pointer">
+            <input type="checkbox" onchange="updateProgress()" class="step-check mt-0.5 w-5 h-5 rounded-sm text-light-primary border-light-outline-variant focus:ring-light-primary">
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">STEP 03 · ADD TOMATOES &amp; EGGS</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface text-pretty">Scatter in 100g halved cherry tomatoes, make two wells, and crack in 2 eggs.</p>
+            </div>
+          </label>
+
+          <label class="p-4 flex items-start gap-gutter-md cursor-pointer">
+            <input type="checkbox" onchange="updateProgress()" class="step-check mt-0.5 w-5 h-5 rounded-sm text-light-primary border-light-outline-variant focus:ring-light-primary">
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">STEP 04 · COVER &amp; SERVE</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface text-pretty">Cover for 4–5 min until egg whites set, then serve warm.</p>
+            </div>
+          </label>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Primary Finish Action -->
+    <footer class="pt-gutter-xs">
+      <button type="button" onclick="finishCooking(this)" class="w-full min-h-12 px-6 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg inline-flex items-center justify-center gap-2 hover:bg-light-primary-container transition-colors duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-title-md text-light-on-primary-container" aria-hidden="true">check_circle</span>
+        <span>I cooked this · Deduct ingredients</span>
+      </button>
+    </footer>
+
+  </div>
+  <script>
+    let secondsLeft = 15 * 60;
+    let timerId = null;
+
+    function renderTimer() {
+      const m = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+      const s = String(secondsLeft % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = m + ':' + s;
+    }
+
+    function toggleTimer(btn) {
+      const spans = btn.querySelectorAll('span');
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+        spans[0].textContent = 'play_arrow';
+        spans[1].textContent = 'Start';
+      } else {
+        spans[0].textContent = 'pause';
+        spans[1].textContent = 'Pause';
+        timerId = setInterval(() => {
+          if (secondsLeft > 0) {
+            secondsLeft -= 1;
+            renderTimer();
+          } else {
+            clearInterval(timerId);
+            timerId = null;
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      secondsLeft = 15 * 60;
+      renderTimer();
+    }
+
+    function updateProgress() {
+      const checks = document.querySelectorAll('.step-check');
+      const done = Array.from(checks).filter(c => c.checked).length;
+      document.getElementById('steps-progress').textContent = done + ' / ' + checks.length + ' DONE';
+    }
+
+    function finishCooking(btn) {
+      btn.classList.remove('bg-light-primary', 'text-light-on-primary');
+      btn.classList.add('bg-light-secondary-container', 'text-light-on-secondary-container');
+      btn.innerHTML = '<span class="material-symbols-outlined text-title-md" aria-hidden="true">task_alt</span><span>Stock updated · Saved $3.50</span>';
+    }
+  </script>
+
+
+</body></html>

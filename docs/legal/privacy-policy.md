@@ -12,7 +12,7 @@ Who we are: [COMPANY NAME], [ADDRESS]. Contact: [SUPPORT EMAIL].
 - We collect only what the app needs to do that. We do not sell your data, show ads or track you across other apps.
 - Photos you scan are read once and never stored.
 - Allergies and foods to avoid are shared with your household, because recipes must be safe for everyone.
-  Health conditions are private to you.
+  Health goals and conditions are private to you.
 - You can delete your account and data from inside the app at any time.
 
 ## What we collect, and why
@@ -22,9 +22,9 @@ Who we are: [COMPANY NAME], [ADDRESS]. Contact: [SUPPORT EMAIL].
 | Your name in the household | So members know who is who | Your household |
 | Household name, members and invites | To share one fridge between people | Your household |
 | Allergies, foods to avoid and diets, for you and for people without an account (for example children) | To keep unsafe food out of recipe suggestions | Your household |
-| Optional health conditions and daily calorie goal | Only if you add them, to tailor suggestions | You only (the household owner for people without an account) |
-| Tastes: cuisines you like, kitchen staples, cooking time and confidence | To make recipes feel like yours | Your household |
-| Fridge items: names, amounts, categories, expiry dates, prices from receipts and typical-price estimates | To track your fridge and estimate savings | Your household |
+| Optional nutrition goals (and health conditions or a calorie goal, if you gave them earlier) | Only if you add them. A private note: they do not change suggestions yet | You only (the household owner for people without an account) |
+| Tastes: cuisines, cooking styles and flavours you like, kitchen staples, cooking time and confidence | To make recipes feel like yours | Your household |
+| Fridge items: names, amounts, categories, expiry dates, shelf (optional), prices from receipts and typical-price estimates | To track your fridge and estimate savings | Your household |
 | History of stock changes (bought, used up, cooked, thrown away, corrected) | To keep amounts right and show savings and waste | Your household |
 | Shopping list | To remind you what to buy | Your household |
 | Recipe ideas made for your household (kept up to 7 days) | To avoid asking the AI again for the same fridge | Your household |
@@ -41,7 +41,7 @@ Fresh uses Claude, an AI model by Anthropic, to:
 - estimate typical prices for food without a receipt price.
 
 What is sent: the photo (for scans), fridge item names and amounts, and your household's allergies, foods to avoid,
-diets and tastes **without anyone's name**. Health conditions and calorie goals are never sent.
+diets and tastes (including cooking styles and flavours) **without anyone's name**. Nutrition goals, health conditions and calorie goals are never sent.
 Anthropic processes this to return the answer under its commercial terms. [VERIFY with legal: Anthropic's current
 commercial terms on data retention and on not using API data for model training.]
 
@@ -78,4 +78,4 @@ We will tell you in the app before any change that affects how your data is used
 
 ---
 ### How this was written (remove before publishing)
-Based on the database migrations in `supabase/migrations`, the edge functions in `supabase/functions` (scan, recipes, prices) and `SECURITY.md`, as of 2026-12-02. Re-check before launch if anything new is collected, for example push tokens (Milestone 5 part 2) or crash reports.
+Based on the database migrations in `supabase/migrations`, the edge functions in `supabase/functions` (scan, recipes, prices) and `SECURITY.md`, as of 2026-12-03. Re-check before launch if anything new is collected, for example push tokens (Milestone 5 part 2) or crash reports.

@@ -307,3 +307,15 @@ export function householdCuisines(people: readonly { tastes: { cuisines: readonl
   }
   return [...votes.keys()].sort((a, b) => votes.get(b)! - votes.get(a)! || CUISINES.indexOf(a) - CUISINES.indexOf(b));
 }
+
+/**
+ * Estimated value of the soon-to-expire food this recipe uses ("Saves $3.50"). Never more than is in the fridge.
+ * 0 when nothing it uses is about to expire or has a price.
+ */
+export function rescueValueCents(r: RankedRecipe, unitPriceCents: ReadonlyMap<string, number | null>): number {
+  const soon = new Set(r.usesExpiring.map((i) => i.id));
+  const total = planRecipeCook(r.matches)
+    .lines.filter((l) => soon.has(l.itemId))
+    .reduce((sum, l) => sum + -l.deltaBase * (unitPriceCents.get(l.itemId) ?? 0), 0);
+  return Math.round(total);
+}

@@ -1,184 +1,182 @@
-// Home (design 17), first real version. Calorie ring and macros wait for a nutrition data source (owner
-// decision); "Saved this month" arrives with savings in Milestone 5.
+// Home (Bento design): what you saved, Fridge Mode, scanning, what to use first, and tonight's idea. Savings are the
+// household's real estimate. Recipe ideas show here once loaded; they are not fetched just for opening the app.
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Link, router } from 'expo-router';
-import { daysUntil, filterInventory } from '@fresh/domain';
+import { router } from 'expo-router';
+import { daysUntil, filterInventory, monthSavings, rankRecipes, rescuedCount } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
 import { colors, fonts, minTouchTarget, radii, space } from '@fresh/ui';
+import { AppHeader } from '@/components/app-header';
 import { AppText } from '@/components/app-text';
+import { bento, Card, ListCard, rowStyle, Tag } from '@/components/bento';
+import { Button } from '@/components/button';
+import { Icon } from '@/components/icons';
 import { useHousehold } from '@/features/household/household';
+import { RecipeCard } from '@/features/recipes/recipe-card';
+import { useRecipes } from '@/features/recipes/recipes';
+import { useSavingsData } from '@/features/savings/savings';
+import { ExpiryTag, formatMoney, itemMeta, Tile } from '@/features/stock/presentation';
 import { useStock } from '@/features/stock/stock';
-import { itemIsLow, quantityText } from '@/features/stock/presentation';
-import { screens } from '@/features/dev/screen-index';
 import { localToday } from '@/lib/dates';
-
-function greeting(hour: number): string {
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
-}
 
 export default function Home() {
   const h = useHousehold();
   const s = useStock();
+  const r = useRecipes();
+  const d = useSavingsData();
   const today = localToday();
-  const now = new Date();
+  const soonDays = appConfig.stock.expirySoonDays;
 
-  const useSoon = useMemo(() => {
-    const ids = filterInventory(s.items, 'expiring', today, appConfig.stock.expirySoonDays).map((i) => i.id);
-    return ids.map((id) => s.items.find((i) => i.id === id)!).slice(0, 6);
-  }, [s.items, today]);
-  const lowCount = s.items.filter(itemIsLow).length;
-  const openShopping = s.shopping.filter((x) => !x.doneAt).length;
+  const month = useMemo(() => monthSavings(d.entries, d.items, today), [d.entries, d.items, today]);
+  const rescued = rescuedCount(d.entries, `${today.slice(0, 7)}-01`, today);
+  const useFirst = useMemo(() => {
+    const ids = filterInventory(
+      s.items.filter((i) => i.balance > 0),
+      'expiring',
+      today,
+      soonDays,
+    ).map((i) => i.id);
+    return ids.map((id) => s.items.find((i) => i.id === id)!).slice(0, 3);
+  }, [s.items, today, soonDays]);
+  const best = useMemo(
+    () => rankRecipes(r.recipes, s.items, today, soonDays)[0],
+    [r.recipes, s.items, today, soonDays],
+  );
+  const hasAllergies = h.people.some((p) => p.allergies.length > 0);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <View style={styles.flex}>
-            <AppText color="muted">
-              {now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
-            </AppText>
-            <AppText variant="display" style={styles.title}>
-              {greeting(now.getHours())}
-            </AppText>
-          </View>
+    <SafeAreaView style={bento.screen} edges={['top']}>
+      <AppHeader />
+      <ScrollView
+        contentContainerStyle={bento.tabContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={false}
+            onRefresh={() => void Promise.all([s.refresh(), d.reload()])}
+            tintColor={colors.ink}
+          />
+        }
+      >
+        <View style={styles.tiles}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Settings"
-            onPress={() => router.push('/settings')}
-            style={styles.avatar}
+            accessibilityLabel={`Saved this month, about ${formatMoney(month.saved.cents)}. Open savings`}
+            onPress={() => router.navigate('/savings')}
+            style={[bento.inkTile, bento.flex]}
           >
-            <AppText style={styles.initial}>{(h.me?.displayName || '?').charAt(0).toUpperCase()}</AppText>
+            <View style={bento.between}>
+              <AppText variant="mono" color="onInkMuted">
+                Saved / mo
+              </AppText>
+              <Icon name="trend" color={colors.lime} size={18} />
+            </View>
+            <AppText style={styles.big} color="onInk" numberOfLines={1} adjustsFontSizeToFit>
+              {month.saved.cents > 0 ? `~${formatMoney(month.saved.cents)}` : '—'}
+            </AppText>
+            <AppText variant="caption" color="onInkMuted">
+              {rescued ? `${rescued} ${rescued === 1 ? 'item' : 'items'} rescued` : 'Use food to see savings'}
+            </AppText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Fridge Mode. Open the door display on this phone"
+            onPress={() => router.push('/fridge-screen')}
+            style={[bento.limeTile, bento.flex]}
+          >
+            <View style={bento.between}>
+              <AppText variant="mono">Fridge mode</AppText>
+              <Icon name="tablet" color={colors.ink} size={18} />
+            </View>
+            <View style={bento.push}>
+              <AppText variant="section">Door display</AppText>
+              <AppText variant="caption">Tap to mount phone</AppText>
+            </View>
           </Pressable>
         </View>
 
-        <View style={styles.sectionHead}>
-          <AppText variant="title" style={styles.flex}>
-            Use before it spoils
-          </AppText>
-          <Link href="/recipes" asChild>
-            <Pressable accessibilityRole="link" style={styles.link}>
-              <AppText color="basil" style={styles.bold}>
-                See recipes
-              </AppText>
-            </Pressable>
-          </Link>
+        <Card style={styles.scan}>
+          <View style={bento.flex}>
+            <Button label="Scan fridge" leftIcon="camera" onPress={() => router.push('/scan')} />
+          </View>
+          <View style={bento.flex}>
+            <Button
+              label="Scan receipt"
+              variant="secondary"
+              leftIcon="receipt"
+              onPress={() => router.push('/receipt')}
+            />
+          </View>
+        </Card>
+
+        <View style={bento.between}>
+          <AppText variant="section">Use first</AppText>
+          {s.items.length ? (
+            <AppText variant="mono" color="muted">{`${useFirst.length} of ${s.items.length} items`}</AppText>
+          ) : null}
         </View>
-        {useSoon.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards}>
-            {useSoon.map((item) => {
-              const d = daysUntil(item.expiryDate, today) ?? 0;
-              const urgent = d <= 1;
-              return (
-                <Pressable
-                  key={item.id}
-                  accessibilityRole="button"
-                  onPress={() => router.push({ pathname: '/stock/[itemId]', params: { itemId: item.id } })}
-                  style={[styles.soon, { backgroundColor: urgent ? colors.alertTint : colors.warnTint }]}
-                >
-                  <AppText color={urgent ? 'tomato' : 'ink'} style={styles.bold}>
-                    {d < 0 ? 'Expired' : d === 0 ? 'Today' : `${d} ${d === 1 ? 'day' : 'days'} left`}
+        {useFirst.length > 0 ? (
+          <ListCard>
+            {useFirst.map((item, i) => (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityHint="Opens Update stock"
+                onPress={() => router.push({ pathname: '/stock/[itemId]', params: { itemId: item.id } })}
+                style={rowStyle(i)}
+              >
+                <Tile
+                  name={item.name}
+                  category={item.category}
+                  icon={item.icon}
+                  background={(daysUntil(item.expiryDate, today) ?? 9) <= 1 ? colors.amberTint : colors.tile}
+                />
+                <View style={bento.flex}>
+                  <AppText variant="title">{item.name}</AppText>
+                  <AppText variant="mono" color="muted">
+                    {itemMeta(item)}
                   </AppText>
-                  <AppText variant="title" numberOfLines={1}>
-                    {item.name}
-                  </AppText>
-                  <AppText color="muted">{quantityText(item.balance, item.dimension, item.displayUnit)}</AppText>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+                </View>
+                <ExpiryTag item={item} today={today} />
+              </Pressable>
+            ))}
+          </ListCard>
         ) : (
-          <View style={styles.card}>
-            <AppText color="muted">
+          <Card>
+            <AppText variant="small" color="muted">
               {s.items.length === 0
-                ? 'Add what is in your fridge to see what to use first.'
+                ? 'Scan your fridge or a receipt to see what to use first.'
                 : 'Nothing is close to its date. Nice.'}
             </AppText>
-          </View>
+          </Card>
         )}
 
-        <View style={styles.row}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/shopping')}
-            style={[styles.tile, styles.green]}
-          >
-            <AppText style={styles.greenLabel}>Shopping list</AppText>
-            <AppText style={styles.greenBig}>{openShopping}</AppText>
-            <AppText style={styles.greenLabel}>{lowCount ? `${lowCount} running low` : 'to buy'}</AppText>
-          </Pressable>
-          <View style={[styles.tile, styles.card]}>
-            <AppText color="muted">Your loop</AppText>
-            <View style={styles.loop}>
-              {['Shop', 'Track', 'Cook', 'Save'].map((step, i) => (
-                <View key={step} style={[styles.seg, { backgroundColor: i < 2 ? colors.basil : colors.border }]} />
-              ))}
-            </View>
-            <AppText style={styles.bold}>Next: {lowCount || openShopping ? 'shop' : 'cook'}</AppText>
-          </View>
+        <View style={bento.between}>
+          <AppText variant="section">Cook tonight</AppText>
+          {hasAllergies ? <Tag text="Allergy-checked" icon="shield" pill /> : null}
         </View>
-
-        {__DEV__ ? (
-          <View style={styles.dev}>
-            <AppText variant="caption" color="muted">
-              Screens still to build (dev only)
+        {best ? (
+          <RecipeCard ranked={best} first />
+        ) : (
+          <Card>
+            <AppText variant="small" color="muted">
+              Get ideas that use what expires first, filtered for everyone’s allergies.
             </AppText>
-            {screens
-              .filter((x) => x.milestone > 2)
-              .map((x) => (
-                <Link key={x.n} href={x.href} asChild>
-                  <Pressable accessibilityRole="link" style={styles.devRow}>
-                    <AppText color="muted">
-                      {String(x.n).padStart(2, '0')} {x.title}
-                    </AppText>
-                  </Pressable>
-                </Link>
-              ))}
-          </View>
+            <Button label="See what to cook" icon="forward" onPress={() => router.navigate('/recipes')} />
+          </Card>
+        )}
+        {best ? (
+          <AppText variant="caption" color="muted">
+            Always check labels for allergens. Savings are estimates.
+          </AppText>
         ) : null}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const AV = 56;
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.cream },
-  content: { padding: space.xl, gap: space.lg, paddingBottom: space.xxl },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  flex: { flex: 1 },
-  title: { fontSize: 34, lineHeight: 40 },
-  avatar: {
-    width: AV,
-    height: AV,
-    borderRadius: AV / 2,
-    backgroundColor: colors.basil,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initial: { color: colors.cream, fontFamily: fonts.bodyBold, fontSize: 22 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center' },
-  link: { minHeight: minTouchTarget, justifyContent: 'center' },
-  bold: { fontWeight: '700' },
-  cards: { gap: space.md, paddingRight: space.xl },
-  soon: { width: 160, borderRadius: radii.lg, padding: space.lg, gap: space.xs },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radii.lg,
-    padding: space.lg,
-  },
-  row: { flexDirection: 'row', gap: space.md },
-  tile: { flex: 1, borderRadius: radii.lg, padding: space.lg, gap: space.sm, minHeight: 130 },
-  green: { backgroundColor: colors.basil },
-  greenLabel: { color: colors.cream },
-  greenBig: { color: colors.cream, fontFamily: fonts.headingBold, fontSize: 36 },
-  loop: { flexDirection: 'row', gap: space.xs },
-  seg: { flex: 1, height: 6, borderRadius: 3 },
-  dev: { gap: space.xs, marginTop: space.xl },
-  devRow: { minHeight: minTouchTarget, justifyContent: 'center' },
+  tiles: { flexDirection: 'row', gap: space.md },
+  big: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, marginTop: 'auto' },
+  scan: { flexDirection: 'row', gap: space.sm, padding: space.sm, borderRadius: radii.xl, minHeight: minTouchTarget },
 });

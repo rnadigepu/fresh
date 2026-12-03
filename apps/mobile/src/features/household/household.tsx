@@ -7,6 +7,7 @@ import {
   type Allergen,
   type Diet,
   type HealthCondition,
+  type HealthGoal,
   type OnboardingStep,
   type Tastes,
 } from '@fresh/domain';
@@ -31,7 +32,7 @@ export type Person = {
 /** 'device' is a paired fridge screen (Milestone 7): it shows the fridge but answers for nobody. */
 export type HouseholdRole = 'owner' | 'member' | 'device';
 
-export type Health = { conditions: HealthCondition[]; dailyCalorieGoal: number | null };
+export type Health = { conditions: HealthCondition[]; goals: HealthGoal[]; dailyCalorieGoal: number | null };
 
 export type HouseholdState = {
   loading: boolean;
@@ -68,12 +69,23 @@ function toPerson(r: PersonRow): Person {
     avoidedFoods: r.avoided_foods,
     diets: r.diets as Diet[],
     safetyConfirmed: r.safety_confirmed_at !== null,
-    tastes: { cuisines: t.cuisines ?? [], staples: t.staples ?? [], cookTime: t.cookTime, confidence: t.confidence },
+    tastes: {
+      cuisines: t.cuisines ?? [],
+      staples: t.staples ?? [],
+      styles: t.styles ?? [],
+      flavours: t.flavours ?? [],
+      cookTime: t.cookTime,
+      confidence: t.confidence,
+    },
   };
 }
 
 function toHealth(r: HealthRow): Health {
-  return { conditions: r.health_conditions as HealthCondition[], dailyCalorieGoal: r.daily_calorie_goal };
+  return {
+    conditions: r.health_conditions as HealthCondition[],
+    goals: r.health_goals as HealthGoal[],
+    dailyCalorieGoal: r.daily_calorie_goal,
+  };
 }
 
 /** Throws a short, user-safe message. Error codes FR001 to FR004 come from migration 20261201020000. */
@@ -126,6 +138,8 @@ async function load(userId: string): Promise<HouseholdState> {
 type Actions = {
   refresh: () => Promise<void>;
   createHousehold: (displayName: string) => Promise<string>;
+  /** Owner only: the name shown on the fridge. */
+  renameHousehold: (name: string) => Promise<void>;
   joinHousehold: (code: string, displayName: string) => Promise<void>;
   createInvite: () => Promise<string>;
   addPerson: (displayName: string) => Promise<void>;
@@ -188,6 +202,19 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
         await refresh();
         return data as string;
       },
+      async renameHousehold(name) {
+        // Read the id fresh: this can run right after the household is created.
+        const { data, error: e1 } = await supabase
+          .from('household_members')
+          .select('household_id')
+          .eq('user_id', userId ?? '')
+          .maybeSingle();
+        check(e1);
+        if (!data) return;
+        const { error } = await supabase.from('households').update({ name }).eq('id', data.household_id);
+        check(error);
+        await refresh();
+      },
       async joinHousehold(code, displayName) {
         const { error } = await supabase.rpc('join_household', { p_code: code, p_display_name: displayName });
         check(error);
@@ -240,6 +267,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
           person_id: personId,
           household_id: householdId(),
           health_conditions: health.conditions,
+          health_goals: health.goals,
           daily_calorie_goal: health.dailyCalorieGoal,
           updated_at: new Date().toISOString(),
         });

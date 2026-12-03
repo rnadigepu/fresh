@@ -1,74 +1,88 @@
-// A list row you can swipe left to reveal a red action (owner request 2026-12-02: remove shopping items).
-// A short swipe shows the button; a long swipe runs the action at once. Built on React Native's own
-// PanResponder and Animated, so no extra native library is needed. Screen readers get the same action
-// through accessibilityActions.
-import { useMemo, useRef, type ReactNode } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
-import { colors, fonts } from '@fresh/ui';
+// A list row you swipe left to delete. The row follows the finger; letting go past about a third of the width,
+// or with a quick flick, slides it away and closes the gap. Anything less springs back. Built on React Native's own
+// PanResponder and Animated, so no extra native library is needed. Screen readers get a Delete action instead.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, PanResponder, StyleSheet, type PressableProps } from 'react-native';
+import { colors, fonts, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 
-const BUTTON = 96; // width of the revealed button
-const FULL = 180; // swipe further than this to run the action straight away
+const PAST = 0.35; // share of the row's width that counts as a delete
+const FLICK = 0.6; // or this fast to the left (px per ms), after a short drag
 
 type Props = {
-  children: ReactNode;
-  actionLabel: string;
-  onAction: () => void;
+  onDelete: () => void;
+  /** Put these on the row's touchable element: screen readers act on the focused element. */
+  children: (a11y: Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'>) => ReactNode;
 };
 
-export function SwipeRow({ children, actionLabel, onAction }: Props) {
-  const x = useRef(new Animated.Value(0)).current;
-  const open = useRef(false);
+export function SwipeRow({ onDelete, children }: Props) {
+  const [x] = useState(() => new Animated.Value(0));
+  // The red is hidden at rest, so none of it shows around the edges of a still row.
+  const [opacity] = useState(() => x.interpolate({ inputRange: [-16, 0], outputRange: [1, 0], extrapolate: 'clamp' }));
+  const [height] = useState(() => new Animated.Value(0));
+  const [closing, setClosing] = useState(false);
+  const size = useRef({ width: 0, height: 0 });
 
-  const settle = (to: number) => {
-    open.current = to !== 0;
-    Animated.spring(x, { toValue: to, useNativeDriver: true, bounciness: 0 }).start();
-  };
+  // The gesture is built once and reads the latest callback, so a list refresh cannot cut off a swipe.
+  const latest = useRef(onDelete);
+  useEffect(() => {
+    latest.current = onDelete;
+  }, [onDelete]);
 
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        // Only take over clearly sideways drags, so the list still scrolls up and down.
-        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-        onPanResponderMove: (_, g) => {
-          const base = open.current ? -BUTTON : 0;
-          x.setValue(Math.min(0, base + g.dx));
-        },
-        onPanResponderRelease: (_, g) => {
-          const end = (open.current ? -BUTTON : 0) + g.dx;
-          if (end < -FULL) {
-            Animated.timing(x, { toValue: -600, duration: 160, useNativeDriver: true }).start(() => onAction());
-            return;
-          }
-          settle(end < -BUTTON / 2 ? -BUTTON : 0);
-        },
-        onPanResponderTerminate: () => settle(open.current ? -BUTTON : 0),
-      }),
-    [x, onAction],
-  );
+  const pan = useMemo(() => {
+    const back = () => Animated.spring(x, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
+    const away = () =>
+      Animated.timing(x, { toValue: -size.current.width, duration: 160, useNativeDriver: true }).start(() => {
+        height.setValue(size.current.height);
+        setClosing(true);
+        Animated.timing(height, { toValue: 0, duration: 160, useNativeDriver: false }).start(() => latest.current());
+      });
+    return PanResponder.create({
+      // Only clearly sideways drags to the left, so the list still scrolls and taps still tick.
+      onMoveShouldSetPanResponderCapture: (_, g) => g.dx < -10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_, g) => x.setValue(Math.min(0, g.dx)),
+      onPanResponderRelease: (_, g) =>
+        g.dx < -size.current.width * PAST || (g.vx < -FLICK && g.dx < -40) ? away() : back(),
+      onPanResponderTerminate: back,
+    });
+  }, [x, height]);
 
   return (
-    <View
-      style={styles.wrap}
-      accessibilityActions={[{ name: 'remove', label: actionLabel }]}
-      onAccessibilityAction={(e) => e.nativeEvent.actionName === 'remove' && onAction()}
+    <Animated.View
+      style={[styles.wrap, closing && { height }]}
+      onLayout={(e) => {
+        if (!closing) size.current = e.nativeEvent.layout;
+      }}
     >
-      <View style={styles.behind}>
-        <Pressable accessibilityRole="button" onPress={onAction} style={styles.action}>
-          <AppText style={styles.actionText}>{actionLabel}</AppText>
-        </Pressable>
-      </View>
-      <Animated.View style={[styles.front, { transform: [{ translateX: x }] }]} {...pan.panHandlers}>
-        {children}
+      <Animated.View style={[styles.behind, { opacity }]} aria-hidden>
+        <AppText style={styles.label}>Delete</AppText>
       </Animated.View>
-    </View>
+      <Animated.View style={[styles.front, { transform: [{ translateX: x }] }]} {...pan.panHandlers}>
+        {children({
+          accessibilityActions: [{ name: 'delete', label: 'Delete' }],
+          onAccessibilityAction: (e) => {
+            if (e.nativeEvent.actionName === 'delete') onDelete();
+          },
+        })}
+      </Animated.View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { overflow: 'hidden' },
-  behind: { ...StyleSheet.absoluteFill, flexDirection: 'row', justifyContent: 'flex-end' },
-  action: { width: BUTTON, backgroundColor: colors.tomato, alignItems: 'center', justifyContent: 'center' },
-  actionText: { color: colors.cream, fontFamily: fonts.bodyBold },
+  behind: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: colors.danger,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    paddingRight: space.xl,
+  },
+  label: { color: colors.onInk, fontFamily: fonts.bodyBold },
   front: { backgroundColor: colors.surface },
 });
