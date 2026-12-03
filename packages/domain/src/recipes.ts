@@ -373,8 +373,8 @@ export function parseRecipeSearch(value: unknown): string | null {
   return /[\p{L}]/u.test(clean) ? clean : null;
 }
 
-/** How many ideas a search shows: a few versions of the one dish. */
-export const SEARCH_RESULTS = 3;
+/** How many recipes a search shows: the one dish asked for (owner request 2026-12-03). */
+export const SEARCH_RESULTS = 1;
 
 const SEARCH_FILLER = new Set(['a', 'an', 'and', 'the', 'with', 'of', 'in', 'on', 'style', 'easy', 'recipe', 'recipes']);
 const searchWords = (text: string) =>
@@ -395,7 +395,7 @@ export function recipeMatchesSearch(title: string, search: string): boolean {
 }
 
 /**
- * What a search shows: only the ideas named after the dish, at most SEARCH_RESULTS. When none is (the dish was not
+ * What a search shows: the idea named after the dish, at most SEARCH_RESULTS. When none is (the dish was not
  * safe for everyone, or the model drifted), the closest ideas instead, and matched is false so the screen can say so.
  * Run AFTER filterRecipes: this picks among safe ideas, it never makes one safe.
  */

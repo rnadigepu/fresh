@@ -308,20 +308,20 @@ test('a title names the searched dish when every main word is in it', () => {
   assert.equal(recipeMatchesSearch('Anything', '&&&'), false);
 });
 
-test('a search shows at most 3 ideas named after the dish', () => {
+test('a search shows the one idea named after the dish', () => {
   const r = (title: string) => ({ title });
   const out = searchResults(
     [r('Chicken stir-fry'), r('Chilli chicken bowl'), r('Orange chilli chicken'), r('Bean chilli'), r('Chilli chicken wraps'), r('Crispy chilli chicken')],
     'chilli chicken',
   );
   assert.equal(out.matched, true);
-  assert.deepEqual(out.recipes.map((x) => x.title), ['Chilli chicken bowl', 'Orange chilli chicken', 'Chilli chicken wraps']);
+  assert.deepEqual(out.recipes.map((x) => x.title), ['Chilli chicken bowl']);
 });
 
 test('no idea named after the dish: the closest safe ideas, marked as not matched', () => {
   const out = searchResults([{ title: 'Tofu pad see ew' }, { title: 'Rice noodle salad' }], 'peanut satay');
   assert.equal(out.matched, false);
-  assert.equal(out.recipes.length, 2);
+  assert.deepEqual(out.recipes.map((x) => x.title), ['Tofu pad see ew']);
 });
 
 test('search picks only among ideas that already passed the allergy filter', () => {

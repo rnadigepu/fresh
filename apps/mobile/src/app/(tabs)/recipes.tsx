@@ -128,13 +128,13 @@ export default function Recipes() {
               <View style={styles.loading}>
                 <ActivityIndicator color={colors.ink} size="large" />
                 <AppText variant="small" color="muted">
-                  {searching ? `Finding ${searching} for your fridge…` : 'Finding recipes for your fridge…'}
+                  {searching ? `Finding a safe ${searching} recipe…` : 'Finding recipes for your fridge…'}
                 </AppText>
               </View>
             ) : null}
             {searching && status === 'ready' && ranked.length > 0 && !r.searchMatched ? (
               <AppText variant="small" color="muted">
-                {`No “${searching}” that is safe for everyone with your fridge. These are the closest ideas.`}
+                {`We could not make “${searching}” safe for everyone. This is the closest safe dish.`}
               </AppText>
             ) : null}
             {r.mock ? (
