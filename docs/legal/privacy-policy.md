@@ -41,7 +41,7 @@ Fresh uses Claude, an AI model by Anthropic, to:
 - estimate typical prices for food without a receipt price.
 
 What is sent: the photo (for scans), fridge item names and amounts, and your household's allergies, foods to avoid,
-diets and tastes (including cooking styles and flavours) **without anyone's name**. Nutrition goals, health conditions and calorie goals are never sent.
+diets and tastes (including cooking styles and flavours), and any dish you search for, **without anyone's name**. Nutrition goals, health conditions and calorie goals are never sent.
 Anthropic processes this to return the answer under its commercial terms. [VERIFY with legal: Anthropic's current
 commercial terms on data retention and on not using API data for model training.]
 

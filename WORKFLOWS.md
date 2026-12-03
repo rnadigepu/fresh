@@ -57,7 +57,7 @@ ARCHITECTURE.md, SECURITY.md, TESTING.md, RELEASE.md   see each file
 3. **Scan receipt:** photo, items parsed with prices, uncertain lines flagged for a check, user adds all to the fridge.
 4. **Fridge:** list with quantity and expiry date side by side, then shelf and low mark, plus a days-left badge; category buttons (tap again for everything); swipe left to remove, after asking "used up or thrown away?".
 5. **Update stock:** pick item, pick unit, stepper or exact amount, choose reason (Bought, Used up, Thrown away, Correction), expiry for Bought, low-stock warning preview, save or remove.
-6. **Recipes:** ranked by expiring items first, then by how much stock is used; filtered by every household member's diet, allergies and avoided foods; a cuisine row on top; show "need N more" and estimated savings (calories once a nutrition source is chosen).
+6. **Recipes:** ranked by expiring items first, then by how much stock is used; filtered by every household member's diet, allergies and avoided foods; a "Search your own recipe" box on top (any dish, made from the fridge where it fits and filtered the same way), then a cuisine row; show "need N more" and estimated savings (calories once a nutrition source is chosen).
 7. **Cook:** ingredient list against the fridge, preview of deductions, steps with timers, "I cooked this" deducts stock.
 8. **Shopping list:** filled from low stock and recipe gaps; add, tick off, swipe left to delete; no prices; "I've done the shop" offers the receipt scan now or later.
 9. **Savings:** money and food saved, weekly rescued chart, recently rescued items.
