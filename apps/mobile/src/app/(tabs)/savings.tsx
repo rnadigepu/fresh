@@ -69,22 +69,16 @@ export default function Savings() {
           </AppText>
         </View>
 
-        <View style={styles.tiles}>
-          <View style={[bento.inkTile, bento.flex]}>
-            <AppText variant="mono" color="onInkMuted">
-              Saved / mo
-            </AppText>
-            <AppText style={styles.big} color="onInk" numberOfLines={1} adjustsFontSizeToFit>
-              {month.saved.cents > 0 ? `~${formatMoney(month.saved.cents)}` : '—'}
-            </AppText>
+        <View style={bento.inkTile}>
+          <AppText variant="mono" color="onInkMuted">
+            Saved this month
+          </AppText>
+          <AppText style={styles.big} color="onInk" numberOfLines={1} adjustsFontSizeToFit>
+            {month.saved.cents > 0 ? `~${formatMoney(month.saved.cents)}` : '—'}
+          </AppText>
+          <View style={bento.between}>
             <AppText variant="mono" color="lime">{`~${formatMoney(year.cents)} YTD`}</AppText>
-          </View>
-          <View style={[bento.limeTile, bento.flex]}>
-            <AppText variant="mono">Used, not wasted</AppText>
-            <AppText style={styles.amount} numberOfLines={2} adjustsFontSizeToFit>
-              {amountsText(month.saved.amounts) || '—'}
-            </AppText>
-            <AppText variant="caption">{`${rescued} ${rescued === 1 ? 'item' : 'items'} rescued`}</AppText>
+            <AppText variant="mono" color="lime">{`${rescued} ${rescued === 1 ? 'item' : 'items'} rescued`}</AppText>
           </View>
         </View>
 
@@ -174,9 +168,7 @@ export default function Savings() {
 }
 
 const styles = StyleSheet.create({
-  tiles: { flexDirection: 'row', gap: space.md },
-  big: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, marginTop: 'auto' },
-  amount: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 26, marginTop: 'auto' },
+  big: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 48, marginVertical: space.sm },
   bars: { flexDirection: 'row', gap: space.md },
   col: { flex: 1, alignItems: 'center', gap: space.sm },
   track: { height: 80, width: '100%', justifyContent: 'flex-end' },
