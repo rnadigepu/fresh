@@ -8,6 +8,7 @@ import {
   householdSafetyComplete,
   normaliseRecipeResult,
   parseRecipeSearch,
+  searchResults,
   type FullRecipe,
   type MemberProfile,
   type RecipeLine,
@@ -30,6 +31,8 @@ type RecipesState = {
 };
 
 type RecipesApi = RecipesState & {
+  /** False when a search found no idea named after the dish, so the closest safe ideas are shown instead. */
+  searchMatched: boolean;
   /** Load ideas for a cuisine (null = any), cached on the server for the same fridge. `fresh` asks for new ideas. */
   load: (cuisine: string | null, fresh?: boolean) => Promise<void>;
   /** Ideas for a dish the person typed, made from the fridge and filtered like every other idea. */
@@ -123,12 +126,16 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo<RecipesApi>(() => {
     // Filter again with the answers as they are NOW: someone may have added an allergy since the ideas were made.
-    const recipes = safetyComplete ? filterRecipes(state.recipes, members).safe : [];
+    const safe = safetyComplete ? filterRecipes(state.recipes, members).safe : [];
+    // A search shows only the dish asked for; the server does the same, this covers older cached answers.
+    const picked = state.search ? searchResults(safe, state.search) : { recipes: safe, matched: true };
+    const recipes = picked.recipes;
     const status: Status = !safetyComplete && state.status !== 'idle' ? 'safety_incomplete' : state.status;
     return {
       ...state,
       status,
       recipes,
+      searchMatched: picked.matched,
       load: (cuisine, fresh) => load(cuisine, fresh, null),
       searchFor: async (text, fresh) => {
         const search = parseRecipeSearch(text);

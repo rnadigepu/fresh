@@ -66,7 +66,7 @@ export const appConfig = {
     recipeEffort: 'low',
     // Same fridge and same safety answers within this window reuse the last answer instead of paying again.
     recipeCacheHours: 6,
-    promptVersion: { scan: 1, recipes: 3, prices: 1 },
+    promptVersion: { scan: 1, recipes: 4, prices: 1 },
     // Typical-price estimates for items without a receipt price (owner decision 2026-12-02). Cheaper model, low effort.
     priceModel: 'claude-haiku-5-5',
     priceEffort: 'low',

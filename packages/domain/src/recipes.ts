@@ -359,6 +359,42 @@ export function parseRecipeSearch(value: unknown): string | null {
   return /[\p{L}]/u.test(clean) ? clean : null;
 }
 
+/** How many ideas a search shows: a few versions of the one dish. */
+export const SEARCH_RESULTS = 3;
+
+const SEARCH_FILLER = new Set(['a', 'an', 'and', 'the', 'with', 'of', 'in', 'on', 'style', 'easy', 'recipe', 'recipes']);
+const searchWords = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w && !SEARCH_FILLER.has(w))
+    .map((w) => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w));
+
+/** True when the recipe's title names the searched dish: every main word of the search is in the title. */
+export function recipeMatchesSearch(title: string, search: string): boolean {
+  const want = searchWords(search);
+  if (want.length === 0) return false;
+  const have = new Set(searchWords(title));
+  return want.every((w) => have.has(w));
+}
+
+/**
+ * What a search shows: only the ideas named after the dish, at most SEARCH_RESULTS. When none is (the dish was not
+ * safe for everyone, or the model drifted), the closest ideas instead, and matched is false so the screen can say so.
+ * Run AFTER filterRecipes: this picks among safe ideas, it never makes one safe.
+ */
+export function searchResults<T extends { title: string }>(
+  recipes: readonly T[],
+  search: string,
+): { recipes: T[]; matched: boolean } {
+  const named = recipes.filter((r) => recipeMatchesSearch(r.title, search));
+  return named.length
+    ? { recipes: named.slice(0, SEARCH_RESULTS), matched: true }
+    : { recipes: recipes.slice(0, SEARCH_RESULTS), matched: false };
+}
+
 /**
  * The household's cuisines, most popular first (how many people picked it), then in list order.
  * Unknown names are ignored. Empty when nobody picked any.

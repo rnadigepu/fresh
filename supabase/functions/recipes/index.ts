@@ -22,6 +22,7 @@ import {
   normaliseRecipeResult,
   parseCuisine,
   parseRecipeSearch,
+  searchResults,
   type Allergen,
   type Diet,
   type Dimension,
@@ -216,8 +217,10 @@ Deno.serve(async (req) => {
     }
     const filtered = filterRecipes(normaliseRecipeResult(raw, batchId), members);
     const excluded = filtered.excluded;
+    // A search shows only the dish asked for (at most 3), picked among the ideas that already passed the filter.
+    const picked = search ? searchResults(filtered.safe, search) : { recipes: filtered.safe, matched: null };
     // Photos are added after the safety filter, and any photo in the model's answer is thrown away first.
-    const { recipes: safe, found: photos } = await withPhotos(filtered.safe);
+    const { recipes: safe, found: photos } = await withPhotos(picked.recipes);
     await audit({
       model: appConfig.ai.recipeModel,
       prompt: PROMPT_VERSION,
@@ -227,6 +230,9 @@ Deno.serve(async (req) => {
       kept: safe.length,
       excluded: excluded.length,
       photos,
+      // Whether this was a search and whether the titles named the dish. Never the search text itself.
+      searched: search !== null,
+      matched: picked.matched,
     });
     if (safe.length === 0) return fail(502, 'no_recipes');
 
