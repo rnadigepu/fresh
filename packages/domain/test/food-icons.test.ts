@@ -69,3 +69,48 @@ test('a chosen picture wins; an unknown or empty one falls back to automatic', (
   assert.equal(parseFoodIcon('Carrot'), null);
   assert.equal(parseFoodIcon(7), null);
 });
+
+test('newer pictures: seafood, herbs, bakery, dishes and drinks', () => {
+  const cases: [string, string | null, string][] = [
+    ['Prawns', 'meat', 'shrimp'],
+    ['Blue swimmer crab', 'meat', 'crab'],
+    ['Calamari rings', 'frozen', 'squid'],
+    ['Mussels', 'meat', 'oyster'],
+    ['Fresh basil', 'produce', 'herb'],
+    ['Coriander', 'produce', 'herb'],
+    ['Limes', 'produce', 'lime'],
+    ['Lemons', 'produce', 'lemon'],
+    ['English muffins', 'bakery', 'cupcake'],
+    ['Donuts', 'bakery', 'doughnut'],
+    ['Cheesecake', 'frozen', 'cake'],
+    ['Quiche', 'bakery', 'pie'],
+    ['Pancake mix', 'pantry', 'pancakes'],
+    ['Rolled oats', 'pantry', 'grain'],
+    ['Plain flour', 'pantry', 'grain'],
+    ['Muesli', 'pantry', 'cereal'],
+    ['Dill pickles', 'pantry', 'jar'],
+    ['Frozen chips', 'frozen', 'fries'],
+    ['Chocolate chip cookies', 'pantry', 'cookie'],
+    ['Microwave popcorn', 'pantry', 'popcorn'],
+    ['Prosecco', 'drinks', 'champagne'],
+    ['Gin', 'drinks', 'cocktail'],
+    ['Baby formula', 'pantry', 'baby_bottle'],
+    ['Burger patties', 'meat', 'burger'],
+    ['Gyoza', 'frozen', 'dumpling'],
+    ['Leftover sushi', 'other', 'sushi'],
+    ['Taco shells', 'pantry', 'taco'],
+    ['Custard', 'dairy', 'custard'],
+  ];
+  for (const [name, cat, icon] of cases) assert.equal(foodIconFor(name, cat), icon, name);
+});
+
+test('existing matches keep working after the new pictures', () => {
+  assert.equal(foodIconFor('Potatoes', 'produce'), 'potato');
+  assert.equal(foodIconFor('Cherry tomatoes', 'produce'), 'tomato');
+  assert.equal(foodIconFor('Sweet potatoes', 'produce'), 'sweet_potato');
+  assert.equal(foodIconFor('Baby spinach', 'produce'), 'leafy_green');
+  assert.equal(foodIconFor('Oat milk', 'drinks'), 'milk');
+  assert.equal(foodIconFor('Sourdough loaf', 'bakery'), 'bread');
+  assert.equal(foodIconFor('Chicken soup', 'other'), 'chicken');
+  assert.equal(foodIconFor('Tomato paste', 'pantry'), 'tomato');
+});
