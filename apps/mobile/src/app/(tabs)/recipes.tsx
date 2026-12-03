@@ -93,12 +93,13 @@ export default function Recipes() {
               <RoundButton icon="search" label="Search" tone="ink" size={52} onPress={search} />
             </View>
             {searching ? (
-              <View style={bento.between}>
-                <AppText variant="small" color="muted" style={bento.flex} numberOfLines={1}>
-                  {`Ideas for “${searching}”`}
-                </AppText>
-                <Chip label="Clear" selected={false} onPress={() => pickCuisine(null)} />
-              </View>
+              <Button
+                label="Recipes with fridge items"
+                variant="secondary"
+                leftIcon="fridge"
+                accessibilityHint="Clears the search and shows ideas made from what is in your fridge"
+                onPress={() => pickCuisine(null)}
+              />
             ) : null}
             <ScrollView
               horizontal
