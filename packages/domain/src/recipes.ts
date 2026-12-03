@@ -200,6 +200,20 @@ export function matchIngredients(recipe: FullRecipe, items: readonly StockItem[]
 export const needCount = (matches: readonly IngredientMatch[]) =>
   matches.filter((m) => m.status === 'missing' || m.status === 'short').length;
 
+/**
+ * The two lists a search result shows: fridge items the recipe uses ("You have") and ingredients to buy
+ * ("You need": missing, or not enough). Kitchen staples are in neither. Each name once, in recipe order.
+ */
+export function haveAndNeed(matches: readonly IngredientMatch[]): { have: string[]; need: string[] } {
+  const unique = (xs: string[]) => [...new Set(xs)];
+  return {
+    have: unique(
+      matches.filter((m) => m.item && (m.status === 'have' || m.status === 'unmeasured')).map((m) => m.item!.name),
+    ),
+    need: unique(matches.filter((m) => m.status === 'missing' || m.status === 'short').map((m) => m.line.name)),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Ranking and quick filters
 // ---------------------------------------------------------------------------

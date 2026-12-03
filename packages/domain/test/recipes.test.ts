@@ -15,6 +15,7 @@ import {
   searchResults,
   matchIngredients,
   needCount,
+  haveAndNeed,
   normaliseRecipeResult,
   planRecipeCook,
   rankRecipes,
@@ -108,6 +109,12 @@ test('ingredients match by item id, falling back to the name', () => {
   assert.equal(w[0]!.status, 'short');
   assert.equal(w[1]!.status, 'missing');
   assert.equal(needCount(w), 2);
+});
+
+test('a recipe lists the fridge items you have and what you need to buy, never staples', () => {
+  assert.deepEqual(haveAndNeed(matchIngredients(omelette, fridge)), { have: ['Eggs', 'Cheddar', 'Carrots'], need: [] });
+  // Only 1 of the 4 lettuces: the lettuce is to buy, not a have.
+  assert.deepEqual(haveAndNeed(matchIngredients(wraps, fridge)), { have: [], need: ['lettuce', 'tortillas'] });
 });
 
 test('an amount in a unit that cannot convert is unmeasured, not guessed', () => {

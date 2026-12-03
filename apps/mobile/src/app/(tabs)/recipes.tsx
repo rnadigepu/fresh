@@ -93,12 +93,13 @@ export default function Recipes() {
               <RoundButton icon="search" label="Search" tone="ink" size={52} onPress={search} />
             </View>
             {searching ? (
-              <View style={bento.between}>
-                <AppText variant="small" color="muted" style={bento.flex} numberOfLines={1}>
-                  {`Ideas for “${searching}”`}
-                </AppText>
-                <Chip label="Clear" selected={false} onPress={() => pickCuisine(null)} />
-              </View>
+              <Button
+                label="Recipes with fridge items"
+                variant="secondary"
+                leftIcon="fridge"
+                accessibilityHint="Clears the search and shows ideas from your fridge in your household's top cuisine"
+                onPress={() => pickCuisine(favourites[0] ?? null)}
+              />
             ) : null}
             <ScrollView
               horizontal
@@ -151,7 +152,7 @@ export default function Recipes() {
             ) : null}
 
             {ranked.map((x, i) => (
-              <RecipeCard key={x.recipe.id} ranked={x} first={i === 0} />
+              <RecipeCard key={x.recipe.id} ranked={x} first={i === 0} lists={!!searching} />
             ))}
             {status === 'ready' && ranked.length === 0 ? (
               <AppText variant="small" color="muted">

@@ -2,8 +2,8 @@
 // when one was found, otherwise the recipe's food icon. Calories are left out: there is no source for them.
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { rescueValueCents, type RankedRecipe } from '@fresh/domain';
-import { colors, space } from '@fresh/ui';
+import { haveAndNeed, rescueValueCents, type RankedRecipe } from '@fresh/domain';
+import { colors, fonts, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { bento, ListCard, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
@@ -26,10 +26,20 @@ export function useSummary(r: RankedRecipe): string {
     .join(' · ');
 }
 
-export function RecipeCard({ ranked, first = false }: { ranked: RankedRecipe; first?: boolean }) {
+export function RecipeCard({
+  ranked,
+  first = false,
+  lists = false,
+}: {
+  ranked: RankedRecipe;
+  first?: boolean;
+  /** Show what you have and what you need to buy (search results). */
+  lists?: boolean;
+}) {
   const { recipe } = ranked;
   const { busy, cooked, run } = useCook(recipe);
   const summary = useSummary(ranked);
+  const { have, need } = haveAndNeed(ranked.matches);
   return (
     <ListCard>
       <Pressable
@@ -59,11 +69,29 @@ export function RecipeCard({ ranked, first = false }: { ranked: RankedRecipe; fi
           onPress={() => void run()}
         />
       </View>
+      {lists ? (
+        <View style={styles.lists}>
+          <AppText variant="small">
+            <AppText variant="small" style={styles.label}>
+              You have:{' '}
+            </AppText>
+            {have.length ? have.join(', ') : 'nothing from your fridge'}
+          </AppText>
+          <AppText variant="small">
+            <AppText variant="small" style={styles.label}>
+              You need:{' '}
+            </AppText>
+            {need.length ? need.join(', ') : 'nothing, you have it all'}
+          </AppText>
+        </View>
+      ) : null}
     </ListCard>
   );
 }
 
 const styles = StyleSheet.create({
   tag: { position: 'absolute', left: space.md, top: space.md },
+  lists: { gap: space.xs, paddingHorizontal: space.lg, paddingBottom: space.lg, marginTop: -space.sm },
+  label: { fontFamily: fonts.bodyBold },
   foot: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
 });
