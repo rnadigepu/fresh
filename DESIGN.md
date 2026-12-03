@@ -38,7 +38,8 @@ item, Cook, Steps, Fridge Mode). Savings opens from the Home savings tile. Setti
 ## Where the app differs from the Bento screens on purpose
 - **Allergies:** Fish, Wheat and Gluten stay separate choices (the screens drop or merge them). Recipes say
   "allergy-checked" or "checked for all", never "safe" or "peanut-free".
-- **Recipes:** a cuisine row stays above the list.
+- **Recipes:** a "Search your own recipe" box on top (no title or allergy badge, owner 2026-12-03), then a cuisine
+  row above the list.
 - **Shopping:** no prices; adding items and swipe to delete stay.
 - **Health:** goals are a private note, not sent to the AI.
 - **Numbers:** real data only. No calories until a nutrition source is chosen; shelf location is optional; no

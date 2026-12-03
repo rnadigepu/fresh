@@ -340,6 +340,25 @@ export function parseCuisine(value: unknown): string | null {
   return typeof value === 'string' && CUISINES.includes(value) ? value : null;
 }
 
+export const MAX_RECIPE_SEARCH = 60;
+
+/**
+ * A dish the person typed ("butter chicken"), made safe to put in the prompt: letters, numbers, spaces and a few
+ * marks only, one line, at most MAX_RECIPE_SEARCH characters. Empty or nothing usable means no search (null).
+ * The answer still goes through filterRecipes like every other recipe.
+ */
+export function parseRecipeSearch(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const clean = value
+    .normalize('NFKC')
+    .replace(/[^\p{L}\p{N}\s'&,-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_RECIPE_SEARCH)
+    .trim();
+  return /[\p{L}]/u.test(clean) ? clean : null;
+}
+
 /**
  * The household's cuisines, most popular first (how many people picked it), then in list order.
  * Unknown names are ignored. Empty when nobody picked any.

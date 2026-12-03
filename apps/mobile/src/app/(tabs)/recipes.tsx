@@ -1,18 +1,19 @@
-// Recipes (Bento design): expiring-first ideas, with the household's cuisines as a row on top (owner decision
-// 2026-12-03). Every recipe shown has passed filterRecipes twice: on the server and in RecipesProvider with the
+// Recipes (Bento design): a search box for any dish, then the household's cuisines as a row, then expiring-first
+// ideas (owner decisions 2026-12-03). Every recipe shown has passed filterRecipes twice: on the server and in RecipesProvider with the
 // household's current answers. No calories: there is no nutrition source.
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { CUISINES, householdCuisines, POPULAR_CUISINES, rankRecipes } from '@fresh/domain';
+import { CUISINES, householdCuisines, MAX_RECIPE_SEARCH, POPULAR_CUISINES, rankRecipes } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
 import { colors, space } from '@fresh/ui';
 import { AppHeader } from '@/components/app-header';
 import { AppText } from '@/components/app-text';
-import { bento, Card, Tag } from '@/components/bento';
+import { bento, Card, RoundButton } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { TextField } from '@/components/text-field';
 import { useHousehold } from '@/features/household/household';
 import { RecipeCard } from '@/features/recipes/recipe-card';
 import { useRecipes } from '@/features/recipes/recipes';
@@ -25,6 +26,7 @@ export default function Recipes() {
   const s = useStock();
   const [more, setMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [query, setQuery] = useState('');
   const today = localToday();
   const { status, load, safetyComplete } = r;
 
@@ -41,11 +43,19 @@ export default function Recipes() {
   const main = favourites.length ? favourites : [...POPULAR_CUISINES];
   const shown = more ? [...main, ...CUISINES.filter((c) => !main.includes(c))] : main;
   const current = r.cuisine ?? null;
-  const hasAllergies = h.people.some((p) => p.allergies.length > 0);
+  const searching = r.search;
+  const search = () => {
+    if (query.trim()) void r.searchFor(query);
+  };
+  const pickCuisine = (c: string | null) => {
+    setQuery('');
+    void load(c);
+  };
+  const again = () => (searching ? r.searchFor(searching, true) : load(current, true));
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([load(current), s.refresh()]);
+    await Promise.all([searching ? r.searchFor(searching) : load(current), s.refresh()]);
     setRefreshing(false);
   };
 
@@ -56,13 +66,6 @@ export default function Recipes() {
         contentContainerStyle={bento.tabContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.ink} />}
       >
-        <View style={bento.between}>
-          <AppText variant="heading" style={bento.flex}>
-            Expiring-first recipes
-          </AppText>
-          {hasAllergies ? <Tag text="Allergy-checked" tone="lime" icon="shield" pill /> : null}
-        </View>
-
         {!safetyComplete || status === 'safety_incomplete' ? (
           <Card>
             <AppText variant="section">Allergy answers needed first</AppText>
@@ -74,15 +77,38 @@ export default function Recipes() {
           </Card>
         ) : (
           <>
+            <View style={styles.search}>
+              <View style={bento.flex}>
+                <TextField
+                  placeholder="Search your own recipe"
+                  accessibilityLabel="Search your own recipe"
+                  value={query}
+                  onChangeText={setQuery}
+                  maxLength={MAX_RECIPE_SEARCH}
+                  returnKeyType="search"
+                  autoCorrect={false}
+                  onSubmitEditing={search}
+                />
+              </View>
+              <RoundButton icon="search" label="Search" tone="ink" size={52} onPress={search} />
+            </View>
+            {searching ? (
+              <View style={bento.between}>
+                <AppText variant="small" color="muted" style={bento.flex} numberOfLines={1}>
+                  {`Ideas for “${searching}”`}
+                </AppText>
+                <Chip label="Clear" selected={false} onPress={() => pickCuisine(null)} />
+              </View>
+            ) : null}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               style={styles.bleed}
               contentContainerStyle={styles.cuisines}
             >
-              <Chip label="Any cuisine" selected={current === null} onPress={() => void load(null)} />
+              <Chip label="Any cuisine" selected={!searching && current === null} onPress={() => pickCuisine(null)} />
               {shown.map((c) => (
-                <Chip key={c} label={c} selected={current === c} onPress={() => void load(c)} />
+                <Chip key={c} label={c} selected={!searching && current === c} onPress={() => pickCuisine(c)} />
               ))}
               {!more ? <Chip label="More" selected={false} onPress={() => setMore(true)} /> : null}
               <Chip label="Edit" selected={false} onPress={() => router.push('/edit-tastes')} />
@@ -101,7 +127,7 @@ export default function Recipes() {
               <View style={styles.loading}>
                 <ActivityIndicator color={colors.ink} size="large" />
                 <AppText variant="small" color="muted">
-                  Finding recipes for your fridge…
+                  {searching ? `Finding ${searching} for your fridge…` : 'Finding recipes for your fridge…'}
                 </AppText>
               </View>
             ) : null}
@@ -132,7 +158,7 @@ export default function Recipes() {
                 label="Show different ideas"
                 variant="secondary"
                 leftIcon="retry"
-                onPress={() => void load(current, true)}
+                onPress={() => void again()}
               />
             ) : null}
             <AppText variant="caption" color="muted">
@@ -147,6 +173,7 @@ export default function Recipes() {
 }
 
 const styles = StyleSheet.create({
+  search: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   bleed: { marginHorizontal: -space.xl },
   cuisines: { gap: space.sm, paddingHorizontal: space.xl },
   loading: { alignItems: 'center', gap: space.lg, paddingVertical: space.xxl },

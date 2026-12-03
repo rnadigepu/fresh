@@ -42,6 +42,7 @@ const PATHS = {
   steps: 'M10 6h10M10 12h10M10 18h10M4 5l1-1v4M4 12h2l-2 3h2M4 17h2v3H4',
   circle: 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z',
   checkCircle: 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM8.5 12l2.5 2.5 4.5-5',
+  search: 'M10.5 3a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15zM16 16l5 5',
 } as const;
 
 export type IconName = keyof typeof PATHS;

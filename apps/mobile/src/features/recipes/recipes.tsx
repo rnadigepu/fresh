@@ -7,6 +7,7 @@ import {
   filterRecipes,
   householdSafetyComplete,
   normaliseRecipeResult,
+  parseRecipeSearch,
   type FullRecipe,
   type MemberProfile,
   type RecipeLine,
@@ -24,11 +25,15 @@ type RecipesState = {
   mock: boolean;
   /** The cuisine picked for these ideas: a name, null for any cuisine, undefined while the picker shows. */
   cuisine: string | null | undefined;
+  /** The dish the person searched for, or null. */
+  search: string | null;
 };
 
 type RecipesApi = RecipesState & {
   /** Load ideas for a cuisine (null = any), cached on the server for the same fridge. `fresh` asks for new ideas. */
   load: (cuisine: string | null, fresh?: boolean) => Promise<void>;
+  /** Ideas for a dish the person typed, made from the fridge and filtered like every other idea. */
+  searchFor: (text: string, fresh?: boolean) => Promise<void>;
   /** Back to the cuisine picker. */
   chooseAgain: () => void;
   /** Everyone has answered the allergy questions; until then nothing is suggested. */
@@ -61,6 +66,7 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
     recipes: [],
     mock: false,
     cuisine: undefined,
+    search: null,
   });
 
   const members = useMemo<MemberProfile[]>(
@@ -76,16 +82,19 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
   const safetyComplete = householdSafetyComplete(h.people);
 
   const load = useCallback(
-    async (cuisine: string | null, fresh = false) => {
+    async (cuisine: string | null, fresh = false, search: string | null = null) => {
       if (!householdId) return;
       setState((s) => ({
         ...s,
         status: 'loading',
         error: null,
         cuisine,
-        recipes: s.cuisine === cuisine ? s.recipes : [],
+        search,
+        recipes: s.cuisine === cuisine && s.search === search ? s.recipes : [],
       }));
-      const { data, error } = await supabase.functions.invoke('recipes', { body: { refresh: fresh, cuisine } });
+      const { data, error } = await supabase.functions.invoke('recipes', {
+        body: { refresh: fresh, cuisine, search },
+      });
       if (error) {
         let code = 'ai_unavailable';
         try {
@@ -95,7 +104,7 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
           // keep the generic code
         }
         if (code === 'safety_incomplete' || code === 'empty_fridge') {
-          setState({ status: code, error: null, recipes: [], mock: false, cuisine });
+          setState({ status: code, error: null, recipes: [], mock: false, cuisine, search });
           return;
         }
         setState((s) => ({
@@ -107,7 +116,7 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
       }
       const body = data as { batchId?: string; recipes?: unknown; mock?: boolean };
       const clean = normaliseRecipeResult({ recipes: body.recipes }, String(body.batchId ?? 'local'));
-      setState({ status: 'ready', error: null, recipes: clean, mock: body.mock === true, cuisine });
+      setState({ status: 'ready', error: null, recipes: clean, mock: body.mock === true, cuisine, search });
     },
     [householdId],
   );
@@ -120,9 +129,14 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
       ...state,
       status,
       recipes,
-      load,
+      load: (cuisine, fresh) => load(cuisine, fresh, null),
+      searchFor: async (text, fresh) => {
+        const search = parseRecipeSearch(text);
+        if (search) await load(null, fresh, search);
+      },
       safetyComplete,
-      chooseAgain: () => setState({ status: 'idle', error: null, recipes: [], mock: false, cuisine: undefined }),
+      chooseAgain: () =>
+        setState({ status: 'idle', error: null, recipes: [], mock: false, cuisine: undefined, search: null }),
       async cook(cookId, lines) {
         if (!householdId) throw new Error('No household yet.');
         const { error } = await supabase.rpc('cook_recipe', {
