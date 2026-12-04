@@ -125,12 +125,7 @@ export default function Home() {
                 onPress={() => router.push({ pathname: '/stock/[itemId]', params: { itemId: item.id } })}
                 style={rowStyle(i)}
               >
-                <Tile
-                  name={item.name}
-                  category={item.category}
-                  icon={item.icon}
-                  background={(daysUntil(item.expiryDate, today) ?? 9) <= 1 ? colors.amberTint : colors.tile}
-                />
+                <Tile name={item.name} category={item.category} icon={item.icon} />
                 <View style={bento.flex}>
                   <AppText variant="title">{item.name}</AppText>
                   <AppText variant="mono" color="muted">

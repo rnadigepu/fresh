@@ -34,8 +34,8 @@ export default function Welcome() {
 
         <Card>
           <View style={styles.art} aria-hidden>
-            {ART.map((icon, i) => (
-              <IconTile key={icon} icon={icon} size={64} background={i % 3 === 0 ? colors.lime : colors.tile} />
+            {ART.map((icon) => (
+              <IconTile key={icon} icon={icon} size={64} />
             ))}
           </View>
           <Pressable accessibilityRole="button" onPress={() => router.push('/pair-screen')} style={bento.row}>

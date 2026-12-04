@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { colors, contrastRatio, minContrastRatio } from '../src/index.ts';
+import { colors, contrastRatio, foodTints, minContrastRatio } from '../src/index.ts';
 
 // Text/background pairs the design actually uses. Each must meet 4.5:1 (DESIGN.md).
 const pairs: Array<[keyof typeof colors, keyof typeof colors]> = [
@@ -44,3 +44,10 @@ test('contrast maths matches known values', () => {
   assert.equal(contrastRatio('#000000', '#FFFFFF').toFixed(1), '21.0');
   assert.equal(contrastRatio('#777777', '#777777'), 1);
 });
+
+for (const [name, bg] of Object.entries(foodTints)) {
+  test(`food pictures (ink) on the ${name} tile meet ${minContrastRatio}:1`, () => {
+    const ratio = contrastRatio(colors.ink, bg);
+    assert.ok(ratio >= minContrastRatio, `ink on ${name} is ${ratio.toFixed(2)}:1`);
+  });
+}
