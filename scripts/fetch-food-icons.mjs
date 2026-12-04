@@ -91,6 +91,9 @@ async function get(url) {
 
 // The pack's icons are outline paths in one near-black colour on a 2048 box. Keep the shapes, round the
 // coordinates (invisible at app sizes, about half the size) and draw them in the colour the app passes in.
+// Extra outline width in the 2048 box, so the thin lines read at small tile sizes (owner request 2026-12-05).
+const BOLD = 56;
+
 function packSvg(key, svg) {
   const paths = [
     ...svg.matchAll(/<path d="([^"]+)" fill="rgb\((\d+),(\d+),(\d+)\)" transform="translate\(0,0\)"><\/path>/g),
@@ -111,10 +114,10 @@ function packSvg(key, svg) {
         .replace(/ ?([A-Za-z]) ?/g, '$1')
         .trim();
       const dark = Number(r) < 40 && Number(g) < 40 && Number(b) < 40;
-      return dark ? `<path d="${short}"/>` : `<path d="${short}" fill="rgb(${r},${g},${b})"/>`;
+      return dark ? `<path d="${short}"/>` : `<path d="${short}" fill="rgb(${r},${g},${b})" stroke="none"/>`;
     })
     .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 2048" fill="currentColor">${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 2048" fill="currentColor" stroke="currentColor" stroke-width="${BOLD}" stroke-linejoin="round">${body}</svg>`;
 }
 
 // 1. Food Icon Pack
