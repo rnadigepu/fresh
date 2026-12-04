@@ -27,3 +27,4 @@
   `packages/domain/src/food-colours.ts` override the other colour rules. Seafood and dishes keep their own colours.
 - Test: every meat is red, every cheese is yellow, and every pack ingredient named "...cheese" is in the list.
 - Branch `feat/meat-cheese-tile-colours`.
+- Picker copy (owner request): title "Choose an icon", search box just "Search".
