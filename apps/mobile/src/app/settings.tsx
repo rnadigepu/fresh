@@ -147,7 +147,7 @@ export default function Settings() {
         <AppText variant="title">Credits</AppText>
         <AppText variant="small" color="muted">
           Food pictures by Food Icon Pack (foodiconpack.com), licensed CC BY 4.0, simplified and recoloured for this
-          app. Other food pictures: Microsoft Fluent Emoji, MIT licence.
+          app.
         </AppText>
         <Button
           label="Food Icon Pack licence"

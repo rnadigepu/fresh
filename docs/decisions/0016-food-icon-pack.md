@@ -19,3 +19,8 @@ foods, so tofu, cream, spinach and mince all showed a general picture.
 - Two styles show side by side: outline (ingredients) and colour (bakery, sweets, meals).
 - The app bundle grows by about 1 MB of SVG text.
 - Matching rules are in `packages/domain/src/food-icons.ts` and are tested. Every pack icon is found by its own name.
+
+## Update 2026-12-05
+The owner asked for one style only. Fluent Emoji are removed and every picture comes from Food Icon Pack
+(ingredients, dishes, drinks, kitchen things). Old saved keys map to the closest pack picture. Brand-named drinks
+are left out.

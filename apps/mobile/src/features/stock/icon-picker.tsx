@@ -1,5 +1,5 @@
 // Choose a picture for a fridge item (owner request 2026-12-02), or go back to the automatic one picked from its
-// name. Shown on Update stock. Pictures: Food Icon Pack (CC BY 4.0) and Microsoft Fluent Emoji (MIT), see
+// name. Shown on Update stock. Pictures: Food Icon Pack (CC BY 4.0), see
 // apps/mobile/assets/food/LICENSE.md. Over 500 pictures, so the grid shows matches for the item's name and a search.
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

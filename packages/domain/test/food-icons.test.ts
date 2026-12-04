@@ -5,7 +5,9 @@ import {
   CATEGORIES,
   FOOD_ICONS,
   LEGACY_ICONS,
-  PACK_ICONS,
+  INGREDIENT_ICONS,
+  DISH_ICONS,
+  DRINK_ICONS,
   foodIconFor,
   foodIconLabel,
   itemIcon,
@@ -21,15 +23,15 @@ test('common fridge foods get their own picture', () => {
   assert.equal(foodIconFor('Carrots', 'produce'), 'carrot');
   assert.equal(foodIconFor('Cos lettuce', 'produce'), 'lettuce');
   assert.equal(foodIconFor('Chicken thighs', 'meat'), 'chicken');
-  assert.equal(foodIconFor('Sourdough bread', 'bakery'), 'bread');
+  assert.equal(foodIconFor('Sourdough bread', 'bakery'), 'cornbread');
   assert.equal(foodIconFor('Greek yogurt', 'dairy'), 'greek_yogurt');
 });
 
 test('more specific names win over general ones', () => {
   assert.equal(foodIconFor('Sweet potato', 'produce'), 'sweet_potato');
   assert.equal(foodIconFor('Peanut butter', 'pantry'), 'peanuts');
-  assert.equal(foodIconFor('Vanilla ice cream', 'frozen'), 'ice_cream');
-  assert.equal(foodIconFor('Orange juice', 'drinks'), 'juice');
+  assert.equal(foodIconFor('Vanilla ice cream', 'frozen'), 'banana_split');
+  assert.equal(foodIconFor('Orange juice', 'drinks'), 'orange_juice');
   assert.equal(foodIconFor('Red capsicum', 'produce'), 'bell_pepper');
   assert.equal(foodIconFor('Coconut milk', 'pantry'), 'coconut_milk');
 });
@@ -41,10 +43,10 @@ test('whole words only: "eggplant" is not an egg, "pineapple" is not an apple', 
 });
 
 test('unknown names fall back to the category, then a plate', () => {
-  assert.equal(foodIconFor('Mystery veg', 'produce'), 'leafy_green');
-  assert.equal(foodIconFor('Mystery tub', 'frozen'), 'ice');
-  assert.equal(foodIconFor('Something', null), 'plate');
-  assert.equal(foodIconFor('Something', 'not-a-category'), 'plate');
+  assert.equal(foodIconFor('Mystery veg', 'produce'), 'lettuce');
+  assert.equal(foodIconFor('Mystery tub', 'frozen'), 'ice_cream_scoop');
+  assert.equal(foodIconFor('Something', null), 'bowl');
+  assert.equal(foodIconFor('Something', 'not-a-category'), 'bowl');
 });
 
 test('every category has a fallback icon', () => {
@@ -57,7 +59,8 @@ test('every icon key has a downloaded picture', () => {
     'utf8',
   );
   for (const key of FOOD_ICONS) assert.ok(generated.includes(`  ${key}: "`), `missing icon: ${key}`);
-  assert.equal(PACK_ICONS.length, 451, 'all Food Icon Pack ingredients');
+  assert.equal(INGREDIENT_ICONS.length, 451, 'all Food Icon Pack ingredients');
+  assert.ok(DISH_ICONS.length > 70 && DRINK_ICONS.length > 70, 'dishes and drinks too');
 });
 
 test('recipes take their picture from the title, then the main ingredient, never a staple', () => {
@@ -69,7 +72,7 @@ test('recipes take their picture from the title, then the main ingredient, never
     }),
     'chicken',
   );
-  assert.equal(recipeIconFor({ title: 'Mystery', ingredients: [{ name: 'salt', pantry: true }] }), 'plate');
+  assert.equal(recipeIconFor({ title: 'Mystery', ingredients: [{ name: 'salt', pantry: true }] }), 'bowl');
 });
 
 test('a chosen picture wins; an unknown or empty one falls back to automatic', () => {
@@ -92,26 +95,26 @@ test('newer pictures: seafood, herbs, bakery, dishes and drinks', () => {
     ['Coriander', 'produce', 'cilantro'],
     ['Limes', 'produce', 'lime'],
     ['Lemons', 'produce', 'lemon'],
-    ['English muffins', 'bakery', 'cupcake'],
-    ['Donuts', 'bakery', 'doughnut'],
-    ['Cheesecake', 'frozen', 'cake'],
-    ['Quiche', 'bakery', 'pie'],
+    ['English muffins', 'bakery', 'muffin_tin'],
+    ['Donuts', 'bakery', 'bundt_pan'],
+    ['Cheesecake', 'frozen', 'bundt_pan'],
+    ['Quiche', 'bakery', 'quiche'],
     ['Pancake mix', 'pantry', 'pancakes'],
-    ['Rolled oats', 'pantry', 'grain'],
+    ['Rolled oats', 'pantry', 'flour'],
     ['Plain flour', 'pantry', 'flour'],
-    ['Muesli', 'pantry', 'cereal'],
+    ['Muesli', 'pantry', 'bowl'],
     ['Dill pickles', 'pantry', 'pickles'],
-    ['Frozen chips', 'frozen', 'fries'],
-    ['Chocolate chip cookies', 'pantry', 'cookie'],
-    ['Microwave popcorn', 'pantry', 'popcorn'],
-    ['Prosecco', 'drinks', 'champagne'],
-    ['Gin', 'drinks', 'cocktail'],
-    ['Baby formula', 'pantry', 'baby_bottle'],
-    ['Burger patties', 'meat', 'burger'],
-    ['Gyoza', 'frozen', 'dumpling'],
+    ['Frozen chips', 'frozen', 'french_fries'],
+    ['Chocolate chip cookies', 'pantry', 'chocolate_chips'],
+    ['Microwave popcorn', 'pantry', 'corn'],
+    ['Prosecco', 'drinks', 'prosecco'],
+    ['Gin', 'drinks', 'martini'],
+    ['Baby formula', 'pantry', 'water_bottle'],
+    ['Burger patties', 'meat', 'hamburger'],
+    ['Gyoza', 'frozen', 'empanadas'],
     ['Leftover sushi', 'other', 'sushi'],
-    ['Taco shells', 'pantry', 'taco'],
-    ['Custard', 'dairy', 'custard'],
+    ['Taco shells', 'pantry', 'tacos'],
+    ['Custard', 'dairy', 'panna_cotta'],
   ];
   for (const [name, cat, icon] of cases) assert.equal(foodIconFor(name, cat), icon, name);
 });
@@ -121,8 +124,8 @@ test('existing matches keep working after the new pictures', () => {
   assert.equal(foodIconFor('Cherry tomatoes', 'produce'), 'cherry_tomato');
   assert.equal(foodIconFor('Sweet potatoes', 'produce'), 'sweet_potato');
   assert.equal(foodIconFor('Baby spinach', 'produce'), 'spinach');
-  assert.equal(foodIconFor('Oat milk', 'drinks'), 'milk');
-  assert.equal(foodIconFor('Sourdough loaf', 'bakery'), 'bread');
+  assert.equal(foodIconFor('Oat milk', 'drinks'), 'oat_milk');
+  assert.equal(foodIconFor('Sourdough loaf', 'bakery'), 'cornbread');
   assert.equal(foodIconFor('Chicken soup', 'other'), 'chicken');
   assert.equal(foodIconFor('Tomato paste', 'pantry'), 'tomato');
 });
@@ -163,11 +166,12 @@ test('Food Icon Pack: whole words only, and the main word of a name wins', () =>
   assert.equal(foodIconFor('Peaches', 'produce'), 'peach');
   assert.equal(foodIconFor('Peanut oil', 'pantry'), 'peanut_oil');
   assert.equal(foodIconFor('Peanut butter', 'pantry'), 'peanuts');
-  assert.equal(foodIconFor('Orange juice', 'drinks'), 'juice'); // a drink, not the fruit
+  assert.equal(foodIconFor('Orange juice', 'drinks'), 'orange_juice'); // a drink, not the fruit
 });
 
 test('every pack icon is found by its own name', () => {
-  for (const icon of PACK_ICONS) assert.equal(foodIconFor(foodIconLabel(icon), null), icon, icon);
+  for (const icon of [...INGREDIENT_ICONS, ...DISH_ICONS, ...DRINK_ICONS])
+    assert.equal(foodIconFor(foodIconLabel(icon), null), icon, icon);
 });
 
 test('older saved picture keys still work', () => {
