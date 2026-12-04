@@ -64,7 +64,7 @@ export function IconTile({ icon, background, size = 40 }: { icon: FoodIcon; back
       aria-hidden
       style={[styles.tile, { width: size, height: size, borderRadius: radii.sm, backgroundColor: background }]}
     >
-      {svg ? <SvgXml xml={svg} width={px} height={px} /> : null}
+      {svg ? <SvgXml xml={svg} width={px} height={px} color={colors.ink} /> : null}
     </View>
   );
 }

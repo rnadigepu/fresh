@@ -1,7 +1,7 @@
 // New screen (not in the prototype): minimal Settings for Milestone 1. Household, invites, people without
 // an account, editing allergies, sign out and in-app account deletion (required by Apple). Owner to review.
 import { useState } from 'react';
-import { Alert, Share, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Linking, Share, StyleSheet, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { formatInviteCode, normaliseDisplayName } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
@@ -141,6 +141,19 @@ export default function Settings() {
         <AppText color="muted">Free while we test: every feature, unlimited scans.</AppText>
         <Button label="See plans" variant="secondary" onPress={() => router.push('/paywall')} />
         <Button label="Quick tour" variant="text" onPress={() => router.push('/tour')} />
+      </View>
+
+      <View style={styles.card}>
+        <AppText variant="title">Credits</AppText>
+        <AppText variant="small" color="muted">
+          Food pictures by Food Icon Pack (foodiconpack.com), licensed CC BY 4.0, simplified and recoloured for this
+          app. Other food pictures: Microsoft Fluent Emoji, MIT licence.
+        </AppText>
+        <Button
+          label="Food Icon Pack licence"
+          variant="text"
+          onPress={() => void Linking.openURL('https://foodiconpack.com/license')}
+        />
       </View>
 
       <View style={styles.card}>
