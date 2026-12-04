@@ -15,3 +15,15 @@
 
 ## PR
 - See the PR for branch `feat/bolder-food-icons`.
+
+## Later the same day: one style only
+- Owner asked to remove all coloured icons and keep one style.
+- Removed every Microsoft Fluent Emoji picture. The app now uses only Food Icon Pack: 451 ingredients, 73 dishes,
+  79 drinks and 121 kitchen things (724 pictures, about 1.8 MB of SVG text).
+- Left out 10 brand-named drinks (Coca-Cola, Pepsi, Red Bull and others) because they may show trademarks, and 2
+  drinks that duplicate ingredient pictures (red wine, white wine).
+- Kitchen things are offered in the picker only. They are never matched from a food's name, so "Pot noodles" is
+  never a pot.
+- Each old coloured key maps to the closest pack picture (`LEGACY_ICONS`). Bread, bagel and croissant all show
+  cornbread; cake and doughnut show a bundt tin; leftovers show a storage box. There is no exact bread or cake picture.
+- Tests: some expectations now point at the pack picture (quiche, prosecco, oat milk, chocolate chips). None removed.

@@ -7,7 +7,6 @@ import {
   bestDisplay,
   daysUntil,
   itemIcon,
-  PACK_ICONS,
   isLow,
   type Category as DomainCategory,
   type Dimension,
@@ -37,7 +36,7 @@ export const categoryLabel: Record<Category, string> = {
   other: 'Other',
 };
 
-/** Food picture (Fluent Emoji) on a soft tile. The name picks the icon; the category is the fallback. */
+/** Food picture (Food Icon Pack) on a soft tile. The name picks the icon; the category is the fallback. */
 export function Tile({
   name,
   category,
@@ -56,14 +55,11 @@ export function Tile({
   return <IconTile icon={itemIcon({ name: name ?? '', category: c, icon })} background={background} size={size} />;
 }
 
-// Food Icon Pack drawings leave a wide margin inside their box, so they are drawn larger than the Fluent emoji
-// to look the same size (owner request 2026-12-05).
-const PACK: ReadonlySet<string> = new Set(PACK_ICONS);
-
 /** A food icon on a rounded tile. Decorative: the text next to it says what it is. */
 export function IconTile({ icon, background, size = 40 }: { icon: FoodIcon; background: string; size?: number }) {
   const svg = foodIconSvg[icon];
-  const px = Math.round(size * (PACK.has(icon) ? 0.84 : 0.62));
+  // Food Icon Pack drawings leave a wide margin inside their box, so they fill most of the tile.
+  const px = Math.round(size * 0.84);
   return (
     <View
       aria-hidden

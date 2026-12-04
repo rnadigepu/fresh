@@ -11,7 +11,7 @@ import { Button } from '@/components/button';
 import { Icon } from '@/components/icons';
 import { IconTile } from '@/features/stock/presentation';
 
-const ART: FoodIcon[] = ['leafy_green', 'milk', 'carrot', 'eggs', 'cheese', 'tomato', 'bread', 'strawberry'];
+const ART: FoodIcon[] = ['lettuce', 'milk', 'carrot', 'eggs', 'cheddar', 'tomato', 'cornbread', 'strawberry'];
 
 export default function Welcome() {
   return (

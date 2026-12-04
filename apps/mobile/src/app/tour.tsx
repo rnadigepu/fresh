@@ -20,7 +20,7 @@ const SLIDES: { tab: string; tag: string; title: string; text: string; icon: Ico
     title: 'Turn any spare phone into a smart fridge door',
     text: 'Mount an old phone on your fridge for one-tap stock updates and front-camera scanning, synced to every phone in your home.',
     icon: 'tablet',
-    foods: ['milk', 'leafy_green', 'eggs'],
+    foods: ['milk', 'lettuce', 'eggs'],
   },
   {
     tab: 'Scan',
@@ -28,7 +28,7 @@ const SLIDES: { tab: string; tag: string; title: string; text: string; icon: Ico
     title: 'Snap a receipt or shelf and confirm in seconds',
     text: 'AI lists every item with a confidence score. You always review quantities and expiry dates before anything is saved.',
     icon: 'receipt',
-    foods: ['tomato', 'bread', 'cheese'],
+    foods: ['tomato', 'cornbread', 'cheddar'],
   },
   {
     tab: 'Cook',
