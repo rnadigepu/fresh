@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type 
 import { colors, fonts, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Icon, type IconName } from '@/components/icons';
+import { PressScale } from '@/components/press-scale';
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.card, style]}>{children}</View>;
@@ -74,20 +75,21 @@ export function RoundButton({
   }[tone];
   const fg = tone === 'ink' ? colors.lime : tone === 'panel' ? colors.onInk : colors.ink;
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={4}
-      style={({ pressed }) => [
+      style={[
         styles.round,
         { width: size, height: size, borderRadius: size / 2, backgroundColor: bg },
         tone === 'surface' && styles.bordered,
-        (pressed || rest.disabled) && { opacity: 0.5 },
+        rest.disabled && styles.dim,
       ]}
+      pressedStyle={styles.dim}
       {...rest}
     >
       <Icon name={icon} color={fg} size={Math.round(size * 0.46)} />
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -155,6 +157,7 @@ export const bento = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  dim: { opacity: 0.5 },
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,

@@ -1,7 +1,8 @@
-import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type PressableProps } from 'react-native';
 import { colors, fonts, fontSizes, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Icon, type IconName } from '@/components/icons';
+import { PressScale } from '@/components/press-scale';
 
 type Variant = 'primary' | 'secondary' | 'lime' | 'text' | 'danger';
 
@@ -28,16 +29,19 @@ export function Button({ label, variant = 'primary', busy = false, disabled, ico
   const filled = variant !== 'text' && variant !== 'danger';
   const off = disabled || busy;
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityState={{ disabled: !!off, busy }}
       disabled={off}
-      style={({ pressed }) => [
+      // Main actions (black and lime buttons) get a light tap as well.
+      haptic={variant === 'primary' || variant === 'lime'}
+      style={[
         styles.base,
         filled && styles.filled,
         l.border ? { borderWidth: 1, borderColor: l.border } : null,
-        { backgroundColor: l.bg, opacity: off ? 0.5 : pressed ? 0.85 : 1 },
+        { backgroundColor: l.bg, opacity: off ? 0.5 : 1 },
       ]}
+      pressedStyle={styles.pressed}
       {...rest}
     >
       {busy ? (
@@ -49,13 +53,14 @@ export function Button({ label, variant = 'primary', busy = false, disabled, ico
           {icon ? <Icon name={icon} color={l.accent} size={20} /> : null}
         </View>
       )}
-    </Pressable>
+    </PressScale>
   );
 }
 
 const styles = StyleSheet.create({
   base: { minHeight: minTouchTarget, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg },
   filled: { borderRadius: radii.pill },
+  pressed: { opacity: 0.85 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   label: { fontFamily: fonts.bodyBold, fontSize: fontSizes.small + 1, textAlign: 'center', flexShrink: 1 },
 });

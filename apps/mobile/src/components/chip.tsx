@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { colors, fonts, fontSizes, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { PressScale } from '@/components/press-scale';
 
 // Filters and single choices turn black; taste chips turn lime.
 type Tone = 'ink' | 'lime';
@@ -16,20 +17,17 @@ type Props = {
 export function Chip({ label, selected, onPress, tone = 'ink', accessibilityHint }: Props) {
   const on = tone === 'lime' ? { bg: colors.lime, fg: colors.ink } : { bg: colors.ink, fg: colors.onInk };
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.chip,
-        selected ? { backgroundColor: on.bg, borderColor: on.bg } : styles.off,
-        pressed && { opacity: 0.85 },
-      ]}
+      style={[styles.chip, selected ? { backgroundColor: on.bg, borderColor: on.bg } : styles.off]}
+      pressedStyle={styles.pressed}
     >
       <AppText style={[styles.label, { color: selected ? on.fg : colors.ink }]}>{label}</AppText>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -47,6 +45,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  pressed: { opacity: 0.85 },
   off: { backgroundColor: colors.surface, borderColor: colors.border },
   label: { fontFamily: fonts.bodyMedium, fontSize: fontSizes.small, lineHeight: 20 },
 });

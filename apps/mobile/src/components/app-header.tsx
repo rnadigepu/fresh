@@ -38,11 +38,7 @@ export function AppHeader() {
         <AppText variant="mono">{synced ? 'Synced' : 'Offline'}</AppText>
       </View>
       {h.isScreen ? null : (
-        <RoundButton
-          icon="bell"
-          label="What expires soon"
-          onPress={() => router.navigate('/fridge')}
-        />
+        <RoundButton icon="bell" label="What expires soon" onPress={() => router.navigate('/fridge')} />
       )}
     </View>
   );

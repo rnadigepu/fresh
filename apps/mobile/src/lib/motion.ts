@@ -76,7 +76,6 @@ export function useCountTo(to: number, { from = 0, ms = 700, delay = 0 } = {}): 
   useEffect(() => {
     if (reduced) {
       current.current = to;
-      setValue(to);
       return;
     }
     const begin = current.current;
@@ -93,7 +92,7 @@ export function useCountTo(to: number, { from = 0, ms = 700, delay = 0 } = {}): 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [to, ms, delay, reduced]);
-  return value;
+  return reduced ? to : value;
 }
 
 export { useReducedMotion };
