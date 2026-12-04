@@ -14,6 +14,9 @@ import {
   parseFoodIcon,
   recipeIconFor,
   searchFoodIcons,
+  foodColourFor,
+  FOOD_COLOURS,
+  UTENSIL_ICONS,
 } from '../src/index.ts';
 
 test('common fridge foods get their own picture', () => {
@@ -193,4 +196,33 @@ test('picker search finds pictures by name and everyday name', () => {
   assert.ok(searchFoodIcons('yoghurt').includes('greek_yogurt'));
   assert.ok(searchFoodIcons('ched').includes('cheddar'));
   assert.deepEqual(searchFoodIcons('zzzz'), []);
+});
+
+test('every food picture has a colour family; kitchen things stay neutral', () => {
+  for (const icon of [...INGREDIENT_ICONS, ...DISH_ICONS, ...DRINK_ICONS])
+    assert.notEqual(foodColourFor(icon), 'neutral', icon);
+  for (const icon of UTENSIL_ICONS) assert.equal(foodColourFor(icon), 'neutral', icon);
+  for (const icon of FOOD_ICONS) assert.ok(FOOD_COLOURS.includes(foodColourFor(icon)), icon);
+});
+
+test('colour families match the food', () => {
+  const cases: [string, string][] = [
+    ['carrot', 'orange'],
+    ['tomato', 'red'],
+    ['spinach', 'green'],
+    ['eggplant', 'purple'],
+    ['red_cabbage', 'purple'],
+    ['red_onion', 'purple'],
+    ['banana', 'yellow'],
+    ['butter', 'yellow'],
+    ['butternut_squash', 'orange'],
+    ['milk', 'cream'],
+    ['buttermilk', 'cream'],
+    ['salmon', 'pink'],
+    ['coffee', 'brown'],
+    ['green_tea', 'green'],
+    ['water', 'blue'],
+    ['bowl', 'neutral'],
+  ];
+  for (const [icon, colour] of cases) assert.equal(foodColourFor(icon), colour, icon);
 });

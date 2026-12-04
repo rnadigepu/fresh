@@ -24,6 +24,23 @@ export const colors = {
 
 export type ColorToken = keyof typeof colors;
 
+// Soft tiles behind food pictures, one per colour family of the food (owner request 2026-12-05).
+// Families come from foodColourFor in packages/domain. Pale enough that the ink outline always reads.
+export const foodTints = {
+  red: '#FDE0DC',
+  orange: '#FFE4CC',
+  yellow: '#FFF1B8',
+  green: '#DCF2D0',
+  purple: '#EADFF7',
+  pink: '#FCE1EA',
+  brown: '#EEDFD0',
+  cream: '#F6EEDC',
+  blue: '#DAE9F7',
+  neutral: '#ECECE8',
+} as const;
+
+export type FoodTint = keyof typeof foodTints;
+
 // Font family names as registered by the app's font loader (see apps/mobile/src/app/_layout.tsx).
 export const fonts = {
   heading: 'SpaceGrotesk_700Bold',

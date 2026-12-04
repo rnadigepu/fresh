@@ -61,7 +61,7 @@ export default function Tour() {
             </View>
             <View style={bento.row}>
               {slide.foods.map((f) => (
-                <IconTile key={f} icon={f} size={56} background={colors.surface} />
+                <IconTile key={f} icon={f} size={56} />
               ))}
             </View>
           </View>

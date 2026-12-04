@@ -6,6 +6,7 @@ import {
   CATEGORIES,
   bestDisplay,
   daysUntil,
+  foodColourFor,
   itemIcon,
   isLow,
   type Category as DomainCategory,
@@ -14,7 +15,7 @@ import {
   type Unit,
 } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
-import { colors, radii } from '@fresh/ui';
+import { colors, foodTints, radii } from '@fresh/ui';
 import { Tag } from '@/components/bento';
 import { locationLabel } from '@/features/household/labels';
 import { foodIconSvg } from '@/features/stock/food-icons.generated';
@@ -36,19 +37,23 @@ export const categoryLabel: Record<Category, string> = {
   other: 'Other',
 };
 
-/** Food picture (Food Icon Pack) on a soft tile. The name picks the icon; the category is the fallback. */
+/**
+ * Food picture (Food Icon Pack) on a soft tile tinted in the food's own colour (owner request 2026-12-05).
+ * The name picks the icon; the category is the fallback. Status (expiring, low) is shown by the badges, not here.
+ */
 export function Tile({
   name,
   category,
   icon,
   size = 40,
-  background = colors.tile,
+  background,
 }: {
   name?: string;
   category: string | null;
   /** A picture a person chose; otherwise automatic from the name. */
   icon?: FoodIcon | null;
   size?: number;
+  /** Only to override the food's own colour. */
   background?: string;
 }) {
   const c = (categories as readonly string[]).includes(category ?? '') ? (category as Category) : 'other';
@@ -56,14 +61,15 @@ export function Tile({
 }
 
 /** A food icon on a rounded tile. Decorative: the text next to it says what it is. */
-export function IconTile({ icon, background, size = 40 }: { icon: FoodIcon; background: string; size?: number }) {
+export function IconTile({ icon, background, size = 40 }: { icon: FoodIcon; background?: string; size?: number }) {
   const svg = foodIconSvg[icon];
+  const fill = background ?? foodTints[foodColourFor(icon)];
   // Food Icon Pack drawings leave a wide margin inside their box, so they fill most of the tile.
   const px = Math.round(size * 0.84);
   return (
     <View
       aria-hidden
-      style={[styles.tile, { width: size, height: size, borderRadius: radii.sm, backgroundColor: background }]}
+      style={[styles.tile, { width: size, height: size, borderRadius: radii.sm, backgroundColor: fill }]}
     >
       {svg ? <SvgXml xml={svg} width={px} height={px} color={colors.ink} /> : null}
     </View>

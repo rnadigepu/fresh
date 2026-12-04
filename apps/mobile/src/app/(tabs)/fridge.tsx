@@ -14,14 +14,7 @@ import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { Icon } from '@/components/icons';
 import { SwipeRow, type SwipeA11y } from '@/components/swipe-row';
-import {
-  categories,
-  categoryLabel,
-  ExpiryTag,
-  stockLine,
-  Tile,
-  type Category,
-} from '@/features/stock/presentation';
+import { categories, categoryLabel, ExpiryTag, stockLine, Tile, type Category } from '@/features/stock/presentation';
 import { askRemoveReason, type RemoveReason } from '@/features/stock/remove-prompt';
 import { useStock, type Item } from '@/features/stock/stock';
 import { localToday } from '@/lib/dates';
@@ -38,10 +31,7 @@ export default function Fridge() {
   const counts = useMemo(() => inventoryCounts(s.items, today, soonDays), [s.items, today, soonDays]);
   const present = categories.filter((c) => s.items.some((i) => i.category === c));
 
-  const shown = useMemo(
-    () => s.items.filter((i) => category === null || i.category === category),
-    [s.items, category],
-  );
+  const shown = useMemo(() => s.items.filter((i) => category === null || i.category === category), [s.items, category]);
   const isSoon = (i: Item) => {
     const d = daysUntil(i.expiryDate, today);
     return i.balance > 0 && d !== null && d <= soonDays;
@@ -82,12 +72,7 @@ export default function Fridge() {
       onPress={() => open(item)}
       style={rowStyle(i)}
     >
-      <Tile
-        name={item.name}
-        category={item.category}
-        icon={item.icon}
-        background={edit ? colors.amberTint : colors.tile}
-      />
+      <Tile name={item.name} category={item.category} icon={item.icon} />
       <View style={bento.flex}>
         <AppText variant="title">{item.name}</AppText>
         <AppText variant="mono" color="muted">
