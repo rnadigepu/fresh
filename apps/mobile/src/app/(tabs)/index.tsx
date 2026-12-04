@@ -20,6 +20,7 @@ import { useSavingsData } from '@/features/savings/savings';
 import { ExpiryTag, formatMoney, itemMeta, Tile } from '@/features/stock/presentation';
 import { useStock } from '@/features/stock/stock';
 import { localToday } from '@/lib/dates';
+import { useCountTo } from '@/lib/motion';
 
 export default function Home() {
   const h = useHousehold();
@@ -30,6 +31,8 @@ export default function Home() {
   const soonDays = appConfig.stock.expirySoonDays;
 
   const month = useMemo(() => monthSavings(d.entries, d.items, today), [d.entries, d.items, today]);
+  // The amount counts up from $0 when it loads or changes; the screen-reader label always has the real amount.
+  const savedShown = Math.round(useCountTo(month.saved.cents, { ms: 800 }));
   const rescued = rescuedCount(d.entries, `${today.slice(0, 7)}-01`, today);
   const useFirst = useMemo(() => {
     const ids = filterInventory(
@@ -74,7 +77,7 @@ export default function Home() {
               <Icon name="trend" color={colors.lime} size={18} />
             </View>
             <AppText style={styles.big} color="onInk" numberOfLines={1} adjustsFontSizeToFit>
-              {month.saved.cents > 0 ? `~${formatMoney(month.saved.cents)}` : '—'}
+              {month.saved.cents > 0 ? `~${formatMoney(savedShown)}` : '—'}
             </AppText>
             <AppText variant="caption" color="onInkMuted">
               {rescued ? `${rescued} ${rescued === 1 ? 'item' : 'items'} rescued` : 'Use food to see savings'}
