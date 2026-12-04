@@ -13,6 +13,7 @@ import { StepScreen } from '@/components/step-screen';
 import { useHousehold } from '@/features/household/household';
 import { amountText, stockNote } from '@/features/recipes/presentation';
 import { RecipeArt } from '@/features/recipes/recipe-art';
+import { AddOns } from '@/features/recipes/add-ons';
 import { AllergyWarning } from '@/features/recipes/allergy-warning';
 import { CookedSheet } from '@/features/recipes/cooked-sheet';
 import { useRecipes } from '@/features/recipes/recipes';
@@ -155,6 +156,8 @@ export default function Cook() {
           );
         })}
       </ListCard>
+
+      <AddOns recipe={recipe} />
 
       <Card style={styles.when}>
         <AppText variant="title">When you mark it cooked</AppText>
