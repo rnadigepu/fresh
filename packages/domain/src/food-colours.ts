@@ -628,11 +628,81 @@ const WORDS: readonly [FoodColour, readonly string[]][] = [
   ],
 ];
 
+// Owner request 2026-12-05: every meat on red, every cheese on yellow. These win over everything above.
+export const MEAT_ICONS = [
+  'beef',
+  'beef_ribs',
+  'steak_beef',
+  'ground_beef',
+  'veal',
+  'lamb',
+  'ground_lamb',
+  'goat_meat',
+  'venison',
+  'rabbit',
+  'pork',
+  'pork_ribs',
+  'ground_pork',
+  'ham',
+  'bacon',
+  'pancetta',
+  'prosciutto',
+  'salami',
+  'chorizo',
+  'sausage',
+  'chicken',
+  'turkey',
+  'duck',
+  'goose',
+] as const satisfies readonly FoodIcon[];
+
+export const CHEESE_ICONS = [
+  'asiago',
+  'blue_cheese',
+  'brie',
+  'burrata',
+  'camembert',
+  'cheddar',
+  'comte',
+  'cotija',
+  'cottage_cheese',
+  'cream_cheese',
+  'edam',
+  'emmental',
+  'feta',
+  'fontina',
+  'goat_cheese',
+  'gorgonzola',
+  'gouda',
+  'gruyere',
+  'halloumi',
+  'havarti',
+  'labneh',
+  'manchego',
+  'mascarpone',
+  'monterey_jack',
+  'mozzarella',
+  'muenster',
+  'oaxaca_cheese',
+  'paneer_indian',
+  'parmesan',
+  'pecorino',
+  'provolone',
+  'raclette',
+  'ricotta',
+  'roquefort',
+  'stilton',
+  'swiss_cheese',
+  'taleggio',
+] as const satisfies readonly FoodIcon[];
+
 const KITCHEN: ReadonlySet<string> = new Set(UTENSIL_ICONS);
 const BY_KEY = new Map<string, FoodColour>();
 for (const [colour, keys] of Object.entries(KEYS) as [FoodColour, readonly string[]][]) {
   for (const k of keys) BY_KEY.set(k, colour);
 }
+for (const k of MEAT_ICONS) BY_KEY.set(k, 'red');
+for (const k of CHEESE_ICONS) BY_KEY.set(k, 'yellow');
 
 /** The colour family for a food picture. Kitchen things and anything unknown are neutral. */
 export function foodColourFor(icon: FoodIcon | string): FoodColour {

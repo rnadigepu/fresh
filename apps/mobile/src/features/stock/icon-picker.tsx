@@ -49,7 +49,7 @@ export function IconPicker({
     <View style={styles.card}>
       <View style={styles.row}>
         <AppText variant="title" style={styles.flex}>
-          Choose a picture
+          Choose an icon
         </AppText>
         <Button label="Done" variant="text" onPress={onClose} />
       </View>
@@ -69,8 +69,8 @@ export function IconPicker({
         </View>
       </Pressable>
       <TextField
-        placeholder={`Search ${FOOD_ICONS.length} pictures`}
-        accessibilityLabel="Search pictures"
+        placeholder="Search"
+        accessibilityLabel="Search icons"
         value={query}
         onChangeText={(t) => {
           setQuery(t);
