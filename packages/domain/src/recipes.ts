@@ -1,7 +1,7 @@
 // Rules for recipe ideas and cooking. The AI's answer is untrusted input: it is checked and tidied here, then
 // every recipe must also pass filterRecipes (allergens.ts) before anyone sees it. Pure: no clock, no network.
 import { ALLERGENS, DIETS } from './profile.ts';
-import type { Allergen, Diet, Recipe, RecipeIngredient } from './allergens.ts';
+import type { AddOn, Allergen, Diet, Recipe, RecipeIngredient } from './allergens.ts';
 import { isLow } from './ledger.ts';
 import { matchExistingItem } from './scan.ts';
 import { daysUntil, type StockItem } from './stock.ts';
@@ -11,6 +11,8 @@ const RECIPE_UNITS: readonly Unit[] = ['g', 'kg', 'ml', 'l', 'tsp', 'tbsp', 'cup
 export const MAX_RECIPES = 8;
 const MAX_INGREDIENTS = 20;
 const MAX_STEPS = 12;
+/** Optional extras per recipe (owner request 2026-12-05). */
+export const MAX_ADD_ONS = 3;
 const MAX_TIMER_SECONDS = 4 * 60 * 60;
 
 export interface RecipeLine extends RecipeIngredient {
@@ -45,6 +47,8 @@ export interface FullRecipe extends Recipe {
   ingredients: RecipeLine[];
   steps: RecipeStep[];
   photo?: RecipePhoto;
+  /** Optional extras to buy. Empty for a searched dish. Always passed through filterRecipes before showing. */
+  addOns: AddOn[];
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -74,6 +78,18 @@ function cleanLine(raw: unknown): RecipeLine | null {
     unit: quantity === null ? null : unit,
     itemId: typeof raw.itemId === 'string' && raw.itemId ? raw.itemId : null,
     pantry: raw.pantry === true,
+    allergens: tagList<Allergen>(raw.allergens, ALLERGENS),
+    compatibleDiets: tagList<Diet>(raw.compatibleDiets, DIETS),
+  };
+}
+
+function cleanAddOn(raw: unknown): AddOn | null {
+  if (!isObj(raw)) return null;
+  const name = text(raw.name, 60);
+  if (!name) return null;
+  return {
+    name,
+    why: text(raw.why, 80),
     allergens: tagList<Allergen>(raw.allergens, ALLERGENS),
     compatibleDiets: tagList<Diet>(raw.compatibleDiets, DIETS),
   };
@@ -125,8 +141,11 @@ export function photoQuery(title: string): string {
   return main.slice(0, 60);
 }
 
-/** Checks and tidies the model's answer. Recipes without ingredients or steps are dropped. */
-export function normaliseRecipeResult(raw: unknown, batchId: string): FullRecipe[] {
+/**
+ * Checks and tidies the model's answer. Recipes without ingredients or steps are dropped. A searched dish is not
+ * filtered (decision 0015), so pass `addOns: false` for a search: it then never carries extras.
+ */
+export function normaliseRecipeResult(raw: unknown, batchId: string, opts: { addOns?: boolean } = {}): FullRecipe[] {
   const list = isObj(raw) && Array.isArray(raw.recipes) ? raw.recipes : [];
   const out: FullRecipe[] = [];
   for (const r of list) {
@@ -144,6 +163,14 @@ export function normaliseRecipeResult(raw: unknown, batchId: string): FullRecipe
     const minutes = num(r.minutes);
     const servings = num(r.servings);
     const photo = cleanRecipePhoto(r.photo);
+    const addOns =
+      opts.addOns === false
+        ? []
+        : (Array.isArray(r.addOns) ? r.addOns : [])
+            .map(cleanAddOn)
+            .filter((x): x is AddOn => x !== null)
+            .filter((x, i, all) => all.findIndex((y) => y.name.toLowerCase() === x.name.toLowerCase()) === i)
+            .slice(0, MAX_ADD_ONS);
     out.push({
       ...(photo ? { photo } : {}),
       id: `${batchId}-${out.length}`,
@@ -152,6 +179,7 @@ export function normaliseRecipeResult(raw: unknown, batchId: string): FullRecipe
       servings: servings !== null && servings >= 1 && servings <= 20 ? Math.round(servings) : 2,
       ingredients,
       steps,
+      addOns,
     });
     if (out.length === MAX_RECIPES) break;
   }

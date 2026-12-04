@@ -22,12 +22,23 @@ export interface RecipeIngredient {
   compatibleDiets?: readonly Diet[];
 }
 
+/**
+ * An optional extra to buy that would make a fridge recipe better (owner request 2026-12-05). Never needed to cook
+ * the recipe. Checked like an ingredient: an unsafe or unknown add-on is removed, the recipe stays.
+ */
+export interface AddOn extends RecipeIngredient {
+  /** Why it helps, in a few words ("brighter flavour"). Checked for blocked words too. */
+  why: string;
+}
+
 export interface Recipe {
   id: string;
   title: string;
   ingredients: readonly RecipeIngredient[];
   /** Method text. Checked too: a food named only in the steps ("serve with peanuts") still counts. */
   steps?: readonly { title?: string; text: string }[];
+  /** Optional extras to buy. Not part of the recipe, so they never exclude it; filterRecipes removes unsafe ones. */
+  addOns?: readonly AddOn[];
 }
 
 export type ExclusionReason =
@@ -276,7 +287,17 @@ export function reasonsFor(recipe: Recipe, members: readonly MemberProfile[]): E
   return reasons;
 }
 
-/** Keep only recipes that are safe for EVERY member of the household. */
+/** An add-on is safe only if it, and the words saying why, are safe for every member. Unknown allergens: unsafe. */
+export function safeAddOns(addOns: readonly AddOn[], members: readonly MemberProfile[]): AddOn[] {
+  return addOns.filter(
+    (a) => reasonsFor({ id: 'add-on', title: a.name, ingredients: [a], steps: [{ text: a.why }] }, members).length === 0,
+  );
+}
+
+/**
+ * Keep only recipes that are safe for EVERY member of the household. A kept recipe keeps only its safe add-ons;
+ * an unsafe add-on never hides the recipe it belongs to.
+ */
 export function filterRecipes<R extends Recipe>(
   recipes: readonly R[],
   members: readonly MemberProfile[],
@@ -285,8 +306,9 @@ export function filterRecipes<R extends Recipe>(
   const excluded: FilterResult<R>['excluded'] = [];
   for (const recipe of recipes) {
     const reasons = reasonsFor(recipe, members);
-    if (reasons.length === 0) safe.push(recipe);
-    else excluded.push({ recipe, reasons });
+    if (reasons.length > 0) excluded.push({ recipe, reasons });
+    else if (recipe.addOns?.length) safe.push({ ...recipe, addOns: safeAddOns(recipe.addOns, members) });
+    else safe.push(recipe);
   }
   return { safe, excluded };
 }
