@@ -17,6 +17,8 @@ import {
   foodColourFor,
   FOOD_COLOURS,
   UTENSIL_ICONS,
+  MEAT_ICONS,
+  CHEESE_ICONS,
 } from '../src/index.ts';
 
 test('common fridge foods get their own picture', () => {
@@ -225,4 +227,12 @@ test('colour families match the food', () => {
     ['bowl', 'neutral'],
   ];
   for (const [icon, colour] of cases) assert.equal(foodColourFor(icon), colour, icon);
+});
+
+test('every meat sits on red and every cheese on yellow', () => {
+  for (const icon of MEAT_ICONS) assert.equal(foodColourFor(icon), 'red', icon);
+  for (const icon of CHEESE_ICONS) assert.equal(foodColourFor(icon), 'yellow', icon);
+  // Every pack ingredient with "cheese" in its name is in the cheese list.
+  for (const icon of INGREDIENT_ICONS.filter((i) => i.endsWith('cheese')))
+    assert.ok((CHEESE_ICONS as readonly string[]).includes(icon), icon);
 });
