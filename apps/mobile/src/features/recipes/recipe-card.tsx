@@ -1,5 +1,6 @@
 // A recipe idea card (Bento design), used on Home and Recipes. The picture is a Pexels stock photo of a similar dish
 // when one was found, otherwise the recipe's food icon. Calories are left out: there is no source for them.
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { haveAndNeed, rescueValueCents, type RankedRecipe, type SearchWarning } from '@fresh/domain';
@@ -8,6 +9,7 @@ import { AppText } from '@/components/app-text';
 import { bento, ListCard, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
 import { AllergyWarning, warningLines } from '@/features/recipes/allergy-warning';
+import { CookedSheet } from '@/features/recipes/cooked-sheet';
 import { RecipeArt } from '@/features/recipes/recipe-art';
 import { useCook } from '@/features/recipes/use-cook';
 import { formatMoney } from '@/features/stock/presentation';
@@ -41,11 +43,13 @@ export function RecipeCard({
   warning?: SearchWarning | null;
 }) {
   const { recipe } = ranked;
-  const { busy, cooked, run } = useCook(recipe);
+  const { busy, cooked, used, run } = useCook(recipe);
+  const [sheetDone, setSheetDone] = useState(false);
   const summary = useSummary(ranked);
   const { have, need } = haveAndNeed(ranked.matches);
   return (
     <ListCard>
+      {used && !sheetDone ? <CookedSheet used={used} onDone={() => setSheetDone(true)} /> : null}
       {warning ? <AllergyWarning warning={warning} compact /> : null}
       <Pressable
         accessibilityRole="button"

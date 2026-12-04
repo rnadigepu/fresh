@@ -3,13 +3,7 @@
 import { useMemo } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import {
-  daysUntil,
-  needCount,
-  rankRecipes,
-  rescueValueCents,
-  type IngredientMatch,
-} from '@fresh/domain';
+import { daysUntil, needCount, rankRecipes, rescueValueCents, type IngredientMatch } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
 import { colors, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
@@ -20,6 +14,7 @@ import { useHousehold } from '@/features/household/household';
 import { amountText, stockNote } from '@/features/recipes/presentation';
 import { RecipeArt } from '@/features/recipes/recipe-art';
 import { AllergyWarning } from '@/features/recipes/allergy-warning';
+import { CookedSheet } from '@/features/recipes/cooked-sheet';
 import { useRecipes } from '@/features/recipes/recipes';
 import { useCook } from '@/features/recipes/use-cook';
 import { formatMoney, quantityText } from '@/features/stock/presentation';
@@ -33,7 +28,7 @@ export default function Cook() {
   const s = useStock();
   const found = r.find(id);
   const recipe = found?.recipe;
-  const { matches, plan, busy, cooked, run } = useCook(recipe);
+  const { matches, plan, busy, cooked, used, run } = useCook(recipe);
   const today = localToday();
   const soonDays = appConfig.stock.expirySoonDays;
   const ranked = useMemo(
@@ -67,8 +62,10 @@ export default function Cook() {
   const toList = plan.changes.filter((c) => c.becomesLow).map((c) => c.item.name);
 
   async function cookedIt() {
-    if (!(await run())) return;
-    Alert.alert('Enjoy your meal', 'Your fridge is updated.');
+    await run();
+  }
+
+  function leave() {
     if (h.isScreen) router.navigate('/fridge-screen');
     else router.navigate('/');
   }
@@ -111,6 +108,7 @@ export default function Cook() {
         </View>
       }
     >
+      {used ? <CookedSheet used={used} onDone={leave} /> : null}
       {found?.warning ? <AllergyWarning warning={found.warning} /> : null}
       <ListCard>
         <RecipeArt recipe={recipe} height={190} iconSize={130} background={colors.tile} />

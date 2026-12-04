@@ -1,7 +1,7 @@
 // Fridge stock (Bento design): category buttons, what expires soon, then everything else. Each row shows the amount
 // with its expiry date right next to it (owner request 2026-12-03). Tapping a row updates that item.
 import { useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { daysUntil, inventoryCounts } from '@fresh/domain';
@@ -13,6 +13,7 @@ import { bento, Card, ListCard, rowStyle } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { Icon } from '@/components/icons';
+import { PressScale } from '@/components/press-scale';
 import { SwipeRow, type SwipeA11y } from '@/components/swipe-row';
 import { categories, categoryLabel, ExpiryTag, stockLine, Tile, type Category } from '@/features/stock/presentation';
 import { askRemoveReason, type RemoveReason } from '@/features/stock/remove-prompt';
@@ -65,7 +66,7 @@ export default function Fridge() {
     </SwipeRow>
   );
   const rowBody = (item: Item, i: number, edit: boolean, a11y: SwipeA11y) => (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityHint="Opens Update stock for this item. Swipe left to remove"
       {...a11y}
@@ -85,7 +86,7 @@ export default function Fridge() {
           <Icon name="edit" color={colors.ink} size={16} />
         </View>
       ) : null}
-    </Pressable>
+    </PressScale>
   );
 
   return (

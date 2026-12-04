@@ -4,6 +4,7 @@
 // phone faces the door. The camera is off as soon as this screen closes.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
@@ -28,6 +29,7 @@ import { bento, Card, CheckBox, ListCard, RoundButton, rowStyle, Tag } from '@/c
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { Icon } from '@/components/icons';
+import { staggerIn, tapHaptic, useReducedMotion } from '@/lib/motion';
 import { StepScreen } from '@/components/step-screen';
 import { TextField } from '@/components/text-field';
 import { supabase } from '@/lib/supabase';
@@ -338,6 +340,9 @@ function Confirm({ found, onRetake }: { found: Found; onRetake: () => void }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const reduced = useReducedMotion();
+  // The detected items appear one by one; rows added later by hand appear at once.
+  const [firstKeys] = useState(() => new Set(rows.map((r) => r.key)));
 
   const update = (key: string, patch: Partial<Row>) =>
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
@@ -389,6 +394,7 @@ function Confirm({ found, onRetake }: { found: Found; onRetake: () => void }) {
     }));
     try {
       await stock.confirmScan(kind === 'receipt' ? 'bought' : 'scan_confirmed', lines);
+      tapHaptic();
       if (router.canDismiss()) router.dismissAll();
       router.navigate(isScreen ? '/fridge-screen' : '/fridge');
     } catch (e) {
@@ -435,7 +441,7 @@ function Confirm({ found, onRetake }: { found: Found; onRetake: () => void }) {
 
       <ListCard>
         {plans.map(({ row, match, plan }, i) => (
-          <View key={row.key}>
+          <Animated.View key={row.key} entering={firstKeys.has(row.key) ? staggerIn(i, reduced) : undefined}>
             <View style={rowStyle(i)}>
               <Pressable
                 accessibilityRole="checkbox"
@@ -481,7 +487,7 @@ function Confirm({ found, onRetake }: { found: Found; onRetake: () => void }) {
                 onRemove={() => setRows((rs) => rs.filter((r) => r.key !== row.key))}
               />
             ) : null}
-          </View>
+          </Animated.View>
         ))}
       </ListCard>
       <Button label="Add missing item by hand" variant="secondary" leftIcon="plus" onPress={addMissing} />

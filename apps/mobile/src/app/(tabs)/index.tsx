@@ -1,7 +1,7 @@
 // Home (Bento design): what you saved, Fridge Mode, scanning, what to use first, and tonight's idea. Savings are the
 // household's real estimate. Recipe ideas show here once loaded; they are not fetched just for opening the app.
 import { useMemo } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { daysUntil, filterInventory, monthSavings, rankRecipes, rescuedCount } from '@fresh/domain';
@@ -12,6 +12,7 @@ import { AppText } from '@/components/app-text';
 import { bento, Card, ListCard, rowStyle, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icons';
+import { PressScale } from '@/components/press-scale';
 import { useHousehold } from '@/features/household/household';
 import { RecipeCard } from '@/features/recipes/recipe-card';
 import { useRecipes } from '@/features/recipes/recipes';
@@ -19,6 +20,7 @@ import { useSavingsData } from '@/features/savings/savings';
 import { ExpiryTag, formatMoney, itemMeta, Tile } from '@/features/stock/presentation';
 import { useStock } from '@/features/stock/stock';
 import { localToday } from '@/lib/dates';
+import { useCountTo } from '@/lib/motion';
 
 export default function Home() {
   const h = useHousehold();
@@ -29,6 +31,8 @@ export default function Home() {
   const soonDays = appConfig.stock.expirySoonDays;
 
   const month = useMemo(() => monthSavings(d.entries, d.items, today), [d.entries, d.items, today]);
+  // The amount counts up from $0 when it loads or changes; the screen-reader label always has the real amount.
+  const savedShown = Math.round(useCountTo(month.saved.cents, { ms: 800 }));
   const rescued = rescuedCount(d.entries, `${today.slice(0, 7)}-01`, today);
   const useFirst = useMemo(() => {
     const ids = filterInventory(
@@ -59,7 +63,8 @@ export default function Home() {
         }
       >
         <View style={styles.tiles}>
-          <Pressable
+          <PressScale
+            outerStyle={bento.flex}
             accessibilityRole="button"
             accessibilityLabel={`Saved this month, about ${formatMoney(month.saved.cents)}. Open savings`}
             onPress={() => router.navigate('/savings')}
@@ -72,13 +77,14 @@ export default function Home() {
               <Icon name="trend" color={colors.lime} size={18} />
             </View>
             <AppText style={styles.big} color="onInk" numberOfLines={1} adjustsFontSizeToFit>
-              {month.saved.cents > 0 ? `~${formatMoney(month.saved.cents)}` : '—'}
+              {month.saved.cents > 0 ? `~${formatMoney(savedShown)}` : '—'}
             </AppText>
             <AppText variant="caption" color="onInkMuted">
               {rescued ? `${rescued} ${rescued === 1 ? 'item' : 'items'} rescued` : 'Use food to see savings'}
             </AppText>
-          </Pressable>
-          <Pressable
+          </PressScale>
+          <PressScale
+            outerStyle={bento.flex}
             accessibilityRole="button"
             accessibilityLabel="Fridge Mode. Open the door display on this phone"
             onPress={() => router.push('/fridge-screen')}
@@ -92,7 +98,7 @@ export default function Home() {
               <AppText variant="section">Door display</AppText>
               <AppText variant="caption">Tap to mount phone</AppText>
             </View>
-          </Pressable>
+          </PressScale>
         </View>
 
         <Card style={styles.scan}>
@@ -118,7 +124,7 @@ export default function Home() {
         {useFirst.length > 0 ? (
           <ListCard>
             {useFirst.map((item, i) => (
-              <Pressable
+              <PressScale
                 key={item.id}
                 accessibilityRole="button"
                 accessibilityHint="Opens Update stock"
@@ -133,7 +139,7 @@ export default function Home() {
                   </AppText>
                 </View>
                 <ExpiryTag item={item} today={today} />
-              </Pressable>
+              </PressScale>
             ))}
           </ListCard>
         ) : (

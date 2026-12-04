@@ -37,7 +37,10 @@ export default function Recipes() {
   }, [status, load, safetyComplete]);
 
   // A search shows the dish as normally made, with its warning (decision 0015); otherwise only safe suggestions.
-  const shownRecipes = useMemo(() => (r.search ? r.searched.map((x) => x.recipe) : r.recipes), [r.search, r.searched, r.recipes]);
+  const shownRecipes = useMemo(
+    () => (r.search ? r.searched.map((x) => x.recipe) : r.recipes),
+    [r.search, r.searched, r.recipes],
+  );
   const ranked = useMemo(
     () => rankRecipes(shownRecipes, s.items, today, appConfig.stock.expirySoonDays),
     [shownRecipes, s.items, today],
@@ -166,12 +169,7 @@ export default function Recipes() {
               </AppText>
             ) : null}
             {status === 'ready' || status === 'error' ? (
-              <Button
-                label="Show different ideas"
-                variant="secondary"
-                leftIcon="retry"
-                onPress={() => void again()}
-              />
+              <Button label="Show different ideas" variant="secondary" leftIcon="retry" onPress={() => void again()} />
             ) : null}
             <AppText variant="caption" color="muted">
               {searching
