@@ -1,13 +1,26 @@
 // Choose a picture for a fridge item (owner request 2026-12-02), or go back to the automatic one picked from its
-// name. Shown on Update stock. Pictures: Microsoft Fluent Emoji (MIT), see apps/mobile/assets/food/LICENSE.md.
+// name. Shown on Update stock. Pictures: Food Icon Pack (CC BY 4.0) and Microsoft Fluent Emoji (MIT), see
+// apps/mobile/assets/food/LICENSE.md. Over 500 pictures, so the grid shows matches for the item's name and a search.
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { FOOD_ICONS, foodIconFor, type FoodIcon } from '@fresh/domain';
+import { FOOD_ICONS, foodIconFor, foodIconLabel, searchFoodIcons, type FoodIcon } from '@fresh/domain';
 import { colors, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { TextField } from '@/components/text-field';
 import { IconTile } from '@/features/stock/presentation';
 
-const label = (k: FoodIcon) => k.replace(/_/g, ' ');
+const label = foodIconLabel;
+const PAGE = 60;
+
+// Before anything is typed: pictures that share a word with the item's name.
+function suggestionsFor(name: string): FoodIcon[] {
+  const seen = new Set<FoodIcon>();
+  for (const word of name.split(/[^A-Za-z]+/).filter((w) => w.length > 2)) {
+    for (const icon of searchFoodIcons(word)) seen.add(icon);
+  }
+  return [...seen];
+}
 
 export function IconPicker({
   name,
@@ -24,6 +37,14 @@ export function IconPicker({
   onClose: () => void;
 }) {
   const auto = foodIconFor(name, category);
+  const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(PAGE);
+  const suggested = useMemo(() => suggestionsFor(name), [name]);
+  const results = useMemo(
+    () => (query.trim() ? searchFoodIcons(query) : suggested.length ? suggested : [...FOOD_ICONS]),
+    [query, suggested],
+  );
+  const shown = results.slice(0, limit);
   return (
     <View style={styles.card}>
       <View style={styles.row}>
@@ -47,8 +68,29 @@ export function IconPicker({
           </AppText>
         </View>
       </Pressable>
+      <TextField
+        placeholder={`Search ${FOOD_ICONS.length} pictures`}
+        accessibilityLabel="Search pictures"
+        value={query}
+        onChangeText={(t) => {
+          setQuery(t);
+          setLimit(PAGE);
+        }}
+        autoCorrect={false}
+        returnKeyType="search"
+      />
+      {!query.trim() && suggested.length ? (
+        <AppText variant="caption" color="muted">
+          Matching the name. Search to see the rest.
+        </AppText>
+      ) : null}
+      {query.trim() && results.length === 0 ? (
+        <AppText variant="small" color="muted">
+          No picture called that. Try a shorter word.
+        </AppText>
+      ) : null}
       <View style={styles.grid}>
-        {FOOD_ICONS.map((k) => (
+        {shown.map((k) => (
           <Pressable
             key={k}
             accessibilityRole="radio"
@@ -61,6 +103,13 @@ export function IconPicker({
           </Pressable>
         ))}
       </View>
+      {results.length > shown.length ? (
+        <Button
+          label={`Show more (${results.length - shown.length})`}
+          variant="secondary"
+          onPress={() => setLimit((n) => n + PAGE)}
+        />
+      ) : null}
     </View>
   );
 }

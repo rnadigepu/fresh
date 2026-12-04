@@ -20,7 +20,7 @@ const SLIDES: { tab: string; tag: string; title: string; text: string; icon: Ico
     title: 'Turn any spare phone into a smart fridge door',
     text: 'Mount an old phone on your fridge for one-tap stock updates and front-camera scanning, synced to every phone in your home.',
     icon: 'tablet',
-    foods: ['milk', 'leafy_green', 'egg'],
+    foods: ['milk', 'leafy_green', 'eggs'],
   },
   {
     tab: 'Scan',
