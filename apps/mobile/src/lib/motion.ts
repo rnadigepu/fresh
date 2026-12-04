@@ -2,7 +2,7 @@
 // phone's Reduce Motion setting: movement and scale are dropped, plain fades stay. Haptics are one per user action,
 // always next to a visible change, and silent on web. Reanimated and expo-haptics are part of Expo Go, so this ships
 // as an app update without a new build.
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import {
@@ -62,6 +62,38 @@ export function usePressScale() {
     scale.set(withTiming(1, { duration: PRESS_MS, easing: EASE_OUT }));
   }, [scale]);
   return { pressStyle, pressHandlers: { onPressIn, onPressOut } };
+}
+
+/**
+ * A number that runs from `from` to `to` once, for short counts on screens people look at now and then (savings,
+ * what cooking used). Only the text changes, a few dozen times in under a second. Reduce Motion shows `to` at once.
+ */
+export function useCountTo(to: number, { from = 0, ms = 700, delay = 0 } = {}): number {
+  const reduced = useReducedMotion();
+  const [value, setValue] = useState(reduced ? to : from);
+  // Where the number is now, so a new target carries on from there.
+  const current = useRef(reduced ? to : from);
+  useEffect(() => {
+    if (reduced) {
+      current.current = to;
+      setValue(to);
+      return;
+    }
+    const begin = current.current;
+    let frame = 0;
+    let t0: number | null = null;
+    const tick = (now: number) => {
+      t0 ??= now;
+      const p = Math.min(1, Math.max(0, (now - t0 - delay) / ms));
+      // Same strong ease-out as the UI curve, on the number.
+      current.current = begin + (to - begin) * (1 - Math.pow(1 - p, 3));
+      setValue(current.current);
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [to, ms, delay, reduced]);
+  return value;
 }
 
 export { useReducedMotion };

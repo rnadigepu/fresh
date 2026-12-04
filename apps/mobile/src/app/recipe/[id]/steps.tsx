@@ -1,7 +1,7 @@
 // Steps (Bento design): one timer for the whole recipe, steps to tick off, then "I cooked this". A step with its own
 // wait has a button that sets the timer to it. The timer counts to a fixed end time, so a busy phone keeps it right.
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Vibration, View } from 'react-native';
+import { Pressable, StyleSheet, Vibration, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { formatTimer } from '@fresh/domain';
 import { colors, fonts, minTouchTarget, radii, space } from '@fresh/ui';
@@ -12,6 +12,7 @@ import { Icon } from '@/components/icons';
 import { StepScreen } from '@/components/step-screen';
 import { useHousehold } from '@/features/household/household';
 import { useRecipes } from '@/features/recipes/recipes';
+import { CookedSheet } from '@/features/recipes/cooked-sheet';
 import { useCook } from '@/features/recipes/use-cook';
 
 type Timer = { total: number; left: number; endsAt: number | null; label: string };
@@ -20,7 +21,7 @@ export default function Steps() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const h = useHousehold();
   const recipe = useRecipes().find(id)?.recipe;
-  const { busy, cooked, run } = useCook(recipe);
+  const { busy, cooked, used, run } = useCook(recipe);
   const [done, setDone] = useState<Set<number>>(new Set());
   const [timer, setTimer] = useState<Timer | null>(null);
 
@@ -63,8 +64,10 @@ export default function Steps() {
   };
 
   async function finish() {
-    if (!(await run())) return;
-    Alert.alert('Enjoy your meal', 'Your fridge is updated.');
+    await run();
+  }
+
+  function leave() {
     if (h.isScreen) router.navigate('/fridge-screen');
     else router.navigate('/');
   }
@@ -84,6 +87,7 @@ export default function Steps() {
         />
       }
     >
+      {used ? <CookedSheet used={used} onDone={leave} /> : null}
       <View style={styles.timer}>
         <View style={bento.flex}>
           <AppText variant="mono" color="onInkMuted">

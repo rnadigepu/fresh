@@ -2,7 +2,7 @@
 // plan, so pressing again after a dropped connection cannot deduct twice.
 import { useMemo, useState } from 'react';
 import { Alert } from 'react-native';
-import { matchIngredients, planRecipeCook, type FullRecipe } from '@fresh/domain';
+import { matchIngredients, planRecipeCook, type CookChange, type FullRecipe } from '@fresh/domain';
 import { newCookIds, useRecipes } from '@/features/recipes/recipes';
 import { useStock } from '@/features/stock/stock';
 
@@ -11,6 +11,8 @@ export function useCook(recipe: FullRecipe | undefined) {
   const { items } = useStock();
   const [busy, setBusy] = useState(false);
   const [cooked, setCooked] = useState(false);
+  // What this cook took, kept as it was before the fridge changed, for the success sheet.
+  const [used, setUsed] = useState<CookChange[] | null>(null);
 
   const matches = useMemo(() => (recipe ? matchIngredients(recipe, items) : []), [recipe, items]);
   const plan = useMemo(() => planRecipeCook(matches), [matches]);
@@ -24,11 +26,13 @@ export function useCook(recipe: FullRecipe | undefined) {
       return false;
     }
     setBusy(true);
+    const changes = plan.changes;
     try {
       await cook(
         ids.cookId,
         plan.lines.map((l, i) => ({ entryId: ids.entryIds[i]!, itemId: l.itemId, deltaBase: l.deltaBase })),
       );
+      setUsed(changes);
       setCooked(true);
       return true;
     } catch (e) {
@@ -39,5 +43,5 @@ export function useCook(recipe: FullRecipe | undefined) {
     }
   }
 
-  return { matches, plan, busy, cooked, run };
+  return { matches, plan, busy, cooked, used, run };
 }
