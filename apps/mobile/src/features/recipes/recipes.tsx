@@ -136,7 +136,10 @@ export function RecipesProvider({ children }: { children: ReactNode }) {
         return;
       }
       const body = data as { batchId?: string; recipes?: unknown; mock?: boolean };
-      const clean = normaliseRecipeResult({ recipes: body.recipes }, String(body.batchId ?? 'local'));
+      // A searched dish never carries add-ons: it is not filtered (decision 0015).
+      const clean = normaliseRecipeResult({ recipes: body.recipes }, String(body.batchId ?? 'local'), {
+        addOns: !search,
+      });
       setState({ status: 'ready', error: null, recipes: clean, mock: body.mock === true, cuisine, search });
     },
     [householdId],

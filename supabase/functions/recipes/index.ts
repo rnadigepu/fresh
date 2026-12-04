@@ -217,7 +217,7 @@ Deno.serve(async (req) => {
       } catch {
         raw = null;
       }
-      return { stop: response.stop_reason, recipes: normaliseRecipeResult(raw, batchId) };
+      return { stop: response.stop_reason, recipes: normaliseRecipeResult(raw, batchId, { addOns: !search }) };
     };
 
     const { stop, recipes: all } = await attempt(prompt);
