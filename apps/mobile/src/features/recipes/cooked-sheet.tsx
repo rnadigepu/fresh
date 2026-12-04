@@ -85,7 +85,8 @@ function UsedRow({ change, delay }: { change: CookChange; delay: number }) {
         {change.item.name}
       </AppText>
       <AppText variant="mono" color="muted">
-        {quantityText(now, change.item.dimension, unit)}
+        {/* Whole grams, millilitres or pieces while counting; the exact amount at the end. */}
+        {now === change.afterBase ? end : quantityText(Math.round(now), change.item.dimension, unit)}
       </AppText>
     </View>
   );
