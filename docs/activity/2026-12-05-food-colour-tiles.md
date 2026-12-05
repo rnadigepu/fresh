@@ -28,3 +28,12 @@
 - Test: every meat is red, every cheese is yellow, and every pack ingredient named "...cheese" is in the list.
 - Branch `feat/meat-cheese-tile-colours`.
 - Picker copy (owner request): title "Choose an icon", search box just "Search".
+
+## Later: 27 tiles corrected
+- Owner said tile colours still did not match the foods. Went through all 603 food, dish and drink pictures.
+- `CORRECTIONS` in `food-colours.ts` moves 27 foods to the colour they look, for example apple juice yellow
+  (was red from "apple"), star anise brown (was yellow from "star"), pumpkin seeds green, mussels blue,
+  lasagna sheets yellow, chicken stock yellow. Keys are type-checked against the icon list.
+- Test for the corrected foods and their neighbours (apple stays red, star fruit yellow, pumpkin orange).
+- Meat stays red and cheese yellow, as the owner asked earlier.
+- Not checked on the phone. Branch `fix/food-tile-colours`.
