@@ -10,6 +10,10 @@
         { "name": "dried herbs", "quantity": null, "unit": null, "itemId": null, "pantry": true, "allergens": [], "compatibleDiets": ["vegetarian", "vegan", "gluten_free", "dairy_free", "halal", "low_carb"] },
         { "name": "salt", "quantity": null, "unit": null, "itemId": null, "pantry": true, "allergens": [], "compatibleDiets": ["vegetarian", "vegan", "gluten_free", "dairy_free", "halal", "low_carb"] }
       ],
+      "addOns": [
+        { "name": "fresh chives", "why": "mild onion freshness", "allergens": [], "compatibleDiets": ["vegetarian", "vegan", "gluten_free", "dairy_free", "halal", "low_carb", "no_red_meat"] },
+        { "name": "cherry tomatoes", "why": "sweet, juicy side", "allergens": [], "compatibleDiets": ["vegetarian", "vegan", "gluten_free", "dairy_free", "halal", "low_carb", "no_red_meat"] }
+      ],
       "steps": [
         { "title": "Whisk", "text": "Whisk 2 eggs with a pinch of salt and herbs. Grate 40 g cheddar.", "timerSeconds": null },
         { "title": "Set the eggs", "text": "Pour the eggs into a hot oiled pan and let them set for 2 minutes.", "timerSeconds": 120 },

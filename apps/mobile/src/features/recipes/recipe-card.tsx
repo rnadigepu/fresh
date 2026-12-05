@@ -15,7 +15,7 @@ import { useCook } from '@/features/recipes/use-cook';
 import { formatMoney } from '@/features/stock/presentation';
 import { useStock } from '@/features/stock/stock';
 
-/** "Uses Baby Spinach · Saves ~$3.50" */
+/** "Uses Baby Spinach · Saves ~$3.50 · 2 add-on ideas" */
 export function useSummary(r: RankedRecipe): string {
   const { items } = useStock();
   const cents = rescueValueCents(r, new Map(items.map((i) => [i.id, i.unitPriceCents])));
@@ -24,6 +24,9 @@ export function useSummary(r: RankedRecipe): string {
     uses ? `Uses ${uses}` : 'Nothing from your fridge',
     cents > 0 ? `Saves ~${formatMoney(cents)}` : null,
     r.need > 0 ? `Need ${r.need} more` : null,
+    r.recipe.addOns.length
+      ? `${r.recipe.addOns.length} add-on ${r.recipe.addOns.length === 1 ? 'idea' : 'ideas'}`
+      : null,
   ]
     .filter(Boolean)
     .join(' · ');

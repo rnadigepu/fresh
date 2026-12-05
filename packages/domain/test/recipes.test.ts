@@ -344,3 +344,31 @@ test('different dishes do not match by spelling', () => {
   assert.equal(recipeMatchesSearch('Beef stew', 'bean stew'), false);
   assert.equal(recipeMatchesSearch('Chicken curry', 'chicken carbonara'), false);
 });
+
+test('add-ons are cleaned, de-duplicated, capped, and dropped for a searched dish', () => {
+  const eggs = { name: 'eggs', itemId: 'i1', quantity: 2, unit: 'each', pantry: false, allergens: ['eggs'], compatibleDiets: [] };
+  const raw = {
+    recipes: [
+      {
+        title: 'Omelette',
+        minutes: 10,
+        servings: 1,
+        ingredients: [eggs],
+        steps: [{ title: 'Cook', text: 'Cook the eggs.', timerSeconds: null }],
+        addOns: [
+          { name: 'Chives', why: 'fresh', allergens: [], compatibleDiets: [] },
+          { name: 'chives', why: 'again', allergens: [], compatibleDiets: [] },
+          { name: 'feta', why: 'salty', allergens: 'milk', compatibleDiets: [] },
+          { name: '', why: 'no name' },
+          { name: 'tomato', why: 'colour', allergens: [], compatibleDiets: [] },
+          { name: 'spinach', why: 'green', allergens: [], compatibleDiets: [] },
+        ],
+      },
+    ],
+  };
+  const [r] = normaliseRecipeResult(raw, 'b');
+  assert.deepEqual(r!.addOns.map((a) => a.name), ['Chives', 'feta', 'tomato']);
+  // Malformed tags mean unknown, which the safety filter treats as unsafe.
+  assert.equal(r!.addOns[1]!.allergens, undefined);
+  assert.deepEqual(normaliseRecipeResult(raw, 'b', { addOns: false })[0]!.addOns, []);
+});

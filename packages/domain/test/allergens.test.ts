@@ -203,3 +203,42 @@ test('the warning never contains member ids', () => {
   const w = JSON.stringify(searchWarning(pesto, [nutAllergic, noMushrooms, vegetarian]));
   assert.equal(w.includes('"a"'), false);
 });
+
+// Add-ons (owner request 2026-12-05): optional extras never hide a safe recipe, and unsafe ones are removed.
+const withAddOns: Recipe = {
+  ...omelette,
+  id: 'r9',
+  addOns: [
+    { name: 'chives', why: 'fresh onion flavour', allergens: [], compatibleDiets: ['vegetarian', 'vegan'] },
+    { name: 'toasted walnuts', why: 'crunch', allergens: ['tree_nuts'], compatibleDiets: ['vegetarian'] },
+    { name: 'house dressing', why: 'extra tang' }, // allergens unknown
+    { name: 'crispy topping', why: 'sprinkle with peanuts', allergens: [], compatibleDiets: ['vegetarian'] },
+    { name: 'button mushrooms', why: 'earthy', allergens: [], compatibleDiets: ['vegetarian'] },
+    { name: 'bacon bits', why: 'smoky', allergens: [], compatibleDiets: [] },
+  ],
+};
+const addOnNames = (members: MemberProfile[]) => filterRecipes([withAddOns], members).safe[0]!.addOns!.map((a) => a.name);
+
+test('add-ons: an allergen add-on is removed but the recipe stays', () => {
+  assert.equal(filterRecipes([withAddOns], [nutAllergic]).safe.length, 1);
+  assert.ok(!addOnNames([nutAllergic]).includes('toasted walnuts'));
+  assert.ok(addOnNames([nutAllergic]).includes('chives'));
+});
+
+test('add-ons: unknown allergen data is unsafe for an allergic member', () => {
+  assert.ok(!addOnNames([nutAllergic]).includes('house dressing'));
+});
+
+test('add-ons: a blocked word in the reason removes the add-on', () => {
+  assert.ok(!addOnNames([nutAllergic]).includes('crispy topping'));
+});
+
+test('add-ons: avoided foods and diets remove the add-on', () => {
+  assert.ok(!addOnNames([noMushrooms]).includes('button mushrooms'));
+  assert.ok(!addOnNames([vegetarian]).includes('bacon bits'));
+});
+
+test('add-ons: an unsafe recipe is still excluded whatever its add-ons', () => {
+  const chives = { name: 'chives', why: 'fresh', allergens: [], compatibleDiets: [] };
+  assert.equal(filterRecipes([{ ...pesto, addOns: [chives] }], [nutAllergic]).safe.length, 0);
+});
