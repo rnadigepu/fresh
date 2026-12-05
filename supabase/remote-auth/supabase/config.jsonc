@@ -10,11 +10,15 @@
     "additional_redirect_urls": ["fresh://**", "exp://**"],
     // Fridge screens (Milestone 7) sign in anonymously, then pair with a code from a person in the household.
     // Anonymous accounts can only join a household as a device (database guards in 20261206010000).
-    "enable_anonymous_sign_ins": true
-    // Email templates (supabase/templates/sign-in-code.html) can only be changed once custom SMTP is set up
-    // (Supabase blocks template edits on free projects using the built-in sender). Add them back then:
-    // "email": { "template": {
-    //   "confirmation": { "subject": "Your sign-in code", "content_path": "./supabase/templates/sign-in-code.html" },
-    //   "magic_link": { "subject": "Your sign-in code", "content_path": "./supabase/templates/sign-in-code.html" } } }
+    "enable_anonymous_sign_ins": true,
+    // Sign-in is by code only (owner decision 2026-12-05): both emails show {{ .Token }} and no link.
+    // Supabase accepts template changes only once custom SMTP is set up in the dashboard (Auth > Emails > SMTP),
+    // so set that up BEFORE pushing this file, or the push is refused.
+    "email": {
+      "template": {
+        "confirmation": { "subject": "Your sign-in code", "content_path": "./supabase/templates/sign-in-code.html" },
+        "magic_link": { "subject": "Your sign-in code", "content_path": "./supabase/templates/sign-in-code.html" }
+      }
+    }
   }
 }
