@@ -46,12 +46,12 @@ export default function RootLayout() {
 // Which part of the app is reachable: signed out -> welcome and sign-in; signed in but not finished ->
 // the sign-up steps; finished -> the main app. Expo Router redirects away from screens whose guard is false.
 function Gate() {
-  const { session, loading: sessionLoading, linkPending, linkError, clearLinkError } = useSession();
+  const { session, loading: sessionLoading } = useSession();
   const household = useHousehold();
   const signedIn = !!session;
   // Until this person's own data has arrived, show neither sign-up nor the main app.
   const waiting = signedIn && !household.error && household.userId !== session.user.id;
-  const loading = sessionLoading || linkPending || waiting || (signedIn && household.loading);
+  const loading = sessionLoading || waiting || (signedIn && household.loading);
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
@@ -67,9 +67,6 @@ function Gate() {
         <ActivityIndicator color={colors.success} />
       </View>
     );
-  if (!signedIn && linkError) {
-    return <Message text={linkError} action={{ label: 'OK', onPress: clearLinkError }} />;
-  }
   if (signedIn && household.error) {
     return <Message text={household.error} action={{ label: 'Try again', onPress: () => void household.refresh() }} />;
   }
@@ -116,7 +113,6 @@ function Gate() {
         <Stack.Screen name="screen-shopping" />
       </Stack.Protected>
       <Stack.Screen name="tour" />
-      <Stack.Screen name="auth/callback" />
     </Stack>
   );
 }
