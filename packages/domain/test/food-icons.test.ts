@@ -236,3 +236,23 @@ test('every meat sits on red and every cheese on yellow', () => {
   for (const icon of INGREDIENT_ICONS.filter((i) => i.endsWith('cheese')))
     assert.ok((CHEESE_ICONS as readonly string[]).includes(icon), icon);
 });
+
+test('foods the owner saw on the wrong colour sit on the colour they look', () => {
+  const cases: [string, string][] = [
+    ['apple_juice', 'yellow'],
+    ['lasagna_sheet', 'yellow'],
+    ['star_anise', 'brown'],
+    ['pumpkin_seeds', 'green'],
+    ['mussels', 'blue'],
+    ['passion_fruit', 'purple'],
+    ['black_eyed_peas', 'cream'],
+    ['chicken_broth', 'yellow'],
+    ['ratatouille', 'red'],
+    ['fried_chicken', 'brown'],
+  ];
+  for (const [icon, colour] of cases) assert.equal(foodColourFor(icon), colour, icon);
+  // Fixes stay narrow: their neighbours keep their colour.
+  assert.equal(foodColourFor('apple'), 'red');
+  assert.equal(foodColourFor('star_fruit'), 'yellow');
+  assert.equal(foodColourFor('pumpkin'), 'orange');
+});

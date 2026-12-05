@@ -114,6 +114,38 @@ const KEYS: Partial<Record<FoodColour, readonly string[]>> = {
   blue: ['tonic_water', 'club_soda', 'gin_and_tonic', 'vodka_tonic'],
 };
 
+// Owner report 2026-12-05 ("still not matching"): foods the word rules put on the wrong colour, by how the food
+// looks. Same effect as KEYS; kept apart so the reason stays clear.
+const CORRECTIONS: Partial<Record<FoodIcon, FoodColour>> = {
+  apple_juice: 'yellow', // golden, not a red apple
+  apple_cider_vinegar: 'orange', // amber
+  lasagna_sheet: 'yellow', // pasta
+  tapenade: 'brown', // black olives
+  bread_flour: 'cream', // flour
+  horseradish: 'cream', // white root
+  horseradish_sauce: 'cream',
+  chicken_broth: 'yellow', // golden stock
+  wild_rice: 'brown', // dark grains
+  mussels: 'blue', // blue-black shells
+  octopus: 'pink',
+  avocado_oil: 'green',
+  coconut_oil: 'cream', // white
+  banana_blossom: 'purple', // maroon bud
+  passion_fruit: 'purple', // purple skin
+  star_anise: 'brown', // a brown spice, not star fruit
+  black_eyed_peas: 'cream', // pale beans
+  flax_seeds: 'brown',
+  sauerkraut: 'cream', // pale cabbage
+  adzuki_beans: 'red', // red beans
+  pumpkin_seeds: 'green', // pepitas are green
+  tamarind_paste: 'brown',
+  chowder: 'cream', // creamy soup
+  okonomiyaki: 'brown', // savoury pancake
+  ratatouille: 'red', // tomato stew
+  fried_chicken: 'brown', // golden-brown crumb
+  whiskey: 'orange', // amber
+};
+
 // Then any word of the key, first family wins.
 const WORDS: readonly [FoodColour, readonly string[]][] = [
   ['blue', ['water', 'mackerel', 'sardine', 'herring', 'anchovy', 'bluefish', 'smelt', 'blueberry']],
@@ -701,6 +733,7 @@ const BY_KEY = new Map<string, FoodColour>();
 for (const [colour, keys] of Object.entries(KEYS) as [FoodColour, readonly string[]][]) {
   for (const k of keys) BY_KEY.set(k, colour);
 }
+for (const [k, colour] of Object.entries(CORRECTIONS)) BY_KEY.set(k, colour);
 for (const k of MEAT_ICONS) BY_KEY.set(k, 'red');
 for (const k of CHEESE_ICONS) BY_KEY.set(k, 'yellow');
 
