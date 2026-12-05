@@ -8,9 +8,10 @@
 
 ## Checked
 - Typecheck, tests, lint (same two older errors as main).
+- Owner set up custom SMTP (Gmail). Auth email templates pushed to fresh-dev with the owner's OK; a second diff shows no changes left.
 
 ## Not checked
 - A real sign-in with a code email: needs custom SMTP first.
 
 ## Next
-- Owner sets up custom SMTP in Supabase. Then push the auth config, test a sign-in, then merge the PR.
+- Owner tests a code sign-in on the phone, then merge the PR. Before launch: move from Gmail to a Fresh domain on Resend.
