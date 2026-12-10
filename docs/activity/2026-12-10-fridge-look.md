@@ -15,6 +15,13 @@
 - Checked in the web preview with sample data (not committed): light and dark two-door fridges with magnets, the
   first-sign-in photo screen.
 
+## Deployed to fresh-dev (owner OK 2026-12-10)
+- Migration `fridge_look` applied: table with RLS on, 4 table and 4 storage policies, private bucket (512 KB, JPEG
+  only), anon cannot read.
+- `fridge-look` function deployed (version 1, sign-in required). Returns the sample answer until
+  `ANTHROPIC_API_KEY` is set.
+- Security advisor: only the same "anonymous sign-ins" warning every household table already has; no new kinds.
+
 ## Decisions
 - 0020 Your own fridge on Home, with magnet cut-outs (overrides 27 for cut-outs only).
 
@@ -24,5 +31,5 @@
 - Real photo through the AI, cutting and uploading: needs the function deployed and a phone.
 
 ## Next
-- Owner review of PR 2. With consent: apply the migration and deploy `fridge-look` to fresh-dev.
+- Owner review of PR 2.
 - PR 3: Leftovers shelf.
