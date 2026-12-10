@@ -1,7 +1,9 @@
 // The fridge at the top of Home (owner requests 2026-12-10). It starts shut, greeting the person by name; tapping the
 // door or its "Open fridge" button swings it open, the light comes on and the household's food fills its shelves,
 // each with the days it has left.
-// Where food goes and what its badge says come from @fresh/domain (fridgeLayout, fridgeBadge, eggCount).
+// Where food goes and what its badge says come from @fresh/domain (fridgeLayout, fridgeBadge, eggCount). A full
+// fridge (owner request 2026-12-10) shows each category closed with a count; tap one to see its food. Categories with
+// food going off today or tomorrow start open (fridgeShowsCategories, fridgeCategoriesOpenAtStart).
 // Runs on the UI thread with Reanimated. Reduce Motion: the greeting still shows, then the door
 // fades away and the food fades in, nothing moves (owner report 2026-12-10).
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,15 +21,18 @@ import { router, useIsFocused } from 'expo-router';
 import {
   eggCount,
   fridgeBadge,
+  fridgeCategoriesOpenAtStart,
   fridgeLayout,
+  fridgeShowsCategories,
   fridgeTileSize,
   itemIcon,
   type BadgeTone,
   type FridgeSection,
 } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
-import { colors, fonts, foodTints, radii, space } from '@fresh/ui';
+import { colors, fonts, foodTints, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { Icon } from '@/components/icons';
 import { PressScale } from '@/components/press-scale';
 import { IconTile } from '@/features/stock/presentation';
 import type { Item } from '@/features/stock/stock';
@@ -107,7 +112,46 @@ export function OpenFridge({
   const layout = useMemo(() => fridgeLayout(items, today), [items, today]);
   const bySection = useMemo(() => new Map(layout.map((s) => [s.section, s.items])), [layout]);
   const eggs = useMemo(() => eggCount(items), [items]);
-  const size = fridgeTileSize(layout.reduce((n, s) => n + s.items.length, 0));
+  const total = layout.reduce((n, s) => n + s.items.length, 0);
+  const cats = appConfig.fridgeCategories;
+  const folded = fridgeShowsCategories(total, cats.above);
+  const startOpen = useMemo(
+    () => fridgeCategoriesOpenAtStart(layout, today, cats.openWithinDays),
+    [layout, today, cats.openWithinDays],
+  );
+  // What the person tapped wins over how a category starts.
+  const [tapped, setTapped] = useState<Map<FridgeSection, boolean>>(() => new Map());
+  const isOpen = (s: FridgeSection) => !folded || (tapped.get(s) ?? startOpen.has(s));
+  const toggle = (s: FridgeSection) => setTapped((m) => new Map(m).set(s, !isOpen(s)));
+  const shown = folded ? layout.reduce((n, s) => n + (isOpen(s.section) ? s.items.length : 0), 0) : total;
+  const size = fridgeTileSize(shown);
+  // A category's title: a plain label, or when folded a button with its count that opens and closes it.
+  const title = (section: FridgeSection, dark = false) => {
+    const label = sectionLabel[section];
+    if (!folded) {
+      return (
+        <AppText variant="mono" color={dark ? 'onInkMuted' : 'muted'} numberOfLines={1}>
+          {label}
+        </AppText>
+      );
+    }
+    const count = section === 'eggs' && eggs !== null ? eggs : (bySection.get(section)?.length ?? 0);
+    const on = isOpen(section);
+    return (
+      <PressScale
+        accessibilityRole="button"
+        accessibilityState={{ expanded: on }}
+        accessibilityLabel={`${label}, ${count}${section === 'eggs' && eggs !== null ? ' eggs' : count === 1 ? ' item' : ' items'}`}
+        onPress={() => toggle(section)}
+        style={styles.catRow}
+      >
+        <AppText variant="mono" color={dark ? 'onInkMuted' : 'muted'} numberOfLines={1} style={styles.catLabel}>
+          {`${label} · ${count}`}
+        </AppText>
+        <Icon name={on ? 'minus' : 'plus'} color={dark ? colors.onInkMuted : colors.muted} size={16} />
+      </PressScale>
+    );
+  };
 
   // 0 = closed, 1 = open.
   const door = useSharedValue(0);
@@ -191,27 +235,35 @@ export function OpenFridge({
           if (section === 'eggs') {
             const list = bySection.get('eggs');
             if (!list) return null;
+            if (folded && !isOpen('eggs')) return <Shelf key={section} title={title('eggs')} />;
             return eggs === null ? (
-              <Shelf key={section} label={sectionLabel.eggs}>
+              <Shelf key={section} title={title('eggs')}>
                 {chips('eggs')}
               </Shelf>
             ) : (
-              <EggTray key={section} count={eggs} items={list} today={today} soon={soon} door={door} index={next()} />
+              <EggTray
+                key={section}
+                title={title('eggs')}
+                count={eggs}
+                items={list}
+                today={today}
+                soon={soon}
+                door={door}
+                index={next()}
+              />
             );
           }
           if (!bySection.has(section)) return null;
           return (
-            <Shelf key={section} label={sectionLabel[section]}>
-              {chips(section)}
+            <Shelf key={section} title={title(section)}>
+              {isOpen(section) ? chips(section) : null}
             </Shelf>
           );
         })}
         {bySection.has('produce') ? (
           <View style={styles.crisper}>
-            <AppText variant="mono" color="muted">
-              {sectionLabel.produce}
-            </AppText>
-            <View style={styles.row}>{chips('produce')}</View>
+            {title('produce')}
+            {isOpen('produce') ? <View style={styles.row}>{chips('produce')}</View> : null}
           </View>
         ) : null}
         <Animated.View pointerEvents="none" style={[styles.dark, darkStyle]} />
@@ -221,10 +273,8 @@ export function OpenFridge({
         <View style={styles.door}>
           {DOOR.filter((s) => bySection.has(s)).map((section) => (
             <View key={section} style={styles.bin}>
-              <AppText variant="mono" color="onInkMuted" numberOfLines={1}>
-                {sectionLabel[section]}
-              </AppText>
-              <View style={styles.row}>{chips(section, true)}</View>
+              {title(section, true)}
+              {isOpen(section) ? <View style={styles.row}>{chips(section, true)}</View> : null}
             </View>
           ))}
         </View>
@@ -232,10 +282,8 @@ export function OpenFridge({
 
       {bySection.has('freezer') ? (
         <View style={styles.freezer}>
-          <AppText variant="mono" color="muted">
-            {sectionLabel.freezer}
-          </AppText>
-          <View style={styles.row}>{chips('freezer')}</View>
+          {title('freezer')}
+          {isOpen('freezer') ? <View style={styles.row}>{chips('freezer')}</View> : null}
         </View>
       ) : null}
 
@@ -245,13 +293,12 @@ export function OpenFridge({
   );
 }
 
-function Shelf({ label, children }: { label: string; children: React.ReactNode }) {
+function Shelf({ title, children }: { title: React.ReactNode; children?: React.ReactNode }) {
+  const has = Array.isArray(children) ? children.length > 0 : !!children;
   return (
     <View style={styles.shelf}>
-      <AppText variant="mono" color="muted">
-        {label}
-      </AppText>
-      <View style={styles.row}>{children}</View>
+      {title}
+      {has ? <View style={styles.row}>{children}</View> : null}
     </View>
   );
 }
@@ -308,6 +355,7 @@ function FoodChip({
 const SLOTS = 12;
 
 function EggTray({
+  title,
   count,
   items,
   today,
@@ -315,6 +363,7 @@ function EggTray({
   door,
   index,
 }: {
+  title: React.ReactNode;
   count: number;
   items: Item[];
   today: string;
@@ -329,9 +378,7 @@ function EggTray({
   const filled = Math.min(count, SLOTS);
   return (
     <View style={styles.shelf}>
-      <AppText variant="mono" color="muted">
-        {sectionLabel.eggs}
-      </AppText>
+      {title}
       <Animated.View style={style}>
         <PressScale
           accessibilityRole="button"
@@ -376,6 +423,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 4,
     borderBottomColor: colors.border,
   },
+  catRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: minTouchTarget },
+  catLabel: { flex: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm, rowGap: space.md, paddingTop: space.md },
   crisper: {
     marginHorizontal: space.sm,
