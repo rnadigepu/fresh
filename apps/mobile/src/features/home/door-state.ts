@@ -1,5 +1,26 @@
-// Home fridge door signals. The + menu's "Fridge" shuts the door again so it can be opened (owner requests
-// 2026-12-10). A tiny shared store: the tab bar asks, the fridge listens.
+// Home fridge door signals (owner requests 2026-12-10). The fridge says whether its door is open, so the tab bar shows
+// + on Home only then; the + menu's "Fridge" shuts the door again so it can be opened. Tiny shared stores.
+import { useSyncExternalStore } from 'react';
+
+let open = false;
+const listeners = new Set<() => void>();
+
+export function setFridgeDoorOpen(next: boolean) {
+  if (open === next) return;
+  open = next;
+  listeners.forEach((l) => l());
+}
+
+export function useFridgeDoorOpen(): boolean {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => open,
+    () => open,
+  );
+}
 
 const replayListeners = new Set<() => void>();
 

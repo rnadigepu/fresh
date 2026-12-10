@@ -31,7 +31,7 @@ import { AppText } from '@/components/app-text';
 import { PressScale } from '@/components/press-scale';
 import { IconTile } from '@/features/stock/presentation';
 import type { Item } from '@/features/stock/stock';
-import { onFridgeDoorReplay } from '@/features/home/door-state';
+import { onFridgeDoorReplay, setFridgeDoorOpen } from '@/features/home/door-state';
 import { FridgeDoor } from '@/features/home/fridge-door';
 import type { DoorLook } from '@/features/home/fridge-look';
 import { EASE_OUT } from '@/lib/motion';
@@ -113,6 +113,11 @@ export function OpenFridge({
   const door = useSharedValue(0);
   // Once open, the door is removed so it never catches a tap meant for the food.
   const [open, setOpen] = useState(false);
+  // + in the tab bar shows on Home only once the door is open. Shut again when Home goes away.
+  useEffect(() => {
+    setFridgeDoorOpen(open);
+    return () => setFridgeDoorOpen(false);
+  }, [open]);
   // The person opens the door: a tap on it or on its "Open fridge" button.
   const openDoor = () =>
     door.set(
