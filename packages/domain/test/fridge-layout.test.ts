@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { eggCount, fridgeBadge, fridgeLayout, fridgeSectionOf, fridgeTileSize, type FridgeItem } from '../src/index.ts';
+import {
+  eggCount,
+  fridgeBadge,
+  fridgeCategoriesOpenAtStart,
+  fridgeLayout,
+  fridgeSectionOf,
+  fridgeShowsCategories,
+  fridgeTileSize,
+  type FridgeItem,
+} from '../src/index.ts';
 
 const item = (o: Partial<FridgeItem> & { name: string }): FridgeItem => ({
   id: o.name,
@@ -81,4 +90,27 @@ test('food gets smaller as the fridge fills, and names go when tiles get small',
   assert.deepEqual(fridgeTileSize(19), { tile: 38, names: false });
   assert.deepEqual(fridgeTileSize(60), { tile: 32, names: false });
   for (let n = 1; n < 80; n++) assert.ok(fridgeTileSize(n).tile <= fridgeTileSize(n - 1).tile, `never grows at ${n}`);
+});
+
+test('a full fridge shows categories instead of every food', () => {
+  assert.equal(fridgeShowsCategories(0, 12), false);
+  assert.equal(fridgeShowsCategories(12, 12), false);
+  assert.equal(fridgeShowsCategories(13, 12), true);
+});
+
+test('categories with food going off today, tomorrow or already expired start open', () => {
+  const layout = fridgeLayout(
+    [
+      item({ name: 'Milk', category: 'dairy', expiryDate: '2026-12-11' }),
+      item({ name: 'Yogurt', category: 'dairy', expiryDate: '2026-12-20' }),
+      item({ name: 'Steak', category: 'meat', expiryDate: '2026-12-09' }),
+      item({ name: 'Carrots', category: 'produce', expiryDate: '2026-12-12' }),
+      item({ name: 'Peas', category: 'frozen', expiryDate: null }),
+      item({ name: 'Old cheese', category: 'dairy', expiryDate: '2026-12-10', balance: 0 }),
+    ],
+    today,
+  );
+  const open = fridgeCategoriesOpenAtStart(layout, today, 1);
+  assert.deepEqual([...open].sort(), ['dairy', 'meat']);
+  assert.equal(fridgeCategoriesOpenAtStart(layout, today, 2).has('produce'), true, 'the window comes from the caller');
 });
