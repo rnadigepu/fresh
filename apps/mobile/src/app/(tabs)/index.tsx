@@ -41,7 +41,13 @@ export default function Home() {
           <RefreshControl refreshing={false} onRefresh={() => void Promise.all([s.refresh(), hid ? loadFridgeLook(hid) : null])} tintColor={colors.ink} />
         }
       >
-        <OpenFridge items={s.items} today={today} name={h.displayName} look={fridge.look} />
+        <OpenFridge
+          items={s.items}
+          today={today}
+          name={h.displayName}
+          look={fridge.look}
+          ready={!!hid && fridge.householdId === hid && !fridge.loading}
+        />
       </ScrollView>
     </SafeAreaView>
   );
