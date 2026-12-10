@@ -2,7 +2,7 @@
 // (update stock, add item, cook, Fridge Mode). Savings opens from Home and keeps the dock.
 // The List tab shows how many things are left to buy, and bumps once when something is added (owner request
 // 2026-12-05). Tab switches themselves never animate. On Home the dock gives way to Scan and Shopping list, and the +
-// menu also offers Fridge (closes the door and plays the opening again) and Food Rescued (the savings screen). On Home all of it waits until the fridge door has opened (owner requests
+// menu also offers Fridge (shuts the door again, ready to open) and Food Rescued (the savings screen). On Home all of it waits until the fridge door has opened (owner requests
 // 2026-12-10). The + menu no longer has Receipt scan (in Scan on Home) or Steps.
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';

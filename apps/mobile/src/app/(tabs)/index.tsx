@@ -46,7 +46,6 @@ export default function Home() {
           today={today}
           name={h.displayName}
           look={fridge.look}
-          ready={!!hid && fridge.householdId === hid && !fridge.loading}
         />
       </ScrollView>
     </SafeAreaView>

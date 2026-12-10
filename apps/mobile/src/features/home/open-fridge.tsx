@@ -1,8 +1,9 @@
-// The open fridge at the top of Home (owner request 2026-12-10). Every time Home opens the door swings open on its
-// left hinge, the light comes on and the household's food fills its shelves, each with the days it has left.
+// The fridge at the top of Home (owner requests 2026-12-10). It starts shut, greeting the person by name; tapping the
+// door or its "Open fridge" button swings it open, the light comes on and the household's food fills its shelves,
+// each with the days it has left.
 // Where food goes and what its badge says come from @fresh/domain (fridgeLayout, fridgeBadge, eggCount).
-// Runs on the UI thread with Reanimated. Tap the door to skip. Reduce Motion: the fridge is open from the start and
-// the food fades in without moving.
+// Runs on the UI thread with Reanimated. Reduce Motion: the greeting still shows, then the door
+// fades away and the food fades in, nothing moves (owner report 2026-12-10).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import Animated, {
@@ -11,7 +12,6 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withDelay,
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -36,9 +36,9 @@ import { FridgeDoor } from '@/features/home/fridge-door';
 import type { DoorLook } from '@/features/home/fridge-look';
 import { EASE_OUT } from '@/lib/motion';
 
-/** Long enough to read the greeting on the closed door. */
-const DOOR_DELAY_MS = 700;
-const DOOR_MS = 950;
+const DOOR_MS = 1300;
+/** Reduce Motion: the door fades instead of swinging. */
+const FADE_MS = 400;
 
 const sectionLabel: Record<FridgeSection, string> = {
   dairy: 'Dairy',
@@ -83,8 +83,10 @@ function spoken(text: string): string {
  */
 function useFoodIn(door: SharedValue<number>, i: number) {
   const start = 0.32 + Math.min(i, 12) * 0.03;
+  const still = useReducedMotion();
   return useAnimatedStyle(() => {
     const t = interpolate(door.get(), [start, start + 0.28], [0, 1], 'clamp');
+    if (still) return { opacity: t, transform: [] };
     return { opacity: t, transform: [{ translateY: (1 - t) * 10 }, { scale: 0.92 + 0.08 * t }] };
   });
 }
@@ -94,14 +96,11 @@ export function OpenFridge({
   today,
   name,
   look = null,
-  ready = true,
 }: {
   items: Item[];
   today: string;
   name: string;
   look?: DoorLook | null;
-  /** False while the fridge look is still loading: the door waits, closed, so it opens in the right colours. */
-  ready?: boolean;
 }) {
   const reduced = useReducedMotion();
   const soon = appConfig.stock.expirySoonDays;
@@ -111,57 +110,43 @@ export function OpenFridge({
   const size = fridgeTileSize(layout.reduce((n, s) => n + s.items.length, 0));
 
   // 0 = closed, 1 = open.
-  const door = useSharedValue(reduced ? 1 : 0);
+  const door = useSharedValue(0);
   // Once open, the door is removed so it never catches a tap meant for the food.
-  const [open, setOpen] = useState(reduced);
+  const [open, setOpen] = useState(false);
   // The Home buttons appear only once the door is open.
   useEffect(() => setFridgeDoorOpen(open), [open]);
-  const replay = () => {
+  // The person opens the door: a tap on it or on its "Open fridge" button.
+  const openDoor = () =>
+    door.set(
+      withTiming(1, { duration: reduced ? FADE_MS : DOOR_MS, easing: EASE_OUT }, (done) => {
+        if (done) scheduleOnRN(setOpen, true);
+      }),
+    );
+  // Shut again, waiting for a tap: when the app comes back from the background (Home stays loaded there) and from
+  // "Fridge" in the + menu. Not on tab switches.
+  const closeDoor = () => {
     door.set(0);
     setOpen(false);
-    finish(DOOR_MS, DOOR_DELAY_MS);
   };
-  const finish = (ms: number, delay = 0) =>
-    door.set(
-      withDelay(
-        delay,
-        withTiming(1, { duration: ms, easing: EASE_OUT }, (done) => {
-          if (done) scheduleOnRN(setOpen, true);
-        }),
-      ),
-    );
-  // Plays when Home is first on screen and ready (not hidden behind the fridge photo screen), and again each time
-  // the app comes back from the background, since Home stays loaded there. Not on tab switches: too often.
   const focused = useIsFocused();
-  const played = useRef(false);
   const live = useRef(false);
   useEffect(() => {
-    live.current = focused && ready;
-  }, [focused, ready]);
+    live.current = focused;
+  }, [focused]);
   useEffect(() => {
-    if (reduced || played.current || !focused || !ready) return;
-    played.current = true;
-    finish(DOOR_MS, DOOR_DELAY_MS);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- finish only reads the shared value
-  }, [focused, ready, reduced]);
-  useEffect(() => {
-    if (reduced) return;
     let last = AppState.currentState;
     const sub = AppState.addEventListener('change', (next) => {
       const back = last === 'background' && next === 'active';
       last = next;
-      if (!back || !live.current) return;
-      replay();
+      if (back && live.current) closeDoor();
     });
-    return () => sub.remove();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one listener for the life of Home
-  }, [reduced]);
-  // "Fridge" in the + menu: close the door and open it again.
-  useEffect(() => {
-    if (reduced) return;
-    return onFridgeDoorReplay(() => replay());
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one listener for the life of Home
-  }, [reduced]);
+    const stop = onFridgeDoorReplay(closeDoor);
+    return () => {
+      sub.remove();
+      stop();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one pair of listeners for the life of Home
+  }, []);
 
   // The inside is dark until the door is a little open, then the light comes on.
   const darkStyle = useAnimatedStyle(() => ({ opacity: interpolate(door.get(), [0.05, 0.35], [1, 0], 'clamp') }));
@@ -251,8 +236,8 @@ export function OpenFridge({
         </View>
       ) : null}
 
-      {/* The door, in the household's own fridge look when there is one. Tap it to skip to the open fridge. */}
-      {open ? null : <FridgeDoor door={door} look={look} name={name} onSkip={() => finish(160)} />}
+      {/* The door, in the household's own fridge look when there is one. It opens when tapped. */}
+      {open ? null : <FridgeDoor door={door} look={look} name={name} onOpen={openDoor} />}
     </View>
   );
 }

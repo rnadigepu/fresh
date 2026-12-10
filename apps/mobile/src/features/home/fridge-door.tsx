@@ -2,14 +2,16 @@
 // With one it takes the household's real fridge colour, handle colour and door style (one door, two doors, or a
 // freezer door above or below), and carries their magnets, cut out of their photo, where they sit on the real door.
 // The greeting reads on any colour: light or dark text is chosen by contrast (textOn in @fresh/domain).
-// Two-door fridges open both ways from the middle. Tap anywhere to skip.
+// Two-door fridges open both ways from the middle. It stays shut until tapped; an "Open fridge" button shows how. With Reduce Motion on, the door fades away
+// instead of swinging: fewer and gentler, not none (owner report 2026-12-10).
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import Animated, { interpolate, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import { textOn } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
-import { colors, fonts, space } from '@fresh/ui';
+import { colors, fonts, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { Icon } from '@/components/icons';
 import type { DoorLook, DoorMagnet } from '@/features/home/fridge-look';
 
 const OPEN_DEG = 100;
@@ -23,12 +25,12 @@ export function FridgeDoor({
   door,
   look,
   name,
-  onSkip,
+  onOpen,
 }: {
   door: SharedValue<number>;
   look: DoorLook | null;
   name: string;
-  onSkip: () => void;
+  onOpen: () => void;
 }) {
   const [width, setWidth] = useState(0);
   const style = look?.doorStyle ?? 'single';
@@ -100,10 +102,24 @@ export function FridgeDoor({
       onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
       accessibilityRole="button"
       accessibilityLabel={name ? `Welcome back, ${name}. Open the fridge` : 'Open the fridge'}
-      onPress={onSkip}
+      onPress={onOpen}
     >
       {twoLeaves ? [leaf('left'), leaf('right')] : leaf('full')}
+      <OpenButton door={door} />
     </Pressable>
+  );
+}
+
+/** The visible way in: a lime pill at the foot of the door. It fades as soon as the door moves. */
+function OpenButton({ door }: { door: SharedValue<number> }) {
+  const fade = useAnimatedStyle(() => ({ opacity: interpolate(door.get(), [0, 0.15], [1, 0], 'clamp') }));
+  return (
+    <Animated.View pointerEvents="none" style={[styles.openWrap, fade]}>
+      <View style={styles.open}>
+        <Icon name="fridge" color={colors.ink} size={18} />
+        <AppText style={styles.openText}>Open fridge</AppText>
+      </View>
+    </Animated.View>
   );
 }
 
@@ -121,8 +137,10 @@ function DoorLeaf({
   children: React.ReactNode;
 }) {
   const sign = which === 'right' ? 1 : -1;
+  const still = useReducedMotion();
   const turn = useAnimatedStyle(() => {
     const p = door.get();
+    if (still) return { opacity: 1 - p, transform: [] };
     return {
       opacity: interpolate(p, [0.7, 1], [1, 0], 'clamp'),
       transform: [{ perspective: 1100 }, { rotateY: `${sign * OPEN_DEG * p}deg` }],
@@ -202,5 +220,16 @@ const styles = StyleSheet.create({
   handleLeftLeaf: { right: space.md },
   handleRightLeaf: { left: space.md },
   seam: { position: 'absolute', left: 0, right: 0, height: 3, opacity: 0.6 },
+  openWrap: { position: 'absolute', left: 0, right: 0, bottom: space.xl, alignItems: 'center' },
+  open: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.xl,
+    paddingVertical: space.md,
+    borderRadius: radii.pill,
+    backgroundColor: colors.lime,
+  },
+  openText: { fontFamily: fonts.heading, fontSize: 16, color: colors.ink },
   magnet: { position: 'absolute', borderRadius: 4, borderWidth: 1, borderColor: colors.border },
 });

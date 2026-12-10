@@ -6,8 +6,10 @@ Date: 2026-12-10. Status: accepted by the owner.
 
 Home is an animated fridge holding the household's own food.
 
-- Every time Home opens, the closed door greets the person by name ("Welcome back, Elena") for 0.7 s, then swings
-  open (about 1 s). Tapping the door skips. With Reduce Motion on, the fridge is simply open.
+- Home starts with the fridge shut, greeting the person by name ("Welcome back, Elena"). It stays shut until they
+  tap the door or its lime "Open fridge" button; then it swings open (about 1.3 s). It shuts again when the app
+  comes back from the background and from "Fridge" in the + menu (owner requests 2026-12-10; first version opened
+  by itself). With Reduce Motion on, the door fades away instead of swinging.
 - Food is grouped by section: Dairy, Egg tray (with a count of eggs left), Meat & fish, Other, the Produce drawer,
   the door bins (Drinks, Sauces & jars) and the Freezer. Where a person said it is kept wins over its type. Soonest
   to expire first. Rules live in `packages/domain/src/fridge-layout.ts`, with tests.
