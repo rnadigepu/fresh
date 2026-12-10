@@ -2,7 +2,8 @@
 // (update stock, add item, cook, Fridge Mode). Savings opens from Home and keeps the dock.
 // The List tab shows how many things are left to buy, and bumps once when something is added (owner request
 // 2026-12-05). Tab switches themselves never animate. On Home the dock gives way to Scan and Shopping list, and the +
-// menu also offers Fridge (shuts the door again, ready to open) and Food Rescued (the savings screen). On Home all of it waits until the fridge door has opened (owner requests
+// menu also offers Fridge (shuts the door again, ready to open) and Food Rescued (the savings screen). They show even
+// while the fridge is shut (owner requests
 // 2026-12-10). The + menu no longer has Receipt scan (in Scan on Home) or Steps.
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
@@ -21,7 +22,7 @@ import { appConfig } from '@fresh/config';
 import { colors, dockShadow, fonts, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Icon, type IconName } from '@/components/icons';
-import { replayFridgeDoor, useFridgeDoorOpen } from '@/features/home/door-state';
+import { replayFridgeDoor } from '@/features/home/door-state';
 import { HomeButtons } from '@/features/home/home-actions';
 import { useRecipes } from '@/features/recipes/recipes';
 import { useStock } from '@/features/stock/stock';
@@ -39,29 +40,13 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const activeName = state.routes[state.index]?.name;
-  const doorOpen = useFridgeDoorOpen();
-  const shown = activeName !== 'index' || doorOpen;
-  const reduced = useReducedMotion();
-  const fade = useSharedValue(shown ? 1 : 0);
-  useEffect(() => {
-    fade.set(withTiming(shown ? 1 : 0, { duration: reduced ? 0 : 220, easing: EASE_OUT }));
-  }, [fade, shown, reduced]);
-  const fadeStyle = useAnimatedStyle(() => ({
-    opacity: fade.get(),
-    transform: [{ translateY: (1 - fade.get()) * 12 }],
-  }));
   const stock = useStock();
   const toBuy = stock.shopping.filter((x) => !x.doneAt).length;
   const bump = useBump(toBuy, stock.loading, useIsFocused());
 
   return (
     <>
-      <Animated.View
-        style={[styles.wrap, { bottom: Math.max(insets.bottom, space.md) }, fadeStyle]}
-        pointerEvents={shown ? 'box-none' : 'none'}
-        accessibilityElementsHidden={!shown}
-        importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
-      >
+      <View style={[styles.wrap, { bottom: Math.max(insets.bottom, space.md) }]} pointerEvents="box-none">
         {activeName === 'index' ? (
           <HomeButtons />
         ) : (
@@ -114,7 +99,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
         >
           <Icon name="plus" color={colors.onInk} size={26} />
         </Pressable>
-      </Animated.View>
+      </View>
       {open ? (
         <QuickActions
           bottom={Math.max(insets.bottom, space.md)}

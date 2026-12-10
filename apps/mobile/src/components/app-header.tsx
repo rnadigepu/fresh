@@ -1,4 +1,5 @@
-// Top bar on the main tabs: brand and household (opens Settings), live sync state, and a bell for what expires.
+// Top bar on the main tabs: brand and household (opens Settings), and a bell for what expires. "Synced" is no
+// longer shown (owner request 2026-12-10); "Offline" still is, so a person knows changes are not reaching others.
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { appConfig } from '@fresh/config';
@@ -33,10 +34,12 @@ export function AppHeader() {
           </AppText>
         </View>
       </Pressable>
-      <View style={styles.sync} accessible accessibilityLabel={synced ? 'Synced' : 'Offline'}>
-        <View style={[styles.dot, { backgroundColor: synced ? colors.success : colors.danger }]} />
-        <AppText variant="mono">{synced ? 'Synced' : 'Offline'}</AppText>
-      </View>
+      {synced ? null : (
+        <View style={styles.sync} accessible accessibilityLabel="Offline">
+          <View style={[styles.dot, { backgroundColor: colors.danger }]} />
+          <AppText variant="mono">Offline</AppText>
+        </View>
+      )}
       {h.isScreen ? null : (
         <RoundButton icon="bell" label="What expires soon" onPress={() => router.navigate('/fridge')} />
       )}

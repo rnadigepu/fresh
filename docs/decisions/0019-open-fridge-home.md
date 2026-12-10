@@ -18,7 +18,7 @@ Home is an animated fridge holding the household's own food.
 - Food pictures get smaller as the fridge fills (52, 44, 38, 32 px; names hidden from 19 items) so a full fridge
   is a short scroll.
 - On Home only, the dock is replaced by Scan (sheet: Scan fridge, Scan receipt, Scan barcode "Coming soon"),
-  Shopping list and +. They appear only after the door has opened. The + menu on Home adds Fridge and Food Rescued (the savings screen, renamed in the menu and tab title).
+  Shopping list and +. They show even while the fridge is shut (owner request 2026-12-10; first version hid them until it opened). The + menu on Home adds Fridge and Food Rescued (the savings screen, renamed in the menu and tab title).
 - The + menu no longer has Receipt scan, Recipes or Steps (owner request).
 - The old Home content (savings tile, Door display tile, Use first, Cook tonight) is removed from Home. Savings and
   Fridge Mode are in the + menu; Cook tonight is reachable from Recipes and the + menu's Cook.
