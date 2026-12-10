@@ -5,6 +5,7 @@ Keep each function thin: validate input, call the domain logic or the database, 
 | Function | Purpose | Milestone |
 |---|---|---|
 | `scan` | Done (decision 0009): fridge photo or up to 4 receipt photos in, structured item list out; photos never stored; sample answer until the key is set | 3 |
+| `fridge-look` | Done (decision 0020): one photo of the fridge front in, colours, door style and magnet boxes out; photo never stored; sample answer until the key is set | Home door |
 | `suggest-recipes` | Generate candidates from stock, then run them through the allergy filter in `packages/domain` before returning | 4 |
 | ~~`join-household`~~ | Done as the Postgres function `join_household` (decision 0007) | 1 |
 | ~~`delete-account`~~ | Done as the Postgres function `delete_my_account` (decision 0007) | 1 |
