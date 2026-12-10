@@ -12,6 +12,10 @@ export const appConfig = {
 
   household: { maxPeople: 10 },
 
+  // OWNER DECISION (2026-12-10): above this many foods, the Home fridge shows closed categories with a count instead
+  // of every food. Categories holding food that goes off within openWithinDays (or has expired) start open.
+  fridgeCategories: { above: 12, openWithinDays: 1 },
+
   // OWNER DECISION (2026-12-02): Australia and AUD for now; more countries later.
   money: {
     country: 'Australia',

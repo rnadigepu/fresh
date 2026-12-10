@@ -123,3 +123,31 @@ export function fridgeTileSize(itemCount: number): { tile: number; names: boolea
   if (itemCount <= 32) return { tile: 38, names: false };
   return { tile: 32, names: false };
 }
+
+/**
+ * A full fridge shows closed categories, each with a count, instead of every food (owner request 2026-12-10).
+ * True when there is more food than the limit.
+ */
+export function fridgeShowsCategories(itemCount: number, above: number): boolean {
+  return itemCount > above;
+}
+
+/**
+ * The categories that start open when the fridge shows categories: those holding food that goes off within
+ * `withinDays` days, or has already expired. Food with no date never opens one.
+ */
+export function fridgeCategoriesOpenAtStart<T extends FridgeItem>(
+  layout: readonly { section: FridgeSection; items: readonly T[] }[],
+  today: string,
+  withinDays: number,
+): Set<FridgeSection> {
+  const open = new Set<FridgeSection>();
+  for (const { section, items } of layout) {
+    const soon = items.some((i) => {
+      const d = daysUntil(i.expiryDate, today);
+      return d !== null && d <= withinDays;
+    });
+    if (soon) open.add(section);
+  }
+  return open;
+}
