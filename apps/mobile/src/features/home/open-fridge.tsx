@@ -3,8 +3,8 @@
 // Where food goes and what its badge says come from @fresh/domain (fridgeLayout, fridgeBadge, eggCount).
 // Runs on the UI thread with Reanimated. Tap the door to skip. Reduce Motion: the fridge is open from the start and
 // the food fades in without moving.
-import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, StyleSheet, View } from 'react-native';
 import Animated, {
   type SharedValue,
   interpolate,
@@ -15,7 +15,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import {
   eggCount,
   fridgeBadge,
@@ -31,7 +31,7 @@ import { AppText } from '@/components/app-text';
 import { PressScale } from '@/components/press-scale';
 import { IconTile } from '@/features/stock/presentation';
 import type { Item } from '@/features/stock/stock';
-import { setFridgeDoorOpen } from '@/features/home/door-state';
+import { onFridgeDoorReplay, setFridgeDoorOpen } from '@/features/home/door-state';
 import { FridgeDoor } from '@/features/home/fridge-door';
 import type { DoorLook } from '@/features/home/fridge-look';
 import { EASE_OUT } from '@/lib/motion';
@@ -94,11 +94,14 @@ export function OpenFridge({
   today,
   name,
   look = null,
+  ready = true,
 }: {
   items: Item[];
   today: string;
   name: string;
   look?: DoorLook | null;
+  /** False while the fridge look is still loading: the door waits, closed, so it opens in the right colours. */
+  ready?: boolean;
 }) {
   const reduced = useReducedMotion();
   const soon = appConfig.stock.expirySoonDays;
@@ -107,12 +110,17 @@ export function OpenFridge({
   const eggs = useMemo(() => eggCount(items), [items]);
   const size = fridgeTileSize(layout.reduce((n, s) => n + s.items.length, 0));
 
-  // 0 = closed, 1 = open. Plays once each time Home opens (each app start).
+  // 0 = closed, 1 = open.
   const door = useSharedValue(reduced ? 1 : 0);
   // Once open, the door is removed so it never catches a tap meant for the food.
   const [open, setOpen] = useState(reduced);
   // The Home buttons appear only once the door is open.
   useEffect(() => setFridgeDoorOpen(open), [open]);
+  const replay = () => {
+    door.set(0);
+    setOpen(false);
+    finish(DOOR_MS, DOOR_DELAY_MS);
+  };
   const finish = (ms: number, delay = 0) =>
     door.set(
       withDelay(
@@ -122,10 +130,38 @@ export function OpenFridge({
         }),
       ),
     );
+  // Plays when Home is first on screen and ready (not hidden behind the fridge photo screen), and again each time
+  // the app comes back from the background, since Home stays loaded there. Not on tab switches: too often.
+  const focused = useIsFocused();
+  const played = useRef(false);
+  const live = useRef(false);
   useEffect(() => {
-    if (!reduced) finish(DOOR_MS, DOOR_DELAY_MS);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- plays once when Home opens
-  }, []);
+    live.current = focused && ready;
+  }, [focused, ready]);
+  useEffect(() => {
+    if (reduced || played.current || !focused || !ready) return;
+    played.current = true;
+    finish(DOOR_MS, DOOR_DELAY_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- finish only reads the shared value
+  }, [focused, ready, reduced]);
+  useEffect(() => {
+    if (reduced) return;
+    let last = AppState.currentState;
+    const sub = AppState.addEventListener('change', (next) => {
+      const back = last === 'background' && next === 'active';
+      last = next;
+      if (!back || !live.current) return;
+      replay();
+    });
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one listener for the life of Home
+  }, [reduced]);
+  // "Fridge" in the + menu: close the door and open it again.
+  useEffect(() => {
+    if (reduced) return;
+    return onFridgeDoorReplay(() => replay());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one listener for the life of Home
+  }, [reduced]);
 
   // The inside is dark until the door is a little open, then the light comes on.
   const darkStyle = useAnimatedStyle(() => ({ opacity: interpolate(door.get(), [0.05, 0.35], [1, 0], 'clamp') }));

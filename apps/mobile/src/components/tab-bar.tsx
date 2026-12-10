@@ -2,7 +2,7 @@
 // (update stock, add item, cook, Fridge Mode). Savings opens from Home and keeps the dock.
 // The List tab shows how many things are left to buy, and bumps once when something is added (owner request
 // 2026-12-05). Tab switches themselves never animate. On Home the dock gives way to Scan and Shopping list, and the +
-// menu also offers Fridge and Food Rescued (the savings screen). On Home all of it waits until the fridge door has opened (owner requests
+// menu also offers Fridge (closes the door and plays the opening again) and Food Rescued (the savings screen). On Home all of it waits until the fridge door has opened (owner requests
 // 2026-12-10). The + menu no longer has Receipt scan (in Scan on Home) or Steps.
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
@@ -21,7 +21,7 @@ import { appConfig } from '@fresh/config';
 import { colors, dockShadow, fonts, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Icon, type IconName } from '@/components/icons';
-import { useFridgeDoorOpen } from '@/features/home/door-state';
+import { replayFridgeDoor, useFridgeDoorOpen } from '@/features/home/door-state';
 import { HomeButtons } from '@/features/home/home-actions';
 import { useRecipes } from '@/features/recipes/recipes';
 import { useStock } from '@/features/stock/stock';
@@ -168,7 +168,7 @@ function QuickActions({ bottom, home, onClose }: { bottom: number; home: boolean
   const actions: { label: string; icon: IconName; go: () => void }[] = [
     ...(home
       ? [
-          { label: 'Fridge', icon: 'fridge' as const, go: () => router.navigate('/fridge') },
+          { label: 'Fridge', icon: 'fridge' as const, go: replayFridgeDoor },
           { label: 'Food Rescued', icon: 'trend' as const, go: () => router.navigate('/savings') },
         ]
       : []),
