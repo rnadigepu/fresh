@@ -1,7 +1,9 @@
 // Floating dock from the Bento design: Home, Fridge, Recipes, List, plus a + button with quick actions
-// (receipt scan, update stock, cook, steps, Fridge Mode). Savings opens from Home and keeps the dock.
+// (update stock, add item, cook, Fridge Mode). Savings opens from Home and keeps the dock.
 // The List tab shows how many things are left to buy, and bumps once when something is added (owner request
-// 2026-12-05). Tab switches themselves never animate.
+// 2026-12-05). Tab switches themselves never animate. On Home the dock gives way to Scan and Shopping list, and the +
+// menu also offers Fridge and Food Rescued (the savings screen). On Home all of it waits until the fridge door has opened (owner requests
+// 2026-12-10). The + menu no longer has Receipt scan (in Scan on Home) or Steps.
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +21,8 @@ import { appConfig } from '@fresh/config';
 import { colors, dockShadow, fonts, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Icon, type IconName } from '@/components/icons';
+import { useFridgeDoorOpen } from '@/features/home/door-state';
+import { HomeButtons } from '@/features/home/home-actions';
 import { useRecipes } from '@/features/recipes/recipes';
 import { useStock } from '@/features/stock/stock';
 import { localToday } from '@/lib/dates';
@@ -35,13 +39,32 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const activeName = state.routes[state.index]?.name;
+  const doorOpen = useFridgeDoorOpen();
+  const shown = activeName !== 'index' || doorOpen;
+  const reduced = useReducedMotion();
+  const fade = useSharedValue(shown ? 1 : 0);
+  useEffect(() => {
+    fade.set(withTiming(shown ? 1 : 0, { duration: reduced ? 0 : 220, easing: EASE_OUT }));
+  }, [fade, shown, reduced]);
+  const fadeStyle = useAnimatedStyle(() => ({
+    opacity: fade.get(),
+    transform: [{ translateY: (1 - fade.get()) * 12 }],
+  }));
   const stock = useStock();
   const toBuy = stock.shopping.filter((x) => !x.doneAt).length;
   const bump = useBump(toBuy, stock.loading, useIsFocused());
 
   return (
     <>
-      <View style={[styles.wrap, { bottom: Math.max(insets.bottom, space.md) }]} pointerEvents="box-none">
+      <Animated.View
+        style={[styles.wrap, { bottom: Math.max(insets.bottom, space.md) }, fadeStyle]}
+        pointerEvents={shown ? 'box-none' : 'none'}
+        accessibilityElementsHidden={!shown}
+        importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
+      >
+        {activeName === 'index' ? (
+          <HomeButtons />
+        ) : (
         <View style={styles.dock} accessibilityRole="tablist">
           {tabs.map((t) => {
             const route = state.routes.find((r) => r.name === t.route);
@@ -81,6 +104,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
             );
           })}
         </View>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Quick actions"
@@ -90,8 +114,14 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
         >
           <Icon name="plus" color={colors.onInk} size={26} />
         </Pressable>
-      </View>
-      {open ? <QuickActions bottom={Math.max(insets.bottom, space.md)} onClose={() => setOpen(false)} /> : null}
+      </Animated.View>
+      {open ? (
+        <QuickActions
+          bottom={Math.max(insets.bottom, space.md)}
+          home={activeName === 'index'}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
     </>
   );
 }
@@ -126,17 +156,22 @@ function useBump(count: number, loading: boolean, visible: boolean) {
   return useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 }
 
-function QuickActions({ bottom, onClose }: { bottom: number; onClose: () => void }) {
+function QuickActions({ bottom, home, onClose }: { bottom: number; home: boolean; onClose: () => void }) {
   const s = useStock();
   const r = useRecipes();
   const today = localToday();
   const soon = appConfig.stock.expirySoonDays;
-  // Update stock opens on what needs attention first; Cook and Steps on the best recipe already loaded.
+  // Update stock opens on what needs attention first; Cook on the best recipe already loaded.
   const first = filterInventory(s.items, 'expiring', today, soon)[0] ?? s.items[0];
   const best = rankRecipes(r.recipes, s.items, today, soon)[0]?.recipe.id;
 
   const actions: { label: string; icon: IconName; go: () => void }[] = [
-    { label: 'Receipt scan', icon: 'receipt', go: () => router.push('/receipt') },
+    ...(home
+      ? [
+          { label: 'Fridge', icon: 'fridge' as const, go: () => router.navigate('/fridge') },
+          { label: 'Food Rescued', icon: 'trend' as const, go: () => router.navigate('/savings') },
+        ]
+      : []),
     {
       label: 'Update stock',
       icon: 'edit',
@@ -148,12 +183,6 @@ function QuickActions({ bottom, onClose }: { bottom: number; onClose: () => void
       label: 'Cook',
       icon: 'recipes',
       go: () => (best ? router.push({ pathname: '/recipe/[id]', params: { id: best } }) : router.navigate('/recipes')),
-    },
-    {
-      label: 'Steps',
-      icon: 'steps',
-      go: () =>
-        best ? router.push({ pathname: '/recipe/[id]/steps', params: { id: best } }) : router.navigate('/recipes'),
     },
     { label: 'Fridge Mode', icon: 'tablet', go: () => router.push('/fridge-screen') },
   ];

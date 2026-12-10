@@ -1,0 +1,31 @@
+# 0019 Open fridge as the Home screen
+
+Date: 2026-12-10. Status: accepted by the owner.
+
+## Decision
+
+Home is an animated fridge holding the household's own food.
+
+- Every time Home opens, the closed door greets the person by name ("Welcome back, Elena") for 0.7 s, then swings
+  open (about 1 s). Tapping the door skips. With Reduce Motion on, the fridge is simply open.
+- Food is grouped by section: Dairy, Egg tray (with a count of eggs left), Meat & fish, Other, the Produce drawer,
+  the door bins (Drinks, Sauces & jars) and the Freezer. Where a person said it is kept wins over its type. Soonest
+  to expire first. Rules live in `packages/domain/src/fridge-layout.ts`, with tests.
+- Each food has a small days-left badge: Today, 2D, 3W, EXP. Amber at 3 days or fewer, red when expired, none
+  without a date.
+- Food pictures get smaller as the fridge fills (52, 44, 38, 32 px; names hidden from 19 items) so a full fridge
+  is a short scroll.
+- On Home only, the dock is replaced by Scan (sheet: Scan fridge, Scan receipt, Scan barcode "Coming soon"),
+  Shopping list and +. They appear only after the door has opened. The + menu on Home adds Fridge and Food Rescued (the savings screen, renamed in the menu and tab title).
+- The + menu no longer has Receipt scan, Recipes or Steps (owner request).
+- The old Home content (savings tile, Door display tile, Use first, Cook tonight) is removed from Home. Savings and
+  Fridge Mode are in the + menu; Cook tonight is reachable from Recipes and the + menu's Cook.
+
+## Why
+
+The owner wants opening the app to feel like opening their own fridge, with what to eat first visible at a glance.
+
+## Not in this change
+
+A door that copies the person's real fridge (colour, style, magnets) from a photo. That is the next PR and needs a
+new decision, because keeping magnet cut-outs overrides decision 27 ("photos never stored").

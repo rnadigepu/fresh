@@ -13,3 +13,5 @@ Do not build these until the core loop works end to end on a real phone.
 - Sign-up process changes the owner wants (details to come from the owner)
 - Offline queue for stock edits (server functions are already retry-safe)
 - Count nouns for items ("1 head", "1 loaf")
+- Scan barcode (shown as "Coming soon" in the Home Scan sheet since 2026-12-10). Open question for the owner: which
+  product database to use (for example Open Food Facts) and what it costs.
