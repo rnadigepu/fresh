@@ -10,7 +10,8 @@ Who we are: [COMPANY NAME], [ADDRESS]. Contact: [SUPPORT EMAIL].
 ## The short version
 - Fresh keeps track of the food in your household's fridge, suggests recipes and shows what you saved.
 - We collect only what the app needs to do that. We do not sell your data, show ads or track you across other apps.
-- Photos you scan are read once and never stored.
+- Photos you scan are read once and never stored. If you add a photo of your fridge's front, only small cut-outs of
+  your magnets are kept, privately, for your household.
 - Allergies and foods to avoid are shared with your household, because recipes must be safe for everyone.
   Health goals and conditions are private to you.
 - You can delete your account and data from inside the app at any time.
@@ -30,6 +31,7 @@ Who we are: [COMPANY NAME], [ADDRESS]. Contact: [SUPPORT EMAIL].
 | Recipe ideas made for your household (kept up to 7 days) | To avoid asking the AI again for the same fridge | Your household |
 | Usage counts (number of scans and AI requests, AI token counts) | To keep AI costs within safe limits | Your household; us |
 | Photos of your fridge or receipts | Read once by our AI provider to list the items, then discarded. **Never stored** | Nobody after reading |
+| Photo of your fridge's front (optional) | Read once by our AI provider for its colour, door style and magnets, then discarded. **Never stored**. Small cut-outs of your magnets and the colours are kept | Your household |
 
 We do not collect your location, contacts, advertising identifiers or browsing history. There is no analytics
 or crash-reporting tool in the app yet; if we add one we will update this policy first.
@@ -63,7 +65,8 @@ Fresh is not medical advice. Calories and savings are estimates.
 ## How long we keep it
 - While your account exists, we keep your data so the app works.
 - Recipe ideas: up to 7 days.
-- Scan photos: not kept at all.
+- Scan photos and the fridge-front photo: not kept at all.
+- Magnet cut-outs and fridge colours: until you retake the photo, or the household is deleted.
 - When you delete your account, your sign-in, profile, allergy answers, tastes and health data are deleted. If you are the last member of a household, the household and all its data are deleted. Otherwise ownership passes to the next member, and the household's shared data (fridge, list, stock history) stays with them; stock changes you made remain without your name attached.
 - Backups: [FILL IN once the production backup plan is chosen, for example "deleted data leaves backups within N days"].
 
