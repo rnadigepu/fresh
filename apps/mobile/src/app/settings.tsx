@@ -118,6 +118,12 @@ export default function Settings() {
         <Button label="Change cuisines and tastes" variant="secondary" onPress={() => router.push('/edit-tastes')} />
       </View>
 
+      <View style={styles.card}>
+        <AppText variant="title">Your fridge on Home</AppText>
+        <AppText color="muted">One photo of the front of your fridge: its colour, doors and magnets.</AppText>
+        <Button label="Retake fridge photo" variant="secondary" leftIcon="camera" onPress={() => router.push('/fridge-look')} />
+      </View>
+
       <View style={[styles.card, styles.row]}>
         <View style={styles.flex}>
           <AppText variant="title">Show calories</AppText>

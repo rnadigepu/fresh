@@ -9,7 +9,7 @@ This app holds household data, allergies, optional health conditions and photos 
 4. **Health data is optional, minimal and never logged.** Not in analytics, crash reports, audit logs or prompts beyond what a feature needs.
 5. **No medical claims.** Calories and savings are labelled as estimates. Show "check labels" next to allergy-related results.
 6. **Account deletion** removes the user and cascades their household data when they are the last member (Apple requires in-app deletion). Test it.
-7. **Scan photos** are deleted after the user confirms the list unless the owner sets a different retention (see `packages/config`). Never use them for training or share them with third parties beyond the AI provider needed to read them; say so in the privacy policy.
+7. **Scan photos** (and the fridge-front photo) are never stored; magnet cut-outs are the only kept images, private to the household (decision 0020). Scan photos are deleted after the user confirms the list unless the owner sets a different retention (see `packages/config`). Never use them for training or share them with third parties beyond the AI provider needed to read them; say so in the privacy policy.
 8. **Least privilege:** the app uses the anon key plus the user's session; only edge functions use the service role, and only where needed.
 
 ## Fridge screens

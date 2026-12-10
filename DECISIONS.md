@@ -35,6 +35,7 @@
 | 31 | Bento Electric redesign of every screen; health goals private and not sent to AI; $3.99 a month and 14-day trial shown only | Owner's Stitch design and choices. See `docs/decisions/0013-bento-redesign.md` |
 | 32 | Recipe pictures are free Pexels stock photos of a similar dish, found on the server by recipe title; credit shown on each photo; icons when there is no key or no match | Owner choice 2026-12-03. See `docs/decisions/0014-recipe-photos.md` |
 | 33 | A dish the person searches for shows as normally made, with a red allergy warning; never used as a suggestion. Suggestions stay allergy-filtered | Owner choice 2026-12-03. See `docs/decisions/0015-searched-recipe-warning.md` |
+| 34 | Home door copies the household's fridge from one photo (colour, door style, magnets). Photo never stored; small magnet cut-outs kept in private household storage. Asked once after first sign-in, skippable, retake in Settings | Owner choice 2026-12-10. Overrides 27 for magnet cut-outs only. See `docs/decisions/0020-fridge-look-magnets.md` |
 
 ## Open questions (do not guess; ask the owner)
 - Final app name.

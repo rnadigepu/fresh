@@ -4,7 +4,7 @@
 // Runs on the UI thread with Reanimated. Tap the door to skip. Reduce Motion: the fridge is open from the start and
 // the food fades in without moving.
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   type SharedValue,
   interpolate,
@@ -32,12 +32,13 @@ import { PressScale } from '@/components/press-scale';
 import { IconTile } from '@/features/stock/presentation';
 import type { Item } from '@/features/stock/stock';
 import { setFridgeDoorOpen } from '@/features/home/door-state';
+import { FridgeDoor } from '@/features/home/fridge-door';
+import type { DoorLook } from '@/features/home/fridge-look';
 import { EASE_OUT } from '@/lib/motion';
 
 /** Long enough to read the greeting on the closed door. */
 const DOOR_DELAY_MS = 700;
 const DOOR_MS = 950;
-const DOOR_OPEN_DEG = -100;
 
 const sectionLabel: Record<FridgeSection, string> = {
   dairy: 'Dairy',
@@ -88,7 +89,17 @@ function useFoodIn(door: SharedValue<number>, i: number) {
   });
 }
 
-export function OpenFridge({ items, today, name }: { items: Item[]; today: string; name: string }) {
+export function OpenFridge({
+  items,
+  today,
+  name,
+  look = null,
+}: {
+  items: Item[];
+  today: string;
+  name: string;
+  look?: DoorLook | null;
+}) {
   const reduced = useReducedMotion();
   const soon = appConfig.stock.expirySoonDays;
   const layout = useMemo(() => fridgeLayout(items, today), [items, today]);
@@ -116,13 +127,6 @@ export function OpenFridge({ items, today, name }: { items: Item[]; today: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps -- plays once when Home opens
   }, []);
 
-  const doorStyle = useAnimatedStyle(() => {
-    const p = door.get();
-    return {
-      opacity: interpolate(p, [0.7, 1], [1, 0], 'clamp'),
-      transform: [{ perspective: 1100 }, { rotateY: `${DOOR_OPEN_DEG * p}deg` }],
-    };
-  });
   // The inside is dark until the door is a little open, then the light comes on.
   const darkStyle = useAnimatedStyle(() => ({ opacity: interpolate(door.get(), [0.05, 0.35], [1, 0], 'clamp') }));
   const lightStyle = useAnimatedStyle(() => ({ opacity: interpolate(door.get(), [0.1, 0.45], [0, 1], 'clamp') }));
@@ -148,7 +152,7 @@ export function OpenFridge({ items, today, name }: { items: Item[]; today: strin
   const empty = layout.length === 0;
 
   return (
-    <View style={styles.body} accessibilityLabel="Your fridge">
+    <View style={[styles.body, look?.bodyColour ? { backgroundColor: look.bodyColour } : null]} accessibilityLabel="Your fridge">
       <View style={styles.inside}>
         <Animated.View pointerEvents="none" style={[styles.lamp, lightStyle]} />
         {empty ? (
@@ -211,35 +215,8 @@ export function OpenFridge({ items, today, name }: { items: Item[]; today: strin
         </View>
       ) : null}
 
-      {/* The door: ink, hinged on the left. Tap it to skip straight to the open fridge. */}
-      {open ? null : (
-      <Animated.View style={[styles.doorFront, doorStyle]}>
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          accessibilityRole="button"
-          accessibilityLabel={name ? `Welcome back, ${name}. Open the fridge` : 'Open the fridge'}
-          onPress={() => finish(160)}
-        >
-          <View style={styles.brand}>
-            <View style={styles.brandDot} />
-            <AppText style={styles.brandText} color="onInk">
-              {appConfig.appName.toUpperCase()}
-            </AppText>
-          </View>
-          <View style={styles.greeting}>
-            <AppText style={styles.hello} color="onInkMuted">
-              {name ? 'Welcome back,' : 'Welcome back'}
-            </AppText>
-            {name ? (
-              <AppText style={styles.name} color="onInk" numberOfLines={2}>
-                {name}
-              </AppText>
-            ) : null}
-          </View>
-          <View style={styles.handle} />
-        </Pressable>
-      </Animated.View>
-      )}
+      {/* The door, in the household's own fridge look when there is one. Tap it to skip to the open fridge. */}
+      {open ? null : <FridgeDoor door={door} look={look} name={name} onSkip={() => finish(160)} />}
     </View>
   );
 }
@@ -413,26 +390,4 @@ const styles = StyleSheet.create({
   trayText: { alignItems: 'flex-start' },
   eggCount: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 32 },
   trayBadge: { position: 'absolute', top: -8, right: -6 },
-  doorFront: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.ink,
-    borderRadius: 28,
-    transformOrigin: 'left center',
-    backfaceVisibility: 'hidden',
-  },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: space.sm, position: 'absolute', top: space.xl, left: space.xl },
-  brandDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.lime },
-  brandText: { fontFamily: fonts.heading, fontSize: 18, letterSpacing: 3 },
-  greeting: { position: 'absolute', left: space.xl, right: 64, top: '38%', gap: space.xs },
-  hello: { fontFamily: fonts.body, fontSize: 18, lineHeight: 24 },
-  name: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 44, letterSpacing: -0.8 },
-  handle: {
-    position: 'absolute',
-    right: space.lg,
-    top: 80,
-    width: 8,
-    height: 140,
-    borderRadius: 4,
-    backgroundColor: colors.panelRaised,
-  },
 });

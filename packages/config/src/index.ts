@@ -39,6 +39,10 @@ export const appConfig = {
     maxRecipeRequestsPerHouseholdPerMonth: 200,
     // Safety cap on AI spend: price estimate requests per household per calendar month (UTC).
     maxPriceRequestsPerHouseholdPerMonth: 300,
+    // Safety cap on AI spend: fridge photos read for the Home door look, per household per calendar month (UTC).
+    maxFridgeLooksPerHouseholdPerMonth: 10,
+    // Most magnets copied onto the Home door; more would crowd it.
+    maxFridgeMagnets: 8,
   },
 
   // Short-window safety caps on the AI endpoints, per household (Milestone 6 hardening).
@@ -47,6 +51,7 @@ export const appConfig = {
     scans: 15,
     recipeRequests: 10,
     priceRequests: 10,
+    fridgeLooks: 3,
   },
 
   features: {
@@ -66,7 +71,10 @@ export const appConfig = {
     recipeEffort: 'low',
     // Same fridge and same safety answers within this window reuse the last answer instead of paying again.
     recipeCacheHours: 6,
-    promptVersion: { scan: 1, recipes: 7, prices: 1 },
+    promptVersion: { scan: 1, recipes: 7, prices: 1, fridgeLook: 1 },
+    // Reading the fridge's colour, door style and magnets (owner request 2026-12-10). Same cheaper model as scans.
+    fridgeLookModel: 'claude-haiku-5-5',
+    fridgeLookEffort: 'low',
     // Typical-price estimates for items without a receipt price (owner decision 2026-12-02). Cheaper model, low effort.
     priceModel: 'claude-haiku-5-5',
     priceEffort: 'low',
@@ -86,6 +94,9 @@ export const appConfig = {
     // OWNER DECISION: retention for scan images. Default: delete right after the user confirms the list.
     // OWNER DECISION (2026-12-02): never store scan photos. They are read in memory and discarded in the same request.
     scanImageRetentionHours: 0,
+    // OWNER DECISION (2026-12-10, decision 0020): the fridge photo itself is never stored either; only small
+    // cut-outs of the magnets are kept, in private household storage, until retaken or the household is deleted.
+    fridgeMagnetsBucket: 'fridge-magnets',
   },
 } as const;
 
