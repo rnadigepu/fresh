@@ -727,7 +727,7 @@ insert into public.fridge_looks (household_id, body_colour, handle_colour, door_
   values ('a0000000-0000-0000-0000-00000000000a', '#C0C0C0', '#333333', 'french',
           '[{"path":"a0000000-0000-0000-0000-00000000000a/m1.jpg","x":0.1,"y":0.1,"w":0.1,"h":0.07}]');
 insert into storage.objects (bucket_id, name) values ('fridge-magnets', 'a0000000-0000-0000-0000-00000000000a/m1.jpg');
-do $ begin
+do $$ begin
   begin
     update public.fridge_looks set body_colour = 'silver' where household_id = 'a0000000-0000-0000-0000-00000000000a';
     raise exception 'FAIL: junk fridge colour accepted';
@@ -740,9 +740,9 @@ do $ begin
     insert into storage.objects (bucket_id, name) values ('fridge-magnets', 'not-a-household/m2.jpg');
     raise exception 'FAIL: magnet saved outside a household folder';
   exception when insufficient_privilege then null; end;
-end $;
+end $$;
 select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
-do $ declare n int; begin
+do $$ declare n int; begin
   select count(*) into n from public.fridge_looks where household_id = 'a0000000-0000-0000-0000-00000000000a';
   if n <> 0 then raise exception 'FAIL: outsider can see the fridge look'; end if;
   select count(*) into n from storage.objects where name like 'a0000000-0000-0000-0000-00000000000a/%';
@@ -757,22 +757,22 @@ do $ declare n int; begin
     insert into storage.objects (bucket_id, name) values ('fridge-magnets', 'a0000000-0000-0000-0000-00000000000a/x.jpg');
     raise exception 'FAIL: outsider uploaded a magnet';
   exception when insufficient_privilege then null; end;
-end $;
+end $$;
 select pg_temp.as_super();
-do $ declare n int; begin
+do $$ declare n int; begin
   select count(*) into n from public.fridge_looks
     where household_id = 'a0000000-0000-0000-0000-00000000000a' and body_colour = '#C0C0C0';
   if n <> 1 then raise exception 'FAIL: outsider changed the fridge look'; end if;
   select count(*) into n from storage.objects where name = 'a0000000-0000-0000-0000-00000000000a/m1.jpg';
   if n <> 1 then raise exception 'FAIL: outsider deleted a magnet cut-out'; end if;
-end $;
+end $$;
 set local role anon;
-do $ declare n int; begin
+do $$ declare n int; begin
   begin
     select count(*) into n from public.fridge_looks;
     raise exception 'FAIL: anon can read fridge looks';
   exception when insufficient_privilege then null; end;
-end $;
+end $$;
 select pg_temp.as_super();
 
 -- 10. Deleting a household cascades cleanly, including ledger rows (account deletion path).
