@@ -120,6 +120,48 @@ export type Database = {
           },
         ];
       };
+      fridge_looks: {
+        Row: {
+          body_colour: string | null;
+          door_aspect: number;
+          door_style: string;
+          handle_colour: string | null;
+          household_id: string;
+          magnets: Json;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          body_colour?: string | null;
+          door_aspect?: number;
+          door_style?: string;
+          handle_colour?: string | null;
+          household_id: string;
+          magnets?: Json;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          body_colour?: string | null;
+          door_aspect?: number;
+          door_style?: string;
+          handle_colour?: string | null;
+          household_id?: string;
+          magnets?: Json;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'fridge_looks_household_id_fkey';
+            columns: ['household_id'];
+            isOneToOne: true;
+            referencedRelation: 'households';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       household_invites: {
         Row: {
           code: string;

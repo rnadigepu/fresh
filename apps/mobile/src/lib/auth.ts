@@ -4,6 +4,7 @@
 import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { removeFridgeLookFilesIfLast } from '@/features/home/fridge-look';
 
 export type AuthResult = { ok: true } | { ok: false; message: string };
 
@@ -42,6 +43,9 @@ export async function signOut(): Promise<void> {
 
 /** Permanently deletes the account and the person's data (server function delete_my_account). */
 export async function deleteAccount(): Promise<AuthResult> {
+  // The last person's household also loses its magnet cut-outs (decision 0020); the database row cascades.
+  const { data: u } = await supabase.auth.getUser();
+  if (u.user) await removeFridgeLookFilesIfLast(u.user.id);
   const { error } = await supabase.rpc('delete_my_account');
   if (error) return { ok: false, message: friendly(error) };
   await supabase.auth.signOut({ scope: 'local' });
