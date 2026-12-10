@@ -43,6 +43,7 @@ const PATHS = {
   circle: 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z',
   checkCircle: 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM8.5 12l2.5 2.5 4.5-5',
   search: 'M10.5 3a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15zM16 16l5 5',
+  barcode: 'M4 5v14M7.5 5v14M10.5 5v10M13.5 5v14M17 5v10M20 5v14',
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -63,7 +63,7 @@ export default function Savings() {
         }
       >
         <View style={bento.between}>
-          <AppText variant="heading">Savings & waste</AppText>
+          <AppText variant="heading">Food Rescued</AppText>
           <AppText variant="mono" color="muted">
             {now.toLocaleDateString(appConfig.money.locale, { month: 'short', year: 'numeric' })}
           </AppText>
