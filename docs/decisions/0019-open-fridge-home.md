@@ -13,6 +13,9 @@ Home is an animated fridge holding the household's own food.
 - A full fridge (more than 12 foods, appConfig.fridgeCategories) shows each section closed, as its name and a count
   ("Dairy · 5"); tapping one opens it in place to show its food, tapping again closes it. Sections holding food that
   goes off today or tomorrow, or has expired, start open (owner request 2026-12-10).
+- A short hold on a food in the Home fridge opens a sheet: "Bin it (waste)" or "Used up", then how much (all, half,
+  a quarter, or one for counted food), and for the bin a final "Are you sure?". All of it takes the food off the
+  fridge; part lowers the amount. Both go through the ledger as thrown away or used up (owner request 2026-12-10).
 - Food is grouped by section: Dairy, Egg tray (with a count of eggs left), Meat & fish, Other, the Produce drawer,
   the door bins (Drinks, Sauces & jars) and the Freezer. Where a person said it is kept wins over its type. Soonest
   to expire first. Rules live in `packages/domain/src/fridge-layout.ts`, with tests.
