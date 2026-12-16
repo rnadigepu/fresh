@@ -3,7 +3,8 @@
 // each with the days it has left.
 // Where food goes and what its badge says come from @fresh/domain (fridgeLayout, fridgeBadge, eggCount). A full
 // fridge (owner request 2026-12-10) shows each category closed with a count; tap one to see its food. Categories with
-// food going off today or tomorrow start open (fridgeShowsCategories, fridgeCategoriesOpenAtStart).
+// food going off today or tomorrow start open (fridgeShowsCategories, fridgeCategoriesOpenAtStart). Hold a food
+// to bin it or mark it used up (BinSheet).
 // Runs on the UI thread with Reanimated. Reduce Motion: the greeting still shows, then the door
 // fades away and the food fades in, nothing moves (owner report 2026-12-10).
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -37,11 +38,14 @@ import { PressScale } from '@/components/press-scale';
 import { IconTile } from '@/features/stock/presentation';
 import type { Item } from '@/features/stock/stock';
 import { onFridgeDoorReplay, setFridgeDoorOpen, takeFridgeStartsOpen } from '@/features/home/door-state';
+import { BinSheet } from '@/features/home/bin-sheet';
 import { FridgeDoor } from '@/features/home/fridge-door';
 import type { DoorLook } from '@/features/home/fridge-look';
-import { EASE_OUT } from '@/lib/motion';
+import { EASE_OUT, tapHaptic } from '@/lib/motion';
 
 const DOOR_MS = 1300;
+/** A short hold on a food opens the bin sheet. */
+const HOLD_MS = 350;
 /** Reduce Motion: the door fades instead of swinging. */
 const FADE_MS = 400;
 
@@ -120,6 +124,12 @@ export function OpenFridge({
     [layout, today, cats.openWithinDays],
   );
   // What the person tapped wins over how a category starts.
+  // The food being binned or used up, from a hold.
+  const [holding, setHolding] = useState<Item | null>(null);
+  const hold = (item: Item) => {
+    tapHaptic();
+    setHolding(item);
+  };
   const [tapped, setTapped] = useState<Map<FridgeSection, boolean>>(() => new Map());
   const isOpen = (s: FridgeSection) => !folded || (tapped.get(s) ?? startOpen.has(s));
   const toggle = (s: FridgeSection) => setTapped((m) => new Map(m).set(s, !isOpen(s)));
@@ -216,6 +226,7 @@ export function OpenFridge({
         size={size}
         door={door}
         index={next()}
+        onHold={hold}
       />
     ));
 
@@ -252,6 +263,7 @@ export function OpenFridge({
                 soon={soon}
                 door={door}
                 index={next()}
+                onHold={hold}
               />
             );
           }
@@ -290,6 +302,7 @@ export function OpenFridge({
       ) : null}
 
       {/* The door, in the household's own fridge look when there is one. It opens when tapped. */}
+      {holding ? <BinSheet item={holding} onClose={() => setHolding(null)} /> : null}
       {open ? null : <FridgeDoor door={door} look={look} name={name} onOpen={openDoor} />}
     </View>
   );
@@ -313,6 +326,7 @@ function FoodChip({
   size,
   door,
   index,
+  onHold,
 }: {
   item: Item;
   today: string;
@@ -321,6 +335,7 @@ function FoodChip({
   size: { tile: number; names: boolean };
   door: SharedValue<number>;
   index: number;
+  onHold: (item: Item) => void;
 }) {
   const style = useFoodIn(door, index);
   const badge = fridgeBadge(item.expiryDate, today, soon);
@@ -329,8 +344,12 @@ function FoodChip({
       <PressScale
         accessibilityRole="button"
         accessibilityLabel={badge ? `${item.name}, ${spoken(badge.text)}` : item.name}
-        accessibilityHint="Opens Update stock"
+        accessibilityHint="Opens Update stock. Hold to bin it or mark it used up"
+        accessibilityActions={[{ name: 'longpress', label: 'Bin or used up' }]}
+        onAccessibilityAction={() => onHold(item)}
         onPress={() => router.push({ pathname: '/stock/[itemId]', params: { itemId: item.id } })}
+        onLongPress={() => onHold(item)}
+        delayLongPress={HOLD_MS}
         style={[styles.chip, { width: size.names ? size.tile + 14 : size.tile }]}
       >
         <IconTile icon={itemIcon(item)} size={size.tile} />
@@ -364,6 +383,7 @@ function EggTray({
   soon,
   door,
   index,
+  onHold,
 }: {
   title: React.ReactNode;
   count: number;
@@ -372,6 +392,7 @@ function EggTray({
   soon: number;
   door: SharedValue<number>;
   index: number;
+  onHold: (item: Item) => void;
 }) {
   const style = useFoodIn(door, index);
   const first = items[0];
@@ -385,8 +406,12 @@ function EggTray({
         <PressScale
           accessibilityRole="button"
           accessibilityLabel={`Eggs, ${count} left${badge ? `, ${spoken(badge.text)}` : ''}`}
-          accessibilityHint="Opens Update stock"
+          accessibilityHint="Opens Update stock. Hold to bin eggs or mark them used up"
+          accessibilityActions={[{ name: 'longpress', label: 'Bin or used up' }]}
+          onAccessibilityAction={() => onHold(first)}
           onPress={() => router.push({ pathname: '/stock/[itemId]', params: { itemId: first.id } })}
+          onLongPress={() => onHold(first)}
+          delayLongPress={HOLD_MS}
           style={styles.tray}
         >
           <View style={styles.slots}>

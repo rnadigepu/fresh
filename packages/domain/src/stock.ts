@@ -214,3 +214,23 @@ export type Location = (typeof LOCATIONS)[number];
 export function parseLocation(value: unknown): Location | null {
   return typeof value === 'string' && (LOCATIONS as readonly string[]).includes(value) ? (value as Location) : null;
 }
+
+/**
+ * The amounts offered when a person holds a food on Home and bins it or marks it used up (owner request 2026-12-10):
+ * all of it, half, and a quarter (or one piece for counted food). Base units, largest first, no repeats, never zero.
+ */
+export function portionChoices(balance: number, dimension: Dimension): { part: 'all' | 'half' | 'quarter' | 'one'; base: number }[] {
+  if (!(balance > 0)) return [];
+  const out: { part: 'all' | 'half' | 'quarter' | 'one'; base: number }[] = [{ part: 'all', base: balance }];
+  const add = (part: 'half' | 'quarter' | 'one', base: number) => {
+    if (base > 0 && base < balance && !out.some((o) => o.base === base)) out.push({ part, base });
+  };
+  if (dimension === 'count') {
+    add('half', Math.floor(balance / 2));
+    add('one', 1);
+  } else {
+    add('half', Math.round(balance / 2));
+    add('quarter', Math.round(balance / 4));
+  }
+  return out;
+}
