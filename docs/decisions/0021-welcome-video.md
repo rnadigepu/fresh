@@ -3,7 +3,7 @@
 Date: 2026-12-16. Status: accepted (owner).
 
 ## Decision
-- Every time the app starts from closed, the owner's panda video plays full screen (5 s, with sound; other audio dips while it plays): the panda opens
+- Every time the app starts from closed, the owner's panda video plays full screen (5 s). The app plays a video's sound and dips other audio meanwhile; the current "Firefly" video (owner 2026-12-16) has no sound track, so it plays silently: the panda opens
   the fridge, turns and waves. Tap anywhere skips it. It does not replay when the app comes back from the background.
 - Signed in: the video gives way to Home with the fridge already open, so the door doesn't open twice. Later visits
   to Home (and + > Fridge) keep the shut door from 0019.
