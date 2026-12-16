@@ -1,24 +1,26 @@
-// Design tokens: the "Bento Electric" system chosen by the owner on 2026-12-03 (docs/design/bento/fresh_design_system.md).
+// Design tokens: the turquoise "Fresh Splash" theme (owner request 2026-12-17, decision 0023), in the bright, rounded,
+// playful style the owner pointed to (Waterllama), replacing "Bento Electric" (2026-12-03). Whole screens are
+// turquoise with white cards; text on turquoise is dark teal, since white on turquoise is not readable (WCAG 4.5:1).
 // The ONLY place colours, fonts and sizes are defined. Components must read from here; never hard-code a colour.
 
 export const colors = {
-  background: '#F5F5F2', // chalk canvas
+  background: '#4FD8D2', // turquoise screens
   surface: '#FFFFFF', // cards
-  tile: '#ECECE8', // quiet tiles, inputs, inactive chips
-  bar: '#E4E4DE', // resting chart bars and progress tracks
-  border: '#E0E0DA', // 1px card borders
-  outline: '#73756F', // empty checkboxes and radio rings
-  ink: '#111211', // text, and the black focal tiles and primary buttons
-  muted: '#5C5E5A', // secondary text on light
+  tile: '#E3F8F6', // quiet tiles, inputs, inactive chips
+  bar: '#C9F0EC', // resting chart bars and progress tracks
+  border: '#CDEFEB', // 1px card borders
+  outline: '#4F7C79', // empty checkboxes and radio rings
+  ink: '#0C2B2A', // text, and the dark focal tiles and primary buttons
+  muted: '#1E4E4B', // secondary text
   onInk: '#FFFFFF', // text on ink
-  onInkMuted: '#A8ABA4', // secondary text on ink
-  panel: '#1A1C19', // cards on an ink screen
-  panelRaised: '#2C2E2A', // round buttons on an ink screen
-  lime: '#BEF264', // Fridge Mode, live status, selected; also accents on ink
-  success: '#3F6212', // green text on light
-  amber: '#78350F', // expiring-soon text
+  onInkMuted: '#9FC4C1', // secondary text on ink
+  panel: '#123A38', // cards on an ink screen
+  panelRaised: '#1D4C49', // round buttons on an ink screen
+  lime: '#FFD43B', // the accent: sunny yellow since 0023 (name kept so every screen follows); selected, live status
+  success: '#14532D', // green text
+  amber: '#6B2A06', // expiring-soon text
   amberTint: '#FEF3C7', // expiring-soon background
-  danger: '#BA1A1A', // errors and destructive actions
+  danger: '#8B1010', // errors and destructive actions
   dangerTint: '#FFDAD6', // error background
 } as const;
 
@@ -63,11 +65,13 @@ export const fridgeColours = [
 ] as const;
 
 // Font family names as registered by the app's font loader (see apps/mobile/src/app/_layout.tsx).
+// Nunito: one rounded, friendly family for headings and text (0023). Weights run a step heavier than usual because
+// Nunito is light at the same number.
 export const fonts = {
-  heading: 'SpaceGrotesk_700Bold',
-  body: 'Inter_400Regular',
-  bodyMedium: 'Inter_500Medium',
-  bodyBold: 'Inter_600SemiBold',
+  heading: 'Nunito_900Black',
+  body: 'Nunito_500Medium',
+  bodyMedium: 'Nunito_700Bold',
+  bodyBold: 'Nunito_800ExtraBold',
   mono: 'JetBrainsMono_600SemiBold',
 } as const;
 
@@ -84,11 +88,12 @@ export const fontSizes = {
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 32 } as const;
 
-export const radii = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;
+// Rounder than Bento: soft, bubbly cards (0023).
+export const radii = { sm: 10, md: 16, lg: 22, xl: 28, pill: 999 } as const;
 
 // Accessibility minimums (48, from the Bento design system).
 export const minTouchTarget = 48;
 export const minContrastRatio = 4.5;
 
 /** The floating dock is the only thing with a shadow. */
-export const dockShadow = '0px 6px 18px rgba(17, 18, 17, 0.12)';
+export const dockShadow = '0px 6px 18px rgba(12, 43, 42, 0.18)';
