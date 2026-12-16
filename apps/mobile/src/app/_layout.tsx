@@ -1,8 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import { fridgeStartsOpenAfterIntro } from '@/features/home/door-state';
+import { IntroVideo } from '@/features/welcome/intro-video';
 import { useFonts } from 'expo-font';
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
@@ -18,6 +20,8 @@ import { Button } from '@/components/button';
 
 SplashScreen.preventAutoHideAsync();
 
+// The welcome video plays once per app start (owner request 2026-12-16), over the app while it loads.
+
 export default function RootLayout() {
   // Keys must match the family names in packages/ui/src/tokens.ts.
   const [loaded, error] = useFonts({
@@ -26,6 +30,10 @@ export default function RootLayout() {
     Inter_500Medium,
     Inter_600SemiBold,
     JetBrainsMono_600SemiBold,
+  });
+  const [intro, setIntro] = useState(() => {
+    fridgeStartsOpenAfterIntro();
+    return true;
   });
   if (!loaded && !error) return null;
 
@@ -36,6 +44,7 @@ export default function RootLayout() {
           <RecipesProvider>
             <StatusBar style="dark" />
             <Gate />
+            {intro ? <IntroVideo onDone={() => setIntro(false)} /> : null}
           </RecipesProvider>
         </StockProvider>
       </HouseholdProvider>
