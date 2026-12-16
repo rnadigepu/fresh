@@ -120,7 +120,8 @@ export default function Settings() {
 
       <View style={styles.card}>
         <AppText variant="title">Your fridge on Home</AppText>
-        <AppText color="muted">One photo of the front of your fridge: its colour, doors and magnets.</AppText>
+        <AppText color="muted">Its type and colour, and the magnets from a photo of your fridge.</AppText>
+        <Button label="Change type and colour" variant="secondary" onPress={() => router.push('/fridge-style')} />
         <Button label="Retake fridge photo" variant="secondary" leftIcon="camera" onPress={() => router.push('/fridge-look')} />
       </View>
 

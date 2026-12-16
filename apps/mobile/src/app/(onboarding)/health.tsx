@@ -44,7 +44,7 @@ export default function HealthStep() {
         // Only write rows that hold something, so skipping leaves no empty health record behind.
         if (had || next.length) await h.saveHealth(p.id, { ...(had ?? none), goals: next });
       }
-      router.push('/tastes');
+      router.push('/your-fridge');
     } catch (e) {
       Alert.alert('Could not save', (e as Error).message);
     } finally {
@@ -60,8 +60,8 @@ export default function HealthStep() {
       subtitle="Keep a private note of your nutrition goals."
       footer={
         <>
-          <Button label="Continue to tastes" icon="forward" onPress={save} busy={busy} />
-          <Button label="Skip for now" variant="text" onPress={() => router.push('/tastes')} />
+          <Button label="Continue to your fridge" icon="forward" onPress={save} busy={busy} />
+          <Button label="Skip for now" variant="text" onPress={() => router.push('/your-fridge')} />
         </>
       }
     >

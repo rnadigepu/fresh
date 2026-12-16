@@ -43,6 +43,27 @@ export const foodTints = {
 
 export type FoodTint = keyof typeof foodTints;
 
+// The Home fridge, drawn in the style of the Firefly welcome video (owner request 2026-12-16, decision 0022):
+// pale doors with a dark cartoon outline, soft handles and a warm light inside when it opens.
+export const fridgeArt = {
+  outline: '#2A2B2E', // door outlines and the seam between doors
+  handle: '#A9C9CC', // handles, outlined like the doors
+  glow: '#FFE2A8', // the warm light that spills out as the doors open
+  shine: '#FFFFFF', // the soft highlight down each door's edge
+} as const;
+
+// Colours people can pick for their fridge in sign-up or Settings. The first is the video's own blue-grey.
+export const fridgeColours = [
+  { key: 'firefly', name: 'Firefly blue', hex: '#C9D3D9' },
+  { key: 'white', name: 'White', hex: '#F4F4F1' },
+  { key: 'cream', name: 'Cream', hex: '#EFE6D2' },
+  { key: 'mint', name: 'Mint', hex: '#CFE8DC' },
+  { key: 'pink', name: 'Pink', hex: '#F6D6DD' },
+  { key: 'butter', name: 'Butter', hex: '#F7E7A6' },
+  { key: 'steel', name: 'Steel', hex: '#A3A9AE' },
+  { key: 'black', name: 'Black', hex: '#2F3133' },
+] as const;
+
 // Font family names as registered by the app's font loader (see apps/mobile/src/app/_layout.tsx).
 // Nunito: one rounded, friendly family for headings and text (0023). Weights run a step heavier than usual because
 // Nunito is light at the same number.
