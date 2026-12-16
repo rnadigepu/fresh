@@ -1,7 +1,7 @@
 # 2026-12-16 Welcome video
 
 ## Done
-- Added `expo-video` and the owner's panda video (`assets/video/welcome.mp4`, 0.9 MB).
+- Added `expo-video` and the owner's panda video (`assets/video/welcome.mp4`, 2.4 MB; owner swapped in the sharper "3-second seamless Timeline" cut, sound removed as the intro plays muted).
 - `features/welcome/intro-video.tsx`: full-screen intro on every app start, tap to skip, 8 s safety limit,
   still panda under Reduce Motion.
 - Home starts with the fridge open right after the intro (`door-state.ts`, `open-fridge.tsx`).
