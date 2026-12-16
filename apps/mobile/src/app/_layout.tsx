@@ -6,8 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { fridgeStartsOpenAfterIntro } from '@/features/home/door-state';
 import { IntroVideo } from '@/features/welcome/intro-video';
 import { useFonts } from 'expo-font';
-import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { Nunito_500Medium, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
 import { JetBrainsMono_600SemiBold } from '@expo-google-fonts/jetbrains-mono';
 import { colors, space } from '@fresh/ui';
 import { SessionProvider, useSession } from '@/lib/auth';
@@ -25,10 +24,10 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   // Keys must match the family names in packages/ui/src/tokens.ts.
   const [loaded, error] = useFonts({
-    SpaceGrotesk_700Bold,
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
+    Nunito_500Medium,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+    Nunito_900Black,
     JetBrainsMono_600SemiBold,
   });
   const [intro, setIntro] = useState(() => {
