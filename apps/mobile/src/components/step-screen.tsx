@@ -8,7 +8,7 @@ import { colors, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { bento, RoundButton } from '@/components/bento';
 
-const STEPS = 4;
+const STEPS = 5;
 
 type Props = {
   step?: number;

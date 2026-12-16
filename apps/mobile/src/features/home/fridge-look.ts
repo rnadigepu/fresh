@@ -196,6 +196,21 @@ export async function makeFridgeLook(householdId: string, uri: string): Promise<
   return { mock: answer.mock };
 }
 
+/**
+ * The fridge type and colour picked in sign-up or Settings (decision 0022). Only those two change: the household's
+ * photo magnets stay where they are.
+ */
+export async function saveFridgeStyle(householdId: string, doorStyle: DoorStyle, bodyColour: string): Promise<void> {
+  const { error } = await supabase
+    .from('fridge_looks')
+    .upsert(
+      { household_id: householdId, door_style: doorStyle, body_colour: bodyColour, updated_at: new Date().toISOString() },
+      { onConflict: 'household_id' },
+    );
+  if (error) throw new Error('Could not save your fridge. Please try again.');
+  await loadFridgeLook(householdId);
+}
+
 /** "Skip for now": the plain app door, and nobody in the household is asked again (Settings can retake). */
 export async function skipFridgeLook(householdId: string): Promise<void> {
   const { error } = await supabase

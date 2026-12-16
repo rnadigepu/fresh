@@ -2,8 +2,80 @@
 // colour, handle colour, door style and where the magnets are. The AI answer is never trusted as-is: this file
 // checks and tidies it before the app cuts magnets out of the photo or draws the door.
 
-export const DOOR_STYLES = ['single', 'french', 'side_by_side', 'top_freezer', 'bottom_freezer'] as const;
+// Four-door fridges (two freezer doors above or below two fridge doors) added on 2026-12-16, when people started
+// choosing their fridge type during sign-up (owner request, decision 0022).
+export const DOOR_STYLES = [
+  'single',
+  'french',
+  'side_by_side',
+  'top_freezer',
+  'bottom_freezer',
+  'four_top_freezer',
+  'four_bottom_freezer',
+] as const;
 export type DoorStyle = (typeof DOOR_STYLES)[number];
+
+/** One door of the fridge, as fractions of the whole front. It swings open on its hinge side. */
+export interface DoorPanel {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  kind: 'fridge' | 'freezer';
+  hinge: 'left' | 'right';
+}
+
+/** Where the freezer line sits on fridges with a freezer above or below. */
+const TOP_FREEZER = 0.3;
+const BOTTOM_FREEZER = 0.68;
+
+/**
+ * The doors of each fridge type, top to bottom then left to right. Doors in the left half hinge on the left and
+ * doors in the right half on the right, so a pair opens from the middle.
+ */
+export function doorPanels(style: DoorStyle): DoorPanel[] {
+  const pair = (y: number, h: number, kind: DoorPanel['kind']): DoorPanel[] => [
+    { x: 0, y, w: 0.5, h, kind, hinge: 'left' },
+    { x: 0.5, y, w: 0.5, h, kind, hinge: 'right' },
+  ];
+  const whole = (y: number, h: number, kind: DoorPanel['kind']): DoorPanel => ({ x: 0, y, w: 1, h, kind, hinge: 'left' });
+  switch (style) {
+    case 'french':
+      return pair(0, 1, 'fridge');
+    case 'side_by_side':
+      return [
+        { x: 0, y: 0, w: 0.5, h: 1, kind: 'freezer', hinge: 'left' },
+        { x: 0.5, y: 0, w: 0.5, h: 1, kind: 'fridge', hinge: 'right' },
+      ];
+    case 'top_freezer':
+      return [whole(0, TOP_FREEZER, 'freezer'), whole(TOP_FREEZER, 1 - TOP_FREEZER, 'fridge')];
+    case 'bottom_freezer':
+      return [whole(0, BOTTOM_FREEZER, 'fridge'), whole(BOTTOM_FREEZER, 1 - BOTTOM_FREEZER, 'freezer')];
+    case 'four_top_freezer':
+      return [...pair(0, TOP_FREEZER, 'freezer'), ...pair(TOP_FREEZER, 1 - TOP_FREEZER, 'fridge')];
+    case 'four_bottom_freezer':
+      return [...pair(0, BOTTOM_FREEZER, 'fridge'), ...pair(BOTTOM_FREEZER, 1 - BOTTOM_FREEZER, 'freezer')];
+    default:
+      return [whole(0, 1, 'fridge')];
+  }
+}
+
+/** The door a point (fractions of the front) falls on; a magnet goes on the door under its centre. */
+export function panelAt(panels: readonly DoorPanel[], x: number, y: number): number {
+  const i = panels.findIndex((p) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h);
+  return i >= 0 ? i : panels.length - 1;
+}
+
+/**
+ * The door the "Welcome back" greeting is written on: the first fridge (not freezer) door on the left, else the first
+ * fridge door (side by side has its fridge on the right).
+ */
+export function greetingPanel(panels: readonly DoorPanel[]): number {
+  const left = panels.findIndex((p) => p.kind === 'fridge' && p.x === 0);
+  if (left >= 0) return left;
+  const any = panels.findIndex((p) => p.kind === 'fridge');
+  return any >= 0 ? any : 0;
+}
 
 /** A rectangle as fractions (0 to 1) of the photo or of the door: left, top, width, height. */
 export interface Box {

@@ -106,6 +106,7 @@ function Gate() {
         <Stack.Screen name="edit-safety" />
         <Stack.Screen name="edit-tastes" />
         <Stack.Screen name="fridge-look" />
+        <Stack.Screen name="fridge-style" />
       </Stack.Protected>
       {/* First here, so a paired fridge screen opens on it. A person's phone opens it as Fridge Mode. */}
       <Stack.Protected guard={person || screen}>
