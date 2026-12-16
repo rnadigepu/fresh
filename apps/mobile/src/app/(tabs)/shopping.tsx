@@ -68,7 +68,7 @@ export default function Shopping() {
 
   return (
     <SafeAreaView style={bento.screen} edges={['top']}>
-      <AppHeader />
+      <AppHeader back />
       <ScrollView contentContainerStyle={bento.tabContent} keyboardShouldPersistTaps="handled">
         <View style={bento.between}>
           <AppText variant="heading">Shopping list</AppText>

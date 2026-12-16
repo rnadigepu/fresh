@@ -67,7 +67,7 @@ export default function Recipes() {
 
   return (
     <SafeAreaView style={bento.screen} edges={['top']}>
-      <AppHeader />
+      <AppHeader back />
       <ScrollView
         contentContainerStyle={bento.tabContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.ink} />}
