@@ -24,7 +24,7 @@ All in `packages/ui/src/tokens.ts`. Never hard-code colours in components.
 
 Type: **Space Grotesk** (headings, large numbers), **Inter** (body), **JetBrains Mono** (small capital labels). Touch
 targets 48px (smaller only where the whole row is also tappable). Text meets 4.5:1 contrast (tested). Icons are stroke
-SVGs. Only the floating dock has a shadow. Light only: the system also defines dark colours, which are not built.
+SVGs. Only the floating bottom buttons have a shadow. Light only: the system also defines dark colours, which are not built.
 
 ## Screens
 Sign-up: Welcome, Interactive tour, Household (1 of 4), Allergies (2, required), Health goals (3, optional), Tastes (4).
@@ -32,8 +32,9 @@ Core: Home, Scan and confirm, Receipt scan, Fridge stock, Update stock, Recipes,
 Upgrade, Fridge Mode.
 
 ## Navigation
-Floating dock: **Home, Fridge, Recipes, List**, plus a round **+** with quick actions (Receipt scan, Update stock, Add
-item, Cook, Steps, Fridge Mode). Savings opens from the Home savings tile. Settings opens from the header logo.
+No tab bar (owner request 2026-12-10): pages other than Home show only a round **+** with quick actions (Update stock,
+Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Scan, Shopping list and + (decision
+0019). Settings opens from the header logo.
 
 ## Where the app differs from the Bento screens on purpose
 - **Allergies:** Fish, Wheat and Gluten stay separate choices (the screens drop or merge them). Recipes say
@@ -45,6 +46,9 @@ item, Cook, Steps, Fridge Mode). Savings opens from the Home savings tile. Setti
 - **Numbers:** real data only. No calories until a nutrition source is chosen; shelf location is optional; no
   "most popular" or scan-limit claims on Upgrade. $3.99 and the 14-day trial are shown only; nothing is charged.
 - **Photos:** the screens use stock photos; the app uses the food icons.
+- **Welcome:** every app start plays the panda welcome video (5 s, with sound, tap to skip; a still waving panda under
+  Reduce Motion), then Home with the fridge already open, or, signed out, a simple welcome: the waving panda on top,
+  Log in and Sign up (both the email code step). The Bento welcome cards were dropped (owner 2026-12-16, 0021).
 
 ## Missing screens (design before building)
 Built in Milestone 1 in the existing style, by owner decision (0007): sign-in with email, code entry, join a household, a minimal Settings with delete account. Still to design: permission explainers, empty states, error states, fridge-screen pairing.

@@ -91,7 +91,7 @@ export default function Fridge() {
 
   return (
     <SafeAreaView style={bento.screen} edges={['top']}>
-      <AppHeader />
+      <AppHeader back />
       <ScrollView
         contentContainerStyle={bento.tabContent}
         refreshControl={

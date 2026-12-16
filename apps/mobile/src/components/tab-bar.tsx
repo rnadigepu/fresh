@@ -1,20 +1,11 @@
-// Floating dock from the Bento design: Home, Fridge, Recipes, List, plus a + button with quick actions
-// (update stock, add item, cook, Fridge Mode). Savings opens from Home and keeps the dock.
-// The List tab shows how many things are left to buy, and bumps once when something is added (owner request
-// 2026-12-05). Tab switches themselves never animate. On Home the dock gives way to Scan and Shopping list, and the +
-// menu also offers Fridge (shuts the door again, ready to open) and Food Rescued (the savings screen). Scan and Shopping
-// list show even while the fridge is shut; + only once it is open (owner requests 2026-12-10). The + menu no longer has Receipt scan (in Scan on Home) or Steps.
-import { useEffect, useRef, useState } from 'react';
+// The bottom of the main tabs (owner requests 2026-12-10). The Home / Fridge / Recipes / List bar is gone: other pages
+// show only the + button, and each has a back arrow to Home in its header. On Home, Scan and Shopping list sit beside
+// +; they show even while the fridge is shut, + only once it is open. The + menu offers Update stock, Add item, Cook
+// and Fridge Mode; on Home also Fridge (shuts the door again, ready to open) and Food Rescued (the savings screen).
+import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
-import { router, useIsFocused } from 'expo-router';
+import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { filterInventory, rankRecipes } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
@@ -26,71 +17,18 @@ import { HomeButtons } from '@/features/home/home-actions';
 import { useRecipes } from '@/features/recipes/recipes';
 import { useStock } from '@/features/stock/stock';
 import { localToday } from '@/lib/dates';
-import { EASE_OUT, useReducedMotion } from '@/lib/motion';
 
-const tabs: { route: string; label: string; icon: IconName }[] = [
-  { route: 'index', label: 'Home', icon: 'home' },
-  { route: 'fridge', label: 'Fridge', icon: 'fridge' },
-  { route: 'recipes', label: 'Recipes', icon: 'recipes' },
-  { route: 'shopping', label: 'List', icon: 'list' },
-];
-
-export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
+export function TabBar({ state }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const activeName = state.routes[state.index]?.name;
   const doorOpen = useFridgeDoorOpen();
   const showPlus = activeName !== 'index' || doorOpen;
-  const stock = useStock();
-  const toBuy = stock.shopping.filter((x) => !x.doneAt).length;
-  const bump = useBump(toBuy, stock.loading, useIsFocused());
 
   return (
     <>
       <View style={[styles.wrap, { bottom: Math.max(insets.bottom, space.md) }]} pointerEvents="box-none">
-        {activeName === 'index' ? (
-          <HomeButtons />
-        ) : (
-        <View style={styles.dock} accessibilityRole="tablist">
-          {tabs.map((t) => {
-            const route = state.routes.find((r) => r.name === t.route);
-            const active = activeName === t.route;
-            const color = active ? colors.ink : colors.muted;
-            return (
-              <Pressable
-                key={t.route}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={t.route === 'shopping' && toBuy ? `${t.label}, ${toBuy} to buy` : t.label}
-                onPress={() => route && navigateToTab(route.key)}
-                style={[styles.item, active && styles.itemOn]}
-              >
-                {t.route === 'shopping' ? (
-                  <Animated.View style={bump}>
-                    <Icon name={t.icon} color={color} size={20} />
-                    {toBuy ? (
-                      <View style={styles.badge}>
-                        <AppText style={styles.badgeText} maxFontSizeMultiplier={1.2}>
-                          {toBuy > 9 ? '9+' : String(toBuy)}
-                        </AppText>
-                      </View>
-                    ) : null}
-                  </Animated.View>
-                ) : (
-                  <Icon name={t.icon} color={color} size={20} />
-                )}
-                <AppText
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.3}
-                  style={[styles.label, { color, fontFamily: active ? fonts.bodyBold : fonts.bodyMedium }]}
-                >
-                  {t.label}
-                </AppText>
-              </Pressable>
-            );
-          })}
-        </View>
-        )}
+        {activeName === 'index' ? <HomeButtons /> : <View style={styles.spacer} />}
         {showPlus ? (
           <Pressable
             accessibilityRole="button"
@@ -112,36 +50,6 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
       ) : null}
     </>
   );
-}
-
-/**
- * Grows the List icon a little and back when the count goes up, but not on the first load. Items are often added
- * from a recipe screen that covers the dock, so the bump waits until the dock is on screen again. Reduce Motion: none.
- */
-function useBump(count: number, loading: boolean, visible: boolean) {
-  const reduced = useReducedMotion();
-  const scale = useSharedValue(1);
-  const last = useRef<number | null>(null);
-  const pending = useRef(false);
-  useEffect(() => {
-    if (loading) return;
-    if (last.current !== null && count > last.current) pending.current = true;
-    last.current = count;
-    if (!pending.current || !visible) return;
-    pending.current = false;
-    if (reduced) return;
-    // A short wait lets the screen that covered the dock finish closing first.
-    scale.set(
-      withDelay(
-        200,
-        withSequence(
-          withTiming(1.25, { duration: 140, easing: EASE_OUT }),
-          withTiming(1, { duration: 220, easing: EASE_OUT }),
-        ),
-      ),
-    );
-  }, [count, loading, visible, reduced, scale]);
-  return useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 }
 
 function QuickActions({ bottom, home, onClose }: { bottom: number; home: boolean; onClose: () => void }) {
@@ -206,6 +114,7 @@ function QuickActions({ bottom, home, onClose }: { bottom: number; home: boolean
 const FAB = 58;
 const shadow = { boxShadow: dockShadow };
 const styles = StyleSheet.create({
+  spacer: { flex: 1 },
   wrap: {
     position: 'absolute',
     left: space.xl,
@@ -214,39 +123,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
   },
-  dock: {
-    flex: 1,
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 6,
-    ...shadow,
-  },
-  item: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-    minHeight: 48,
-    borderRadius: radii.pill,
-  },
-  itemOn: { backgroundColor: colors.tile },
-  label: { fontSize: 11, lineHeight: 14 },
-  badge: {
-    position: 'absolute',
-    top: -6,
-    right: -10,
-    minWidth: 16,
-    height: 16,
-    paddingHorizontal: 4,
-    borderRadius: 8,
-    backgroundColor: colors.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: { color: colors.lime, fontFamily: fonts.bodyBold, fontSize: 10, lineHeight: 12 },
   fab: {
     width: FAB,
     height: FAB,

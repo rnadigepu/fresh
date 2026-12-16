@@ -22,6 +22,20 @@ export function useFridgeDoorOpen(): boolean {
   );
 }
 
+// After the welcome video the fridge is already open on Home, so it doesn't open twice (owner request 2026-12-16).
+let startsOpen = false;
+
+export function fridgeStartsOpenAfterIntro() {
+  startsOpen = true;
+}
+
+/** True once, for the first Home after the welcome video. */
+export function takeFridgeStartsOpen(): boolean {
+  const v = startsOpen;
+  startsOpen = false;
+  return v;
+}
+
 const replayListeners = new Set<() => void>();
 
 /** Shut the Home door again; it waits for a tap to open. */

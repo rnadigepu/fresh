@@ -10,13 +10,15 @@ import { Icon } from '@/components/icons';
 import { useHousehold } from '@/features/household/household';
 import { useStock } from '@/features/stock/stock';
 
-export function AppHeader() {
+/** `back` adds an arrow to Home, for the pages that no longer have the bottom bar (owner request 2026-12-10). */
+export function AppHeader({ back = false }: { back?: boolean } = {}) {
   const h = useHousehold();
   const s = useStock();
   const members = h.people.length;
   const synced = s.connected && s.lastSyncedAt !== null;
   return (
     <View style={styles.bar}>
+      {back ? <RoundButton icon="back" label="Back to Home" onPress={() => router.navigate('/')} /> : null}
       <Pressable
         accessibilityRole="button"
         disabled={h.isScreen}
