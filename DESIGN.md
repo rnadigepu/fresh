@@ -1,8 +1,9 @@
 # Fresh: design
 
-Design source of truth: **Bento Electric**, chosen by the owner on 2026-12-03 (`docs/decisions/0013-bento-redesign.md`).
-The design system and all 18 screens (HTML) are in `docs/design/bento/`. It replaces the tomato, basil and cream
-design; those screenshots stay in `docs/design/screens/` for history only.
+Design source of truth: **Fresh Splash**, a turquoise, rounded, playful theme chosen by the owner on 2026-12-17
+(`docs/decisions/0023-fresh-splash-theme.md`), in the style of the Waterllama app the owner pointed to (style only:
+none of its art or characters). It replaces **Bento Electric** (2026-12-03, decision 0013); the Bento screens in
+`docs/design/bento/` still define layouts, and their colours and fonts no longer apply.
 
 The design is **locked as a baseline**. Change it only as a deliberate update.
 
@@ -11,20 +12,22 @@ All in `packages/ui/src/tokens.ts`. Never hard-code colours in components.
 
 | Token | Value | Use |
 |---|---|---|
-| background | #F5F5F2 | chalk canvas |
+| background | #4FD8D2 | turquoise screens |
 | surface | #FFFFFF | cards |
-| tile | #ECECE8 | quiet tiles, inputs |
-| border | #E0E0DA | 1px card borders |
-| ink | #111211 | text, black focal tiles, primary buttons |
-| muted | #5C5E5A | secondary text |
-| lime | #BEF264 | Fridge Mode, live status, selected, accents on ink |
-| success | #3F6212 | green text |
-| amber, amberTint | #78350F on #FEF3C7 | expiring soon |
-| danger, dangerTint | #BA1A1A on #FFDAD6 | errors, delete |
+| tile | #E3F8F6 | quiet tiles, inputs |
+| border | #CDEFEB | 1px card borders |
+| ink | #0C2B2A | dark teal: text, focal tiles, primary buttons |
+| muted | #1E4E4B | secondary text |
+| lime | #FFD43B | the accent, now sunny yellow (token name kept): selected, live status, Sign up, Scan |
+| success | #14532D | green text |
+| amber, amberTint | #6B2A06 on #FEF3C7 | expiring soon |
+| danger, dangerTint | #8B1010 on #FFDAD6 | errors, delete |
 
-Type: **Space Grotesk** (headings, large numbers), **Inter** (body), **JetBrains Mono** (small capital labels). Touch
-targets 48px (smaller only where the whole row is also tappable). Text meets 4.5:1 contrast (tested). Icons are stroke
-SVGs. Only the floating bottom buttons have a shadow. Light only: the system also defines dark colours, which are not built.
+Text on turquoise is always dark teal: white on turquoise fails 4.5:1. Corners are rounder (radii 10 / 16 / 22 / 28).
+
+Type: **Nunito** (rounded; Black for headings and large numbers, Medium to ExtraBold for text), **JetBrains Mono**
+(small capital labels). Touch targets 48px (smaller only where the whole row is also tappable). Text meets 4.5:1
+contrast (tested). Icons are stroke SVGs. Only the floating bottom buttons have a shadow. Light only.
 
 ## Screens
 Sign-up: Welcome, Interactive tour, Household (1 of 4), Allergies (2, required), Health goals (3, optional), Tastes (4).
