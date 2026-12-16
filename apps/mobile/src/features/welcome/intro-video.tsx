@@ -1,9 +1,9 @@
 // The welcome video (owner request 2026-12-16): every time the app starts from closed, the panda opens the fridge and
 // waves, full screen, then the app shows through: Home with the fridge already open when signed in, the welcome
-// screen when signed out. Tap anywhere to skip. It has no sound. With Reduce Motion on, the video is skipped and the
+// screen when signed out. Tap anywhere to skip. It plays with sound (owner 2026-12-16). With Reduce Motion on, the video is skipped and the
 // waving panda shows for a moment instead. The app loads behind it, so it costs no waiting time.
 import { useEffect, useRef } from 'react';
-import { Image, Pressable, StyleSheet } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import * as SplashScreen from 'expo-splash-screen';
@@ -25,7 +25,10 @@ export function IntroVideo({ onDone }: { onDone: () => void }) {
   const leaving = useRef(false);
   const player = useVideoPlayer(reduced ? null : VIDEO, (p) => {
     p.loop = false;
-    p.muted = true;
+    // Browsers refuse to start a video with sound by itself, so the web preview stays muted. On a phone, other
+    // audio (music, a podcast) dips while the panda plays rather than stopping.
+    p.muted = Platform.OS === 'web';
+    p.audioMixingMode = 'duckOthers';
     p.play();
   });
 

@@ -45,7 +45,7 @@ item, Cook, Steps, Fridge Mode). Savings opens from the Home savings tile. Setti
 - **Numbers:** real data only. No calories until a nutrition source is chosen; shelf location is optional; no
   "most popular" or scan-limit claims on Upgrade. $3.99 and the 14-day trial are shown only; nothing is charged.
 - **Photos:** the screens use stock photos; the app uses the food icons.
-- **Welcome:** every app start plays the panda welcome video (5 s, tap to skip; a still waving panda under
+- **Welcome:** every app start plays the panda welcome video (5 s, with sound, tap to skip; a still waving panda under
   Reduce Motion), then Home with the fridge already open, or, signed out, a simple welcome: the waving panda on top,
   Log in and Sign up (both the email code step). The Bento welcome cards were dropped (owner 2026-12-16, 0021).
 
