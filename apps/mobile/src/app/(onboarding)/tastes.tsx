@@ -7,7 +7,7 @@ export default function TastesStep() {
   const h = useHousehold();
   return (
     <TastesForm
-      step={4}
+      step={5}
       title="What does your home like to eat?"
       subtitle="Pick a few styles so weeknight recipe ideas actually get cooked."
       submitLabel="Open my fridge"
