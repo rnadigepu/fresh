@@ -22,4 +22,6 @@
 - PR #69 merged after the owner OK; note migration applied to fresh-dev.
 - Drag a magnet to a bin to remove it (asks first, then deletes the cut-out). Rule `droppedOn` with a test.
 - Checked in the web preview: bin shows while dragging, turns red over it, confirm sheet, magnet gone after Remove.
-- Not checked: on a phone; deleting the cut-out from real storage.
+- Owner asked for an X and a wiggle: the held magnet now wiggles and the target is an X. Checked in preview: wiggle
+  runs (3 and -3 degrees), X turns red, confirm sheet, Keep it leaves the magnet in place.
+- Not checked: on a phone (wiggle feel, Reduce Motion); deleting the cut-out from real storage.

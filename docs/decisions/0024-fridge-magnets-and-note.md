@@ -14,9 +14,9 @@ Date: 2026-12-18. Status: accepted (owner request 2026-12-16). Builds on 0020 (f
 - Fridge screens show the magnets and note but cannot move or edit them.
 - The door changes on screen at once and goes back if saving fails, with a short message.
 
-## Update 2026-12-18: drag a magnet to the bin
-- While a magnet is dragged, a round bin shows at the top of the fridge and turns red when the magnet's centre is
-  over it (`droppedOn` in `@fresh/domain`, so a corner brushing past never counts).
+## Update 2026-12-18: drag a magnet to the X
+- While a magnet is held it wiggles (3 degrees each way; none under Reduce Motion), and a round X shows at the top
+  of the fridge ("Drag to X to remove"). The X turns red when the magnet's centre is over it (`droppedOn` in `@fresh/domain`, so a corner brushing past never counts).
 - Letting go there asks "Remove this magnet?" first. Yes takes it off the door for the household, then deletes its
   cut-out; it comes back only with a new fridge photo. Keep it leaves it where it was.
 - The note is not binned this way; it is cleared with "Clear note".
