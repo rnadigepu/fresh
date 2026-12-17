@@ -125,6 +125,16 @@ export function noteHome(
   return spot ? { x: spot.x, y: spot.y } : { x: 0, y: 0 };
 }
 
+/**
+ * Whether a dragged magnet was let go over a target such as the bin (owner request 2026-12-18): its centre must be
+ * over it, so brushing past with a corner never removes anything.
+ */
+export function droppedOn(box: Box, target: Box): boolean {
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
+  return cx >= target.x && cx <= target.x + target.w && cy >= target.y && cy <= target.y + target.h;
+}
+
 /** Whether two boxes cover any of the same space (touching edges do not count). */
 function overlaps(a: Box, b: Box): boolean {
   const e = 1e-6;
