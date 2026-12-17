@@ -17,3 +17,9 @@
 
 ## Next
 - Owner review. Apply `20261218010000_fridge_note.sql` to fresh-dev (owner OK needed).
+
+## Later the same day
+- PR #69 merged after the owner OK; note migration applied to fresh-dev.
+- Drag a magnet to a bin to remove it (asks first, then deletes the cut-out). Rule `droppedOn` with a test.
+- Checked in the web preview: bin shows while dragging, turns red over it, confirm sheet, magnet gone after Remove.
+- Not checked: on a phone; deleting the cut-out from real storage.
