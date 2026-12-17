@@ -1,7 +1,7 @@
 // Home: the open fridge with the household's food and the days each has left (owner request 2026-12-10). The door
 // greets the person by name before it opens. Scan, Shopping list and + replace the dock here (see tab-bar.tsx);
 // savings, Fridge Mode and recipes are reached from the + menu.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,6 +21,8 @@ export default function Home() {
   const fridge = useFridgeLook();
   const hid = h.household?.id ?? null;
   const asked = useRef(false);
+  // The page holds still while a magnet or the note is dragged on the door.
+  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     if (hid) void loadFridgeLook(hid);
@@ -36,6 +38,7 @@ export default function Home() {
     <SafeAreaView style={bento.screen} edges={['top']}>
       <AppHeader />
       <ScrollView
+        scrollEnabled={!dragging}
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl refreshing={false} onRefresh={() => void Promise.all([s.refresh(), hid ? loadFridgeLook(hid) : null])} tintColor={colors.ink} />
@@ -46,6 +49,9 @@ export default function Home() {
           today={today}
           name={h.displayName}
           look={fridge.look}
+          householdId={hid}
+          canEdit={!h.isScreen}
+          onDragging={setDragging}
         />
       </ScrollView>
     </SafeAreaView>

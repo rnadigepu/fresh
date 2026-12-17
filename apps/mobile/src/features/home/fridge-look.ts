@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { randomUUID } from 'expo-crypto';
-import { normaliseFridgeLook, type DoorStyle } from '@fresh/domain';
+import { normaliseFridgeLook, tidyNote, type DoorStyle } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
 import { supabase } from '@/lib/supabase';
 
@@ -15,12 +15,15 @@ const MAGNET_EDGE = 160;
 const URL_SECONDS = 60 * 60 * 24;
 
 export type DoorMagnet = { path: string; x: number; y: number; w: number; h: number };
+/** The sticky note (decision 0024). Text null means nobody has written one; x and y null means it is where it starts. */
+export type DoorNote = { text: string | null; x: number | null; y: number | null };
 export type DoorLook = {
   bodyColour: string | null;
   handleColour: string | null;
   doorStyle: DoorStyle;
   doorAspect: number;
   magnets: DoorMagnet[];
+  note: DoorNote;
   /** Signed links to the cut-outs, by path. Missing ones are simply not drawn. */
   urls: Record<string, string>;
 };
@@ -52,6 +55,9 @@ type Row = {
   door_style: DoorStyle;
   door_aspect: number;
   magnets: DoorMagnet[];
+  note_text: string | null;
+  note_x: number | null;
+  note_y: number | null;
 };
 
 /** Loads the look for this household. `look` stays null when nobody has made or skipped one yet. */
@@ -59,7 +65,7 @@ export async function loadFridgeLook(householdId: string): Promise<void> {
   set({ ...state, loading: true, householdId });
   const { data, error } = await supabase
     .from('fridge_looks')
-    .select('body_colour, handle_colour, door_style, door_aspect, magnets')
+    .select('body_colour, handle_colour, door_style, door_aspect, magnets, note_text, note_x, note_y')
     .eq('household_id', householdId)
     .maybeSingle();
   if (error || !data) {
@@ -84,6 +90,11 @@ export async function loadFridgeLook(householdId: string): Promise<void> {
       doorStyle: row.door_style,
       doorAspect: Number(row.door_aspect),
       magnets,
+      note: {
+        text: row.note_text ?? null,
+        x: row.note_x === null || row.note_x === undefined ? null : Number(row.note_x),
+        y: row.note_y === null || row.note_y === undefined ? null : Number(row.note_y),
+      },
       urls,
     },
   });
@@ -209,6 +220,74 @@ export async function saveFridgeStyle(householdId: string, doorStyle: DoorStyle,
     );
   if (error) throw new Error('Could not save your fridge. Please try again.');
   await loadFridgeLook(householdId);
+}
+
+/** A door with nothing on it yet, for a household that has no saved look: the note can still be written. */
+const BLANK: DoorLook = {
+  bodyColour: null,
+  handleColour: null,
+  doorStyle: 'single',
+  doorAspect: 0.6,
+  magnets: [],
+  note: { text: null, x: null, y: null },
+  urls: {},
+};
+
+/**
+ * Changes the door on screen at once, then saves. If saving fails the door goes back to how it was and the error is
+ * thrown, so a moved magnet never looks saved when it is not.
+ */
+async function change(householdId: string, next: (look: DoorLook) => DoorLook, save: () => PromiseLike<{ error: unknown }>) {
+  const before = state;
+  set({ ...state, householdId, look: next(state.look ?? BLANK) });
+  const { error } = await save();
+  if (error) {
+    if (state.householdId === householdId) set(before);
+    throw new Error('Could not save that. Please try again.');
+  }
+}
+
+/** A magnet dragged to a new spot (already checked by dropOnDoor). Only people can, not fridge screens. */
+export async function moveMagnet(householdId: string, path: string, x: number, y: number): Promise<void> {
+  const look = state.look;
+  if (!look) return;
+  const magnets = look.magnets.map((m) => (m.path === path ? { ...m, x, y } : m));
+  await change(
+    householdId,
+    (l) => ({ ...l, magnets }),
+    () => supabase.from('fridge_looks').update({ magnets, updated_at: new Date().toISOString() }).eq('household_id', householdId),
+  );
+}
+
+/** Writes, changes or (with empty text) wipes the sticky note's words. Where it sits stays the same. */
+export async function saveNote(householdId: string, text: string): Promise<void> {
+  const tidy = tidyNote(text, appConfig.limits.maxFridgeNoteLength);
+  await change(
+    householdId,
+    (l) => ({ ...l, note: { ...l.note, text: tidy } }),
+    () =>
+      supabase
+        .from('fridge_looks')
+        .upsert(
+          { household_id: householdId, note_text: tidy, updated_at: new Date().toISOString() },
+          { onConflict: 'household_id' },
+        ),
+  );
+}
+
+/** The sticky note dragged to a new spot (already checked by dropOnDoor). */
+export async function moveNote(householdId: string, x: number, y: number): Promise<void> {
+  await change(
+    householdId,
+    (l) => ({ ...l, note: { ...l.note, x, y } }),
+    () =>
+      supabase
+        .from('fridge_looks')
+        .upsert(
+          { household_id: householdId, note_x: x, note_y: y, updated_at: new Date().toISOString() },
+          { onConflict: 'household_id' },
+        ),
+  );
 }
 
 /** "Skip for now": the plain app door, and nobody in the household is asked again (Settings can retake). */

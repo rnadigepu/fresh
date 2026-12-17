@@ -105,11 +105,18 @@ export function OpenFridge({
   today,
   name,
   look = null,
+  householdId = null,
+  canEdit = false,
+  onDragging,
 }: {
   items: Item[];
   today: string;
   name: string;
   look?: DoorLook | null;
+  householdId?: string | null;
+  /** People can move the door's magnets and write its note; fridge screens cannot (decision 0024). */
+  canEdit?: boolean;
+  onDragging?: (dragging: boolean) => void;
 }) {
   const reduced = useReducedMotion();
   const soon = appConfig.stock.expirySoonDays;
@@ -303,7 +310,17 @@ export function OpenFridge({
 
       {/* The door, in the household's own fridge look when there is one. It opens when tapped. */}
       {holding ? <BinSheet item={holding} onClose={() => setHolding(null)} /> : null}
-      {open ? null : <FridgeDoor door={door} look={look} name={name} onOpen={openDoor} />}
+      {open ? null : (
+        <FridgeDoor
+          door={door}
+          look={look}
+          name={name}
+          onOpen={openDoor}
+          householdId={householdId}
+          canEdit={canEdit}
+          onDragging={onDragging}
+        />
+      )}
     </View>
   );
 }
