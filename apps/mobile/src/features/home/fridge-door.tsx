@@ -6,17 +6,22 @@
 // It stays shut until tapped; an "Open fridge" button shows how. With Reduce Motion on, the doors fade instead of
 // swinging and there is no glow: fewer and gentler, not none (owner report 2026-12-10).
 // People can hold a magnet or the sticky note and drag it somewhere else on the door, and tap the note to write on
-// it (owner request 2026-12-16, decision 0024). Fridge screens show both but cannot change them.
-import { useState } from 'react';
+// it (owner request 2026-12-16, decision 0024). Fridge screens show both but cannot change them. While a magnet is
+// held it wiggles and an X shows at the top of the fridge: let go over the X to remove it, after a check (2026-12-18).
+import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
+  cancelAnimation,
   interpolate,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { doorPanels, dropOnDoor, greetingPanel, noteHome, panelAt, textOn, type Box, type DoorPanel } from '@fresh/domain';
+import { doorPanels, droppedOn, dropOnDoor, greetingPanel, noteHome, panelAt, textOn, type Box, type DoorPanel } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
 import { colors, fonts, fridgeArt, fridgeColours, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
@@ -24,6 +29,7 @@ import { Icon } from '@/components/icons';
 import { moveMagnet, moveNote, type DoorLook, type DoorMagnet } from '@/features/home/fridge-look';
 import { useHoldToMove } from '@/features/home/hold-to-move';
 import { NoteSheet } from '@/features/home/note-sheet';
+import { RemoveMagnetSheet } from '@/features/home/remove-magnet-sheet';
 import { tapHaptic } from '@/lib/motion';
 
 const OPEN_DEG = 100;
@@ -41,6 +47,11 @@ const NOTE_MAX = 132;
 const NOTE_SHAPE = 0.86;
 /** Points kept free inside each door's edge when placing: the outline, the seam and a tilt's corner. */
 const INSET = 10;
+/** The bin that shows at the top of the fridge while a magnet is dragged, and the space around it that counts. */
+const BIN = 60;
+const BIN_REACH = 24;
+/** Degrees a lifted magnet tips each way while it wiggles. */
+const WIGGLE = 3;
 
 type Size = { w: number; h: number };
 type Lifted = { kind: 'magnet' | 'note'; key: string; box: Box };
@@ -71,6 +82,8 @@ export function FridgeDoor({
   const [editing, setEditing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // The "Open fridge" button, in points; magnets and the note are never left on top of it.
+  const [overBin, setOverBin] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
   const [button, setButton] = useState<{ x: number; w: number; h: number } | null>(null);
   const dx = useSharedValue(0);
   const dy = useSharedValue(0);
@@ -125,18 +138,38 @@ export function FridgeDoor({
     onDragging?.(true);
     tapHaptic();
   };
+  // The bin, as fractions of the front, a little bigger than it looks so it is easy to hit.
+  const binTarget: Box = {
+    x: (size.w / 2 - BIN / 2 - BIN_REACH) / Math.max(1, size.w),
+    y: 0,
+    w: (BIN + BIN_REACH * 2) / Math.max(1, size.w),
+    h: (space.md + BIN + BIN_REACH) / Math.max(1, size.h),
+  };
+  const movedBox = (was: Lifted, x: number, y: number): Box => ({
+    ...was.box,
+    x: was.box.x + x / size.w,
+    y: was.box.y + y / size.h,
+  });
   const move = (x: number, y: number) => {
     dx.set(x);
     dy.set(y);
+    if (lifted?.kind === 'magnet') setOverBin(droppedOn(movedBox(lifted, x, y), binTarget));
   };
   const drop = (x: number, y: number, cancelled: boolean) => {
     onDragging?.(false);
+    setOverBin(false);
     const was = lifted;
     if (!was || cancelled || !householdId || (Math.abs(x) < 2 && Math.abs(y) < 2)) {
       setLifted(null);
       return;
     }
-    const to = dropOnDoor(room, { ...was.box, x: was.box.x + x / size.w, y: was.box.y + y / size.h }, keepClear);
+    if (was.kind === 'magnet' && droppedOn(movedBox(was, x, y), binTarget)) {
+      // Asked first; the magnet stays where it was until the answer is yes.
+      setLifted(null);
+      setRemoving(was.key);
+      return;
+    }
+    const to = dropOnDoor(room, movedBox(was, x, y), keepClear);
     // The door moves at once (and back again if saving fails), so the lifted copy can go straight away.
     const saving = was.kind === 'note' ? moveNote(householdId, to.x, to.y) : moveMagnet(householdId, was.key, to.x, to.y);
     setLifted(null);
@@ -223,6 +256,7 @@ export function FridgeDoor({
             </Door>
           ))
         : null}
+      {lifted?.kind === 'magnet' ? <Bin hot={overBin} /> : null}
       {lifted && size.w > 0 ? (
         <Floating box={lifted.box} size={size} dx={dx} dy={dy} tilt={lifted.kind === 'note' ? NOTE_TILT : 0}>
           {lifted.kind === 'note' ? (
@@ -237,6 +271,9 @@ export function FridgeDoor({
         <View pointerEvents="none" style={styles.problem} accessibilityLiveRegion="polite">
           <AppText style={styles.problemText}>{problem}</AppText>
         </View>
+      ) : null}
+      {removing && householdId ? (
+        <RemoveMagnetSheet householdId={householdId} path={removing} onClose={() => setRemoving(null)} />
       ) : null}
       {editing && householdId ? (
         <NoteSheet householdId={householdId} text={noteText} onClose={() => setEditing(false)} />
@@ -265,8 +302,21 @@ function Floating({
   children: React.ReactNode;
 }) {
   const still = useReducedMotion();
+  // A lifted magnet wiggles, like an app icon being moved, so it reads as "picked up" (owner request 2026-12-18).
+  // Reduce Motion: no wiggle and no growing; the X and its words still show it can be removed.
+  const wiggle = useSharedValue(0);
+  useEffect(() => {
+    if (still) return;
+    wiggle.set(withRepeat(withSequence(withTiming(-WIGGLE, { duration: 90 }), withTiming(WIGGLE, { duration: 90 })), -1, true));
+    return () => cancelAnimation(wiggle);
+  }, [still, wiggle]);
   const follow = useAnimatedStyle(() => ({
-    transform: [{ translateX: dx.get() }, { translateY: dy.get() }, { scale: still ? 1 : 1.08 }, { rotate: `${tilt}deg` }],
+    transform: [
+      { translateX: dx.get() },
+      { translateY: dy.get() },
+      { scale: still ? 1 : 1.08 },
+      { rotate: `${tilt + wiggle.get()}deg` },
+    ],
   }));
   return (
     <Animated.View
@@ -279,6 +329,18 @@ function Floating({
     >
       {children}
     </Animated.View>
+  );
+}
+
+/** The X a dragged magnet can be let go on to remove it. It turns red with the magnet over it. */
+function Bin({ hot }: { hot: boolean }) {
+  return (
+    <View pointerEvents="none" style={styles.binWrap} accessibilityLiveRegion="polite">
+      <View style={[styles.bin, hot && styles.binHot]}>
+        <Icon name="close" color={hot ? colors.onInk : colors.danger} size={28} />
+      </View>
+      <AppText style={styles.binText}>{hot ? 'Let go to remove' : 'Drag to X to remove'}</AppText>
+    </View>
   );
 }
 
@@ -590,6 +652,28 @@ const styles = StyleSheet.create({
   },
   noteText: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 19, color: colors.ink },
   noteEmpty: { fontFamily: fonts.bodyMedium, color: colors.muted },
+  binWrap: { position: 'absolute', top: space.md, left: 0, right: 0, alignItems: 'center', gap: space.xs },
+  bin: {
+    width: BIN,
+    height: BIN,
+    borderRadius: BIN / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.dangerTint,
+    borderWidth: 2.5,
+    borderColor: fridgeArt.outline,
+  },
+  binHot: { backgroundColor: colors.danger, transform: [{ scale: 1.12 }] },
+  binText: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 13,
+    color: colors.ink,
+    backgroundColor: colors.surface,
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+    borderRadius: radii.pill,
+    overflow: 'hidden',
+  },
   problem: {
     position: 'absolute',
     top: space.md,

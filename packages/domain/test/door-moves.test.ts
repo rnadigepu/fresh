@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { doorPanels, dropOnDoor, noteHome, tidyNote, DOOR_STYLES } from '../src/index.ts';
+import { doorPanels, droppedOn, dropOnDoor, noteHome, tidyNote, DOOR_STYLES } from '../src/index.ts';
 
 const inside = (b: { x: number; y: number; w: number; h: number }, p: { x: number; y: number; w: number; h: number }) =>
   b.x >= p.x - 1e-9 && b.y >= p.y - 1e-9 && b.x + b.w <= p.x + p.w + 1e-9 && b.y + b.h <= p.y + p.h + 1e-9;
@@ -75,4 +75,12 @@ test('the note never starts over the "Open fridge" button', () => {
       at.x < button.x + button.w - e && at.x + 0.34 > button.x + e && at.y < button.y + button.h - e && at.y + 0.17 > button.y + e;
     assert.ok(!overlaps, `${style}: ${JSON.stringify(at)}`);
   }
+});
+
+test('a magnet counts as dropped on the bin when its centre is over it', () => {
+  const bin = { x: 0.4, y: 0.02, w: 0.2, h: 0.1 };
+  assert.equal(droppedOn({ x: 0.42, y: 0.03, w: 0.12, h: 0.06 }, bin), true);
+  // Only a corner over the bin is not enough: easy to do by accident.
+  assert.equal(droppedOn({ x: 0.55, y: 0.1, w: 0.12, h: 0.08 }, bin), false);
+  assert.equal(droppedOn({ x: 0.1, y: 0.5, w: 0.1, h: 0.1 }, bin), false);
 });
