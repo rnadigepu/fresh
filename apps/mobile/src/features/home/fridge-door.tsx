@@ -5,15 +5,26 @@
 // Each door swings on its own hinge: pairs open from the middle, freezers too, so the food behind is never covered.
 // It stays shut until tapped; an "Open fridge" button shows how. With Reduce Motion on, the doors fade instead of
 // swinging and there is no glow: fewer and gentler, not none (owner report 2026-12-10).
+// People can hold a magnet or the sticky note and drag it somewhere else on the door, and tap the note to write on
+// it (owner request 2026-12-16, decision 0024). Fridge screens show both but cannot change them.
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { interpolate, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
-import { doorPanels, greetingPanel, panelAt, textOn, type DoorPanel } from '@fresh/domain';
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { doorPanels, dropOnDoor, greetingPanel, noteHome, panelAt, textOn, type Box, type DoorPanel } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
 import { colors, fonts, fridgeArt, fridgeColours, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Icon } from '@/components/icons';
-import type { DoorLook, DoorMagnet } from '@/features/home/fridge-look';
+import { moveMagnet, moveNote, type DoorLook, type DoorMagnet } from '@/features/home/fridge-look';
+import { useHoldToMove } from '@/features/home/hold-to-move';
+import { NoteSheet } from '@/features/home/note-sheet';
+import { tapHaptic } from '@/lib/motion';
 
 const OPEN_DEG = 100;
 /** Outer corners of the fridge, and the softer corners where two doors meet. */
@@ -24,6 +35,15 @@ const GAP = 3;
 const OUTLINE = 3;
 /** A little tilt per magnet so they look stuck on by hand; fixed per position, never random. */
 const TILTS = [-4, 3, -2, 5, -3, 2, -5, 4];
+const NOTE_TILT = -3;
+/** The note is square-ish and about a third of the fridge's width, never huge on a tablet. */
+const NOTE_MAX = 132;
+const NOTE_SHAPE = 0.86;
+/** Points kept free inside each door's edge when placing: the outline, the seam and a tilt's corner. */
+const INSET = 10;
+
+type Size = { w: number; h: number };
+type Lifted = { kind: 'magnet' | 'note'; key: string; box: Box };
 
 export const DEFAULT_FRIDGE_COLOUR = fridgeColours[0].hex;
 
@@ -32,13 +52,29 @@ export function FridgeDoor({
   look,
   name,
   onOpen,
+  householdId = null,
+  canEdit = false,
+  onDragging,
 }: {
   door: SharedValue<number>;
   look: DoorLook | null;
   name: string;
   onOpen: () => void;
+  householdId?: string | null;
+  /** People can move magnets and write the note; fridge screens cannot. */
+  canEdit?: boolean;
+  /** True while something is being dragged, so the page can stop scrolling. */
+  onDragging?: (dragging: boolean) => void;
 }) {
-  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [size, setSize] = useState<Size>({ w: 0, h: 0 });
+  const [lifted, setLifted] = useState<Lifted | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  // The "Open fridge" button, in points; magnets and the note are never left on top of it.
+  const [button, setButton] = useState<{ x: number; w: number; h: number } | null>(null);
+  const dx = useSharedValue(0);
+  const dy = useSharedValue(0);
+  const editable = canEdit && !!householdId;
   const panels = doorPanels(look?.doorStyle ?? 'single');
   const body = look?.bodyColour ?? DEFAULT_FRIDGE_COLOUR;
   const light = textOn(body) === 'light';
@@ -52,24 +88,115 @@ export function FridgeDoor({
       .map((m, n) => ({ m, n }))
       .filter(({ m }) => panelAt(panels, m.x + m.w / 2, m.y + m.h / 2) === i);
 
+  // The sticky note: where someone left it, else where it starts. Empty notes show only to people, as an invitation.
+  const notePx = Math.min(NOTE_MAX, size.w * 0.34);
+  const noteSize = size.w > 0 ? { w: notePx / size.w, h: (notePx * NOTE_SHAPE) / size.h } : { w: 0.3, h: 0.18 };
+  const saved = look?.note;
+  const PAD = 6;
+  // Placing uses each door minus its outline and a little room, so a tilted magnet or note never pokes past the edge.
+  const inset = { x: size.w > 0 ? INSET / size.w : 0, y: size.h > 0 ? INSET / size.h : 0 };
+  const room = panels.map((p) => ({ ...p, x: p.x + inset.x, y: p.y + inset.y, w: p.w - inset.x * 2, h: p.h - inset.y * 2 }));
+  const keepClear: Box | undefined =
+    button && size.w > 0
+      ? {
+          x: (button.x - PAD) / size.w,
+          y: (size.h - space.xl - button.h - PAD) / size.h,
+          w: (button.w + PAD * 2) / size.w,
+          h: (button.h + PAD * 2) / size.h,
+        }
+      : undefined;
+  const notePlace =
+    saved && saved.x !== null && saved.y !== null
+      ? { x: saved.x, y: saved.y }
+      : noteHome(room, noteSize, keepClear);
+  const noteBox: Box = { ...notePlace, ...noteSize };
+  const noteText = saved?.text ?? null;
+  const showNote = editable || !!noteText;
+  const notePanel = panelAt(panels, noteBox.x + noteBox.w / 2, noteBox.y + noteBox.h / 2);
+
+  const say = (text: string) => {
+    setProblem(text);
+    setTimeout(() => setProblem(null), 3000);
+  };
+  const lift = (next: Lifted) => {
+    dx.set(0);
+    dy.set(0);
+    setLifted(next);
+    onDragging?.(true);
+    tapHaptic();
+  };
+  const move = (x: number, y: number) => {
+    dx.set(x);
+    dy.set(y);
+  };
+  const drop = (x: number, y: number, cancelled: boolean) => {
+    onDragging?.(false);
+    const was = lifted;
+    if (!was || cancelled || !householdId || (Math.abs(x) < 2 && Math.abs(y) < 2)) {
+      setLifted(null);
+      return;
+    }
+    const to = dropOnDoor(room, { ...was.box, x: was.box.x + x / size.w, y: was.box.y + y / size.h }, keepClear);
+    // The door moves at once (and back again if saving fails), so the lifted copy can go straight away.
+    const saving = was.kind === 'note' ? moveNote(householdId, to.x, to.y) : moveMagnet(householdId, was.key, to.x, to.y);
+    setLifted(null);
+    saving.catch((e: Error) => say(e.message));
+  };
+  const mover = (kind: Lifted['kind'], key: string, box: Box, onTap: () => void) => ({
+    enabled: editable,
+    onTap,
+    onLift: () => lift({ kind, key, box }),
+    onMove: move,
+    onDrop: drop,
+  });
+  const liftedMagnet = lifted?.kind === 'magnet' ? look?.magnets.find((m) => m.path === lifted.key) : undefined;
+
   return (
-    <Pressable
+    <View
       style={styles.frame}
       onLayout={(e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      accessibilityRole="button"
-      accessibilityLabel={name ? `Welcome back, ${name}. Open the fridge` : 'Open the fridge'}
-      onPress={onOpen}
     >
+      {/* Behind the doors, so the note and magnets on them are their own buttons, not buttons inside a button. */}
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        accessibilityRole="button"
+        accessibilityLabel={name ? `Welcome back, ${name}. Open the fridge` : 'Open the fridge'}
+        onPress={onOpen}
+      />
       <Glow door={door} />
       {size.w > 0
         ? panels.map((p, i) => (
-            <Door key={i} panel={p} door={door} colour={body} size={size}>
-              {i === 0 ? (
-                <View style={styles.brand}>
-                  <View style={styles.brandDot} />
-                  <AppText style={[styles.brandText, { color: ink }]}>{appConfig.appName.toUpperCase()}</AppText>
-                </View>
-              ) : null}
+            <Door
+              key={i}
+              panel={p}
+              door={door}
+              colour={body}
+              size={size}
+              decor={
+                <>
+                  {i === 0 ? (
+                    <View style={styles.brand}>
+                      <View style={styles.brandDot} />
+                      <AppText style={[styles.brandText, { color: ink }]}>{appConfig.appName.toUpperCase()}</AppText>
+                    </View>
+                  ) : null}
+                  {i === hello ? (
+                    <View style={[styles.greeting, { top: p.h * size.h * (p.y === 0 ? 0.42 : 0.25) }]}>
+                      <AppText style={[styles.hello, { color: quiet }]}>{name ? 'Welcome back,' : 'Welcome back'}</AppText>
+                      {name ? (
+                        <AppText
+                          style={[styles.name, p.w < 1 && styles.nameNarrow, { color: ink }]}
+                          numberOfLines={2}
+                        >
+                          {name}
+                        </AppText>
+                      ) : null}
+                    </View>
+                  ) : null}
+                  <Handle panel={p} size={size} />
+                </>
+              }
+            >
               {magnetsOn(i).map(({ m, n }) => (
                 <Magnet
                   key={m.path}
@@ -78,27 +205,80 @@ export function FridgeDoor({
                   tilt={TILTS[n % TILTS.length]!}
                   panel={p}
                   size={size}
+                  hidden={lifted?.key === m.path}
+                  mover={mover('magnet', m.path, m, onOpen)}
                 />
               ))}
-              {i === hello ? (
-                <View style={[styles.greeting, { top: p.h * size.h * (p.y === 0 ? 0.42 : 0.25) }]}>
-                  <AppText style={[styles.hello, { color: quiet }]}>{name ? 'Welcome back,' : 'Welcome back'}</AppText>
-                  {name ? (
-                    <AppText
-                      style={[styles.name, p.w < 1 && styles.nameNarrow, { color: ink }]}
-                      numberOfLines={2}
-                    >
-                      {name}
-                    </AppText>
-                  ) : null}
-                </View>
+              {showNote && i === notePanel ? (
+                <Note
+                  text={noteText}
+                  box={noteBox}
+                  panel={p}
+                  size={size}
+                  hidden={lifted?.kind === 'note'}
+                  editable={editable}
+                  mover={mover('note', 'note', noteBox, editable ? () => setEditing(true) : onOpen)}
+                />
               ) : null}
-              <Handle panel={p} size={size} />
             </Door>
           ))
         : null}
-      <OpenButton door={door} />
-    </Pressable>
+      {lifted && size.w > 0 ? (
+        <Floating box={lifted.box} size={size} dx={dx} dy={dy} tilt={lifted.kind === 'note' ? NOTE_TILT : 0}>
+          {lifted.kind === 'note' ? (
+            <NoteFace text={noteText} />
+          ) : liftedMagnet && look?.urls[liftedMagnet.path] ? (
+            <Image source={{ uri: look.urls[liftedMagnet.path] }} style={styles.fill} />
+          ) : null}
+        </Floating>
+      ) : null}
+      <OpenButton door={door} onMeasure={setButton} />
+      {problem ? (
+        <View pointerEvents="none" style={styles.problem} accessibilityLiveRegion="polite">
+          <AppText style={styles.problemText}>{problem}</AppText>
+        </View>
+      ) : null}
+      {editing && householdId ? (
+        <NoteSheet householdId={householdId} text={noteText} onClose={() => setEditing(false)} />
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The magnet or note being dragged, drawn above every door so a seam never cuts it, a little bigger as if lifted
+ * off the door (not under Reduce Motion). It follows the finger on the UI thread.
+ */
+function Floating({
+  box,
+  size,
+  dx,
+  dy,
+  tilt,
+  children,
+}: {
+  box: Box;
+  size: Size;
+  dx: SharedValue<number>;
+  dy: SharedValue<number>;
+  tilt: number;
+  children: React.ReactNode;
+}) {
+  const still = useReducedMotion();
+  const follow = useAnimatedStyle(() => ({
+    transform: [{ translateX: dx.get() }, { translateY: dy.get() }, { scale: still ? 1 : 1.08 }, { rotate: `${tilt}deg` }],
+  }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.floating,
+        { left: box.x * size.w, top: box.y * size.h, width: box.w * size.w, height: box.h * size.h },
+        follow,
+      ]}
+    >
+      {children}
+    </Animated.View>
   );
 }
 
@@ -112,11 +292,23 @@ function Glow({ door }: { door: SharedValue<number> }) {
 }
 
 /** The visible way in: a lime pill at the foot of the fridge. It fades as soon as the doors move. */
-function OpenButton({ door }: { door: SharedValue<number> }) {
+function OpenButton({
+  door,
+  onMeasure,
+}: {
+  door: SharedValue<number>;
+  onMeasure: (box: { x: number; w: number; h: number }) => void;
+}) {
   const fade = useAnimatedStyle(() => ({ opacity: interpolate(door.get(), [0, 0.15], [1, 0], 'clamp') }));
   return (
     <Animated.View pointerEvents="none" style={[styles.openWrap, fade]}>
-      <View style={styles.open}>
+      <View
+        style={styles.open}
+        onLayout={(e: LayoutChangeEvent) => {
+          const { x, width, height } = e.nativeEvent.layout;
+          onMeasure({ x, w: width, h: height });
+        }}
+      >
         <Icon name="fridge" color={colors.ink} size={18} />
         <AppText style={styles.openText}>Open fridge</AppText>
       </View>
@@ -143,12 +335,16 @@ function Door({
   door,
   colour,
   size,
+  decor,
   children,
 }: {
   panel: DoorPanel;
   door: SharedValue<number>;
   colour: string;
   size: { w: number; h: number };
+  /** What is painted on the door; touches go through it to the "open" button behind. */
+  decor: React.ReactNode;
+  /** What can be touched on the door: magnets and the note. */
   children: React.ReactNode;
 }) {
   const sign = panel.hinge === 'right' ? 1 : -1;
@@ -161,16 +357,10 @@ function Door({
       transform: [{ perspective: 1100 }, { rotateY: `${sign * OPEN_DEG * p}deg` }],
     };
   });
-  const half = GAP / 2;
-  const box = {
-    left: panel.x * size.w + (panel.x > 0 ? half : 0),
-    top: panel.y * size.h + (panel.y > 0 ? half : 0),
-    width: panel.w * size.w - (panel.x > 0 ? half : 0) - (panel.x + panel.w < 0.999 ? half : 0),
-    height: panel.h * size.h - (panel.y > 0 ? half : 0) - (panel.y + panel.h < 0.999 ? half : 0),
-  };
+  const box = doorBox(panel, size);
   return (
     <Animated.View
-      pointerEvents="none"
+      pointerEvents="box-none"
       style={[
         styles.door,
         box,
@@ -179,10 +369,35 @@ function Door({
         turn,
       ]}
     >
-      <View style={[styles.shine, panel.hinge === 'right' ? styles.shineRight : styles.shineLeft]} />
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <View style={[styles.shine, panel.hinge === 'right' ? styles.shineRight : styles.shineLeft]} />
+        {decor}
+      </View>
       {children}
     </Animated.View>
   );
+}
+
+/** Where a door sits in the fridge, in points, leaving the seam between doors. */
+function doorBox(panel: DoorPanel, size: Size) {
+  const half = GAP / 2;
+  return {
+    left: panel.x * size.w + (panel.x > 0 ? half : 0),
+    top: panel.y * size.h + (panel.y > 0 ? half : 0),
+    width: panel.w * size.w - (panel.x > 0 ? half : 0) - (panel.x + panel.w < 0.999 ? half : 0),
+    height: panel.h * size.h - (panel.y > 0 ? half : 0) - (panel.y + panel.h < 0.999 ? half : 0),
+  };
+}
+
+/** Turns a spot on the whole fridge front (fractions) into points inside one door, past its outline. */
+function onDoor(box: Box, panel: DoorPanel, size: Size) {
+  const d = doorBox(panel, size);
+  return {
+    left: box.x * size.w - d.left - OUTLINE,
+    top: box.y * size.h - d.top - OUTLINE,
+    width: box.w * size.w,
+    height: box.h * size.h,
+  };
 }
 
 /**
@@ -205,35 +420,91 @@ function Handle({ panel, size }: { panel: DoorPanel; size: { w: number; h: numbe
   );
 }
 
+type Mover = Parameters<typeof useHoldToMove>[0];
+
 function Magnet({
   magnet,
   url,
   tilt,
   panel,
   size,
+  hidden,
+  mover,
 }: {
   magnet: DoorMagnet;
   url: string | undefined;
   tilt: number;
   panel: DoorPanel;
-  size: { w: number; h: number };
+  size: Size;
+  hidden: boolean;
+  mover: Mover;
 }) {
+  const touch = useHoldToMove(mover);
   if (!url) return null;
   return (
-    <Image
-      source={{ uri: url }}
-      accessibilityIgnoresInvertColors
+    <View
+      {...touch}
       style={[
         styles.magnet,
-        {
-          left: (magnet.x - panel.x) * size.w,
-          top: (magnet.y - panel.y) * size.h,
-          width: magnet.w * size.w,
-          height: magnet.h * size.h,
-          transform: [{ rotate: `${tilt}deg` }],
-        },
+        onDoor(magnet, panel, size),
+        { transform: [{ rotate: `${tilt}deg` }] },
+        hidden && styles.hidden,
       ]}
-    />
+    >
+      <Image source={{ uri: url }} accessibilityIgnoresInvertColors style={styles.fill} />
+    </View>
+  );
+}
+
+/** The sticky note: yellow, a little crooked, in the household's words. Tap to write, hold to move. */
+function Note({
+  text,
+  box,
+  panel,
+  size,
+  hidden,
+  editable,
+  mover,
+}: {
+  text: string | null;
+  box: Box;
+  panel: DoorPanel;
+  size: Size;
+  hidden: boolean;
+  editable: boolean;
+  mover: Mover;
+}) {
+  const touch = useHoldToMove(mover);
+  return (
+    <View
+      {...touch}
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={text ? `Sticky note: ${text}` : 'Write a sticky note'}
+      accessibilityHint={editable ? 'Double tap to write on it. Hold to move it.' : undefined}
+      accessibilityActions={[{ name: 'activate' }]}
+      onAccessibilityAction={() => mover.onTap()}
+      style={[styles.note, onDoor(box, panel, size), { transform: [{ rotate: `${NOTE_TILT}deg` }] }, hidden && styles.hidden]}
+    >
+      <NoteFace text={text} />
+    </View>
+  );
+}
+
+function NoteFace({ text }: { text: string | null }) {
+  return (
+    <View style={styles.noteFace}>
+      <View style={styles.noteTape} />
+      <AppText
+        style={[styles.noteText, !text && styles.noteEmpty]}
+        numberOfLines={5}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        maxFontSizeMultiplier={1.2}
+      >
+        {text ?? 'Tap to write a note'}
+      </AppText>
+    </View>
   );
 }
 
@@ -293,5 +564,40 @@ const styles = StyleSheet.create({
     borderColor: fridgeArt.outline,
   },
   openText: { fontFamily: fonts.heading, fontSize: 16, color: colors.ink },
-  magnet: { position: 'absolute', borderRadius: 4, borderWidth: 1, borderColor: colors.border },
+  magnet: { position: 'absolute', borderRadius: 4, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  fill: { ...StyleSheet.absoluteFill },
+  hidden: { opacity: 0 },
+  floating: { position: 'absolute', borderRadius: 4, overflow: 'hidden' },
+  note: { position: 'absolute' },
+  noteFace: {
+    flex: 1,
+    padding: space.sm,
+    paddingTop: space.md,
+    borderRadius: 6,
+    backgroundColor: colors.lime,
+    borderWidth: 2.5,
+    borderColor: fridgeArt.outline,
+  },
+  noteTape: {
+    position: 'absolute',
+    top: -6,
+    alignSelf: 'center',
+    width: 36,
+    height: 12,
+    borderRadius: 3,
+    backgroundColor: fridgeArt.shine,
+    opacity: 0.7,
+  },
+  noteText: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 19, color: colors.ink },
+  noteEmpty: { fontFamily: fonts.bodyMedium, color: colors.muted },
+  problem: {
+    position: 'absolute',
+    top: space.md,
+    left: space.lg,
+    right: space.lg,
+    padding: space.sm,
+    borderRadius: radii.md,
+    backgroundColor: colors.dangerTint,
+  },
+  problemText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.danger, textAlign: 'center' },
 });

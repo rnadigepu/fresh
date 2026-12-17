@@ -77,6 +77,74 @@ export function greetingPanel(panels: readonly DoorPanel[]): number {
   return any >= 0 ? any : 0;
 }
 
+/**
+ * Where a magnet or the sticky note lands when it is dragged and let go (owner request 2026-12-16, decision 0024):
+ * wholly on the door under its centre, since each door swings on its own and would cut a magnet across a seam in
+ * half. Off the edge of the fridge counts as the nearest door. Its size never changes. Anything landing on
+ * `keepClear` (the "Open fridge" button) moves up until it is just above it, so the way in always shows.
+ */
+export function dropOnDoor(panels: readonly DoorPanel[], box: Box, keepClear?: Box): Box {
+  const cx = Math.min(0.999, Math.max(0, box.x + box.w / 2));
+  const cy = Math.min(0.999, Math.max(0, box.y + box.h / 2));
+  const p = panels[panelAt(panels, cx, cy)];
+  if (!p) return box;
+  const fit = (start: number, size: number, from: number, span: number) =>
+    size >= span ? from : Math.min(from + span - size, Math.max(from, start));
+  const x = fit(box.x, box.w, p.x, p.w);
+  let y = fit(box.y, box.h, p.y, p.h);
+  const k = keepClear;
+  if (k && overlaps({ x, y, w: box.w, h: box.h }, k)) y = Math.max(p.y, k.y - box.h);
+  return { x: round(x), y: round(y), w: box.w, h: box.h };
+}
+
+/**
+ * Where the sticky note starts before anyone moves it: on a fridge door other than the greeting's when there is one
+ * (else any other door, else the greeting's own door, low down), on the side away from the brand, wholly on that door.
+ */
+export function noteHome(
+  panels: readonly DoorPanel[],
+  note: { w: number; h: number },
+  keepClear?: Box,
+): { x: number; y: number } {
+  const hello = greetingPanel(panels);
+  const all = panels.map((p, i) => ({ p, i }));
+  const order = [
+    ...all.filter(({ p, i }) => i !== hello && p.kind === 'fridge'),
+    ...all.filter(({ p, i }) => i !== hello && p.kind !== 'fridge'),
+    ...all.filter(({ i }) => i === hello),
+  ];
+  let spot: Box | null = null;
+  for (const { p, i } of order) {
+    const along = i === hello ? 0.62 : 0.55;
+    const x = p.x + p.w - note.w - Math.min(0.04, Math.max(0, p.w - note.w) / 2);
+    const y = p.y + Math.max(0.02, Math.min(p.h * along, p.h - note.h - 0.02));
+    spot = dropOnDoor(panels, { x, y, ...note }, keepClear);
+    // A door too short to hold the note clear of the button is skipped for the next one.
+    if (!keepClear || !overlaps(spot, keepClear)) break;
+  }
+  return spot ? { x: spot.x, y: spot.y } : { x: 0, y: 0 };
+}
+
+/** Whether two boxes cover any of the same space (touching edges do not count). */
+function overlaps(a: Box, b: Box): boolean {
+  const e = 1e-6;
+  return a.x < b.x + b.w - e && a.x + a.w > b.x + e && a.y < b.y + b.h - e && a.y + a.h > b.y + e;
+}
+
+/** The sticky note's words as saved: trimmed, no long runs of blank lines, at most `maxLength` characters. */
+export function tidyNote(text: unknown, maxLength: number): string | null {
+  if (typeof text !== 'string') return null;
+  const tidy = text
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  const chars = [...tidy].slice(0, Math.max(0, maxLength)).join('').trim();
+  return chars ? chars : null;
+}
+
 /** A rectangle as fractions (0 to 1) of the photo or of the door: left, top, width, height. */
 export interface Box {
   x: number;

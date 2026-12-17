@@ -47,6 +47,8 @@ export const appConfig = {
     maxFridgeLooksPerHouseholdPerMonth: 10,
     // Most magnets copied onto the Home door; more would crowd it.
     maxFridgeMagnets: 8,
+    // Longest sticky note on the Home door (owner request 2026-12-16). The database allows the same (decision 0024).
+    maxFridgeNoteLength: 80,
   },
 
   // Short-window safety caps on the AI endpoints, per household (Milestone 6 hardening).

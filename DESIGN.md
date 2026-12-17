@@ -51,6 +51,10 @@ Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Sc
 - **Photos:** the screens use stock photos; the app uses the food icons.
 - **Home fridge:** drawn in the Firefly video's style (outlined pale doors, outlined handles, warm light on
   opening) in the household's chosen type and colour; picked in sign-up step 4 or Settings (owner 2026-12-16, 0022).
+- **Fridge magnets and sticky note:** hold a magnet or the yellow sticky note for a moment, then drag it; it lands
+  wholly on the door under it and never over "Open fridge". Tap the note to write on it (80 characters, everyone in
+  the household sees it). A quick tap on a magnet still opens the fridge. Fridge screens show both but cannot
+  change them (owner 2026-12-16, 0024).
 - **Welcome:** every app start plays the panda welcome video (5 s, tap to skip; a still waving panda under
   Reduce Motion), then Home with the fridge already open, or, signed out, a simple welcome: the waving panda on top,
   Log in and Sign up (both the email code step). The Bento welcome cards were dropped (owner 2026-12-16, 0021).
