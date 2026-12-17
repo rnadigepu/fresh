@@ -128,6 +128,9 @@ export type Database = {
           handle_colour: string | null;
           household_id: string;
           magnets: Json;
+          note_text: string | null;
+          note_x: number | null;
+          note_y: number | null;
           updated_at: string;
           updated_by: string | null;
         };
@@ -139,6 +142,9 @@ export type Database = {
           handle_colour?: string | null;
           household_id: string;
           magnets?: Json;
+          note_text?: string | null;
+          note_x?: number | null;
+          note_y?: number | null;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -149,6 +155,9 @@ export type Database = {
           handle_colour?: string | null;
           household_id?: string;
           magnets?: Json;
+          note_text?: string | null;
+          note_x?: number | null;
+          note_y?: number | null;
           updated_at?: string;
           updated_by?: string | null;
         };
