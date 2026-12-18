@@ -57,6 +57,9 @@ Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Sc
   change them (owner 2026-12-16, 0024). While a magnet is held it wiggles and a red X shows at the top of the
   fridge; let go over the X (centre over it) and confirm to remove the magnet. No wiggle under Reduce Motion
   (owner 2026-12-18).
+- **Fridge widgets:** small white pads on the door, tilted a little, moved like the note (0025). Settings >
+  Fridge widgets shows or hides each; dropping one on the X hides it. **Eat me first** shows the food that goes off
+  soonest (never food past its date) with a Today / Tomorrow / N days pill, red for today and tomorrow; tap to open it.
 - **Welcome:** every app start plays the panda welcome video (5 s, tap to skip; a still waving panda under
   Reduce Motion), then Home with the fridge already open, or, signed out, a simple welcome: the waving panda on top,
   Log in and Sign up (both the email code step). The Bento welcome cards were dropped (owner 2026-12-16, 0021).
