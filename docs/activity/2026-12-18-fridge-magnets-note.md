@@ -25,3 +25,13 @@
 - Owner asked for an X and a wiggle: the held magnet now wiggles and the target is an X. Checked in preview: wiggle
   runs (3 and -3 degrees), X turns red, confirm sheet, Keep it leaves the magnet in place.
 - Not checked: on a phone (wiggle feel, Reduce Motion); deleting the cut-out from real storage.
+
+## Fridge widgets (evening)
+- Owner dropped the fun fact idea and asked for four door widgets: eat me first, shopping list, dinner vote, bin day.
+  One PR each. Decision 0025.
+- PR 1: eat-me-first magnet, the `widgets` column (migration `20261218020000_fridge_widgets.sql`, not applied yet),
+  rules `readWidgets`, `widgetHome`, `eatFirst` with tests, and a "Fridge widgets" card in Settings.
+- Checked in the web preview: the magnet shows the soonest food clear of the note, moves to the other door, the X
+  says "Let go to hide", tap opens the food, the Settings switch turns it off.
+- Not checked: on a phone, a fridge screen, a screen reader, saving to the real database (migration not applied).
+- Next: shopping list pad, then dinner vote (typed options), then bin day (door now, phone alerts later).
