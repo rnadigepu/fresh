@@ -319,6 +319,8 @@ export function OpenFridge({
           householdId={householdId}
           canEdit={canEdit}
           onDragging={onDragging}
+          items={items}
+          today={today}
         />
       )}
     </View>

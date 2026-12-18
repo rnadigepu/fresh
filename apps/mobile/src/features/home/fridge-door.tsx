@@ -8,6 +8,8 @@
 // People can hold a magnet or the sticky note and drag it somewhere else on the door, and tap the note to write on
 // it (owner request 2026-12-16, decision 0024). Fridge screens show both but cannot change them. While a magnet is
 // held it wiggles and an X shows at the top of the fridge: let go over the X to remove it, after a check (2026-12-18).
+// Widgets sit on the door too (decision 0025), starting with an "Eat me first" magnet. They move the same way, and
+// letting one go over the X hides it (no check: Settings brings it back).
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
@@ -21,12 +23,28 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { doorPanels, droppedOn, dropOnDoor, greetingPanel, noteHome, panelAt, textOn, type Box, type DoorPanel } from '@fresh/domain';
+import { router } from 'expo-router';
+import {
+  doorPanels,
+  droppedOn,
+  dropOnDoor,
+  eatFirst,
+  greetingPanel,
+  noteHome,
+  panelAt,
+  textOn,
+  widgetHome,
+  type Box,
+  type DoorPanel,
+  type WidgetKind,
+} from '@fresh/domain';
 import { appConfig } from '@fresh/config';
 import { colors, fonts, fridgeArt, fridgeColours, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Icon } from '@/components/icons';
-import { moveMagnet, moveNote, type DoorLook, type DoorMagnet } from '@/features/home/fridge-look';
+import { EatFirstFace, eatFirstLabel } from '@/features/home/door-widgets';
+import { moveMagnet, moveNote, moveWidget, setWidgetHidden, type DoorLook, type DoorMagnet } from '@/features/home/fridge-look';
+import type { Item } from '@/features/stock/stock';
 import { useHoldToMove } from '@/features/home/hold-to-move';
 import { NoteSheet } from '@/features/home/note-sheet';
 import { RemoveMagnetSheet } from '@/features/home/remove-magnet-sheet';
@@ -50,11 +68,15 @@ const INSET = 10;
 /** The bin that shows at the top of the fridge while a magnet is dragged, and the space around it that counts. */
 const BIN = 60;
 const BIN_REACH = 24;
+/** Widgets are a little smaller than the note, and lean the other way. */
+const WIDGET_MAX = 118;
+const WIDGET_SHAPE = 0.95;
+const WIDGET_TILT = 2;
 /** Degrees a lifted magnet tips each way while it wiggles. */
 const WIGGLE = 3;
 
 type Size = { w: number; h: number };
-type Lifted = { kind: 'magnet' | 'note'; key: string; box: Box };
+type Lifted = { kind: 'magnet' | 'note' | 'widget'; key: string; box: Box };
 
 export const DEFAULT_FRIDGE_COLOUR = fridgeColours[0].hex;
 
@@ -66,6 +88,8 @@ export function FridgeDoor({
   householdId = null,
   canEdit = false,
   onDragging,
+  items = [],
+  today = '',
 }: {
   door: SharedValue<number>;
   look: DoorLook | null;
@@ -76,6 +100,9 @@ export function FridgeDoor({
   canEdit?: boolean;
   /** True while something is being dragged, so the page can stop scrolling. */
   onDragging?: (dragging: boolean) => void;
+  /** The household's food and today's date, for the "Eat me first" magnet. */
+  items?: readonly Item[];
+  today?: string;
 }) {
   const [size, setSize] = useState<Size>({ w: 0, h: 0 });
   const [lifted, setLifted] = useState<Lifted | null>(null);
@@ -127,6 +154,28 @@ export function FridgeDoor({
   const showNote = editable || !!noteText;
   const notePanel = panelAt(panels, noteBox.x + noteBox.w / 2, noteBox.y + noteBox.h / 2);
 
+  // Widgets: placed after the magnets and the note, each clear of what is already there unless someone moved it.
+  const widgetPx = Math.min(WIDGET_MAX, size.w * 0.31);
+  const widgetSize = size.w > 0 ? { w: widgetPx / size.w, h: (widgetPx * WIDGET_SHAPE) / size.h } : { w: 0.28, h: 0.14 };
+  const widgetBoxes = (() => {
+    const taken: Box[] = [...(look?.magnets ?? []), ...(showNote ? [noteBox] : [])];
+    const out: { kind: WidgetKind; box: Box; panel: number }[] = [];
+    const eat = look?.widgets.eat ?? { x: null, y: null, hidden: false };
+    if (!eat.hidden) {
+      const at = eat.x !== null && eat.y !== null ? { x: eat.x, y: eat.y } : widgetHome(room, widgetSize, taken, keepClear);
+      const box = { ...at, ...widgetSize };
+      taken.push(box);
+      out.push({ kind: 'eat', box, panel: panelAt(panels, box.x + box.w / 2, box.y + box.h / 2) });
+    }
+    return out;
+  })();
+  const pick = eatFirst(items, today) as { item: Item; days: number } | null;
+  const openWidget = (kind: WidgetKind) => {
+    if (!editable) return onOpen;
+    if (kind === 'eat') return () => (pick ? router.push({ pathname: '/stock/[itemId]', params: { itemId: pick.item.id } }) : onOpen());
+    return onOpen;
+  };
+
   const say = (text: string) => {
     setProblem(text);
     setTimeout(() => setProblem(null), 3000);
@@ -153,7 +202,7 @@ export function FridgeDoor({
   const move = (x: number, y: number) => {
     dx.set(x);
     dy.set(y);
-    if (lifted?.kind === 'magnet') setOverBin(droppedOn(movedBox(lifted, x, y), binTarget));
+    if (lifted && lifted.kind !== 'note') setOverBin(droppedOn(movedBox(lifted, x, y), binTarget));
   };
   const drop = (x: number, y: number, cancelled: boolean) => {
     onDragging?.(false);
@@ -169,9 +218,22 @@ export function FridgeDoor({
       setRemoving(was.key);
       return;
     }
+    if (was.kind === 'widget' && droppedOn(movedBox(was, x, y), binTarget)) {
+      // Hidden at once, no check: Settings brings it back.
+      setLifted(null);
+      setWidgetHidden(householdId, was.key as WidgetKind, true)
+        .then(() => say('Hidden. Bring it back in Settings.'))
+        .catch((e: Error) => say(e.message));
+      return;
+    }
     const to = dropOnDoor(room, movedBox(was, x, y), keepClear);
     // The door moves at once (and back again if saving fails), so the lifted copy can go straight away.
-    const saving = was.kind === 'note' ? moveNote(householdId, to.x, to.y) : moveMagnet(householdId, was.key, to.x, to.y);
+    const saving =
+      was.kind === 'note'
+        ? moveNote(householdId, to.x, to.y)
+        : was.kind === 'widget'
+          ? moveWidget(householdId, was.key as WidgetKind, to.x, to.y)
+          : moveMagnet(householdId, was.key, to.x, to.y);
     setLifted(null);
     saving.catch((e: Error) => say(e.message));
   };
@@ -253,14 +315,38 @@ export function FridgeDoor({
                   mover={mover('note', 'note', noteBox, editable ? () => setEditing(true) : onOpen)}
                 />
               ) : null}
+              {widgetBoxes
+                .filter((w) => w.panel === i)
+                .map((w) => (
+                  <Widget
+                    key={w.kind}
+                    box={w.box}
+                    panel={p}
+                    size={size}
+                    hidden={lifted?.kind === 'widget' && lifted.key === w.kind}
+                    label={eatFirstLabel(pick)}
+                    hint={editable ? 'Double tap to open it. Hold to move it.' : undefined}
+                    mover={mover('widget', w.kind, w.box, openWidget(w.kind))}
+                  >
+                    <EatFirstFace pick={pick} height={w.box.h * size.h} />
+                  </Widget>
+                ))}
             </Door>
           ))
         : null}
-      {lifted?.kind === 'magnet' ? <Bin hot={overBin} /> : null}
+      {lifted && lifted.kind !== 'note' ? <Bin hot={overBin} verb={lifted.kind === 'widget' ? 'hide' : 'remove'} /> : null}
       {lifted && size.w > 0 ? (
-        <Floating box={lifted.box} size={size} dx={dx} dy={dy} tilt={lifted.kind === 'note' ? NOTE_TILT : 0}>
+        <Floating
+          box={lifted.box}
+          size={size}
+          dx={dx}
+          dy={dy}
+          tilt={lifted.kind === 'note' ? NOTE_TILT : lifted.kind === 'widget' ? WIDGET_TILT : 0}
+        >
           {lifted.kind === 'note' ? (
             <NoteFace text={noteText} />
+          ) : lifted.kind === 'widget' ? (
+            <EatFirstFace pick={pick} height={lifted.box.h * size.h} />
           ) : liftedMagnet && look?.urls[liftedMagnet.path] ? (
             <Image source={{ uri: look.urls[liftedMagnet.path] }} style={styles.fill} />
           ) : null}
@@ -333,13 +419,13 @@ function Floating({
 }
 
 /** The X a dragged magnet can be let go on to remove it. It turns red with the magnet over it. */
-function Bin({ hot }: { hot: boolean }) {
+function Bin({ hot, verb }: { hot: boolean; verb: 'remove' | 'hide' }) {
   return (
     <View pointerEvents="none" style={styles.binWrap} accessibilityLiveRegion="polite">
       <View style={[styles.bin, hot && styles.binHot]}>
         <Icon name="close" color={hot ? colors.onInk : colors.danger} size={28} />
       </View>
-      <AppText style={styles.binText}>{hot ? 'Let go to remove' : 'Drag to X to remove'}</AppText>
+      <AppText style={styles.binText}>{hot ? `Let go to ${verb}` : `Drag to X to ${verb}`}</AppText>
     </View>
   );
 }
@@ -549,6 +635,43 @@ function Note({
       style={[styles.note, onDoor(box, panel, size), { transform: [{ rotate: `${NOTE_TILT}deg` }] }, hidden && styles.hidden]}
     >
       <NoteFace text={text} />
+    </View>
+  );
+}
+
+/** A widget on the door: tap to use it, hold to move it. What it shows is its children. */
+function Widget({
+  box,
+  panel,
+  size,
+  hidden,
+  label,
+  hint,
+  mover,
+  children,
+}: {
+  box: Box;
+  panel: DoorPanel;
+  size: Size;
+  hidden: boolean;
+  label: string;
+  hint: string | undefined;
+  mover: Mover;
+  children: React.ReactNode;
+}) {
+  const touch = useHoldToMove(mover);
+  return (
+    <View
+      {...touch}
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityActions={[{ name: 'activate' }]}
+      onAccessibilityAction={() => mover.onTap()}
+      style={[styles.note, onDoor(box, panel, size), { transform: [{ rotate: `${WIDGET_TILT}deg` }] }, hidden && styles.hidden]}
+    >
+      {children}
     </View>
   );
 }

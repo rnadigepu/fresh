@@ -133,6 +133,7 @@ export type Database = {
           note_y: number | null;
           updated_at: string;
           updated_by: string | null;
+          widgets: Json;
         };
         ComputedFields: never;
         Insert: {
@@ -147,6 +148,7 @@ export type Database = {
           note_y?: number | null;
           updated_at?: string;
           updated_by?: string | null;
+          widgets?: Json;
         };
         Update: {
           body_colour?: string | null;
@@ -160,6 +162,7 @@ export type Database = {
           note_y?: number | null;
           updated_at?: string;
           updated_by?: string | null;
+          widgets?: Json;
         };
         Relationships: [
           {
