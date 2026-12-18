@@ -5,9 +5,10 @@
 import { useSyncExternalStore } from 'react';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { randomUUID } from 'expo-crypto';
-import { normaliseFridgeLook, tidyNote, type DoorStyle } from '@fresh/domain';
+import { normaliseFridgeLook, readWidgets, tidyNote, type DoorStyle, type WidgetKind, type WidgetSpot } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
 import { supabase } from '@/lib/supabase';
+import type { Json } from '@/lib/database.types';
 
 const BUCKET = appConfig.privacy.fridgeMagnetsBucket;
 const MAX_EDGE = 1600;
@@ -24,6 +25,8 @@ export type DoorLook = {
   doorAspect: number;
   magnets: DoorMagnet[];
   note: DoorNote;
+  /** Widgets on the door (decision 0025): where each sits and whether it is hidden. */
+  widgets: Record<WidgetKind, WidgetSpot>;
   /** Signed links to the cut-outs, by path. Missing ones are simply not drawn. */
   urls: Record<string, string>;
 };
@@ -58,6 +61,7 @@ type Row = {
   note_text: string | null;
   note_x: number | null;
   note_y: number | null;
+  widgets: unknown;
 };
 
 /** Loads the look for this household. `look` stays null when nobody has made or skipped one yet. */
@@ -65,7 +69,7 @@ export async function loadFridgeLook(householdId: string): Promise<void> {
   set({ ...state, loading: true, householdId });
   const { data, error } = await supabase
     .from('fridge_looks')
-    .select('body_colour, handle_colour, door_style, door_aspect, magnets, note_text, note_x, note_y')
+    .select('body_colour, handle_colour, door_style, door_aspect, magnets, note_text, note_x, note_y, widgets')
     .eq('household_id', householdId)
     .maybeSingle();
   if (error || !data) {
@@ -95,6 +99,7 @@ export async function loadFridgeLook(householdId: string): Promise<void> {
         x: row.note_x === null || row.note_x === undefined ? null : Number(row.note_x),
         y: row.note_y === null || row.note_y === undefined ? null : Number(row.note_y),
       },
+      widgets: readWidgets(row.widgets),
       urls,
     },
   });
@@ -230,6 +235,7 @@ const BLANK: DoorLook = {
   doorAspect: 0.6,
   magnets: [],
   note: { text: null, x: null, y: null },
+  widgets: readWidgets(null),
   urls: {},
 };
 
@@ -304,6 +310,29 @@ export async function moveNote(householdId: string, x: number, y: number): Promi
           { onConflict: 'household_id' },
         ),
   );
+}
+
+/** Saves every widget's state at once, as the door shows it after `next`. */
+async function saveWidgets(householdId: string, next: (w: DoorLook['widgets']) => DoorLook['widgets']) {
+  const widgets = next((state.look ?? BLANK).widgets);
+  await change(
+    householdId,
+    (l) => ({ ...l, widgets }),
+    () =>
+      supabase
+        .from('fridge_looks')
+        .upsert({ household_id: householdId, widgets: widgets as unknown as Json, updated_at: new Date().toISOString() }, { onConflict: 'household_id' }),
+  );
+}
+
+/** A widget dragged to a new spot (already checked by dropOnDoor). */
+export async function moveWidget(householdId: string, kind: WidgetKind, x: number, y: number): Promise<void> {
+  await saveWidgets(householdId, (w) => ({ ...w, [kind]: { ...w[kind], x, y } }));
+}
+
+/** Shows or hides a widget on the door (Settings). Where it sits is kept for when it comes back. */
+export async function setWidgetHidden(householdId: string, kind: WidgetKind, hidden: boolean): Promise<void> {
+  await saveWidgets(householdId, (w) => ({ ...w, [kind]: { ...w[kind], hidden } }));
 }
 
 /** "Skip for now": the plain app door, and nobody in the household is asked again (Settings can retake). */
