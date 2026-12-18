@@ -61,22 +61,23 @@ type Row = {
   note_text: string | null;
   note_x: number | null;
   note_y: number | null;
-  widgets: unknown;
+  widgets?: unknown;
 };
+
+const BASE_COLUMNS = 'body_colour, handle_colour, door_style, door_aspect, magnets, note_text, note_x, note_y';
 
 /** Loads the look for this household. `look` stays null when nobody has made or skipped one yet. */
 export async function loadFridgeLook(householdId: string): Promise<void> {
   set({ ...state, loading: true, householdId });
-  const { data, error } = await supabase
-    .from('fridge_looks')
-    .select('body_colour, handle_colour, door_style, door_aspect, magnets, note_text, note_x, note_y, widgets')
-    .eq('household_id', householdId)
-    .maybeSingle();
+  const read = (cols: string) => supabase.from('fridge_looks').select(cols).eq('household_id', householdId).maybeSingle();
+  let { data, error } = await read(`${BASE_COLUMNS}, widgets`);
+  // A database without the widgets column yet (migration not applied) must still show the household's fridge.
+  if (error) ({ data, error } = await read(BASE_COLUMNS));
   if (error || !data) {
     set({ loading: false, householdId, look: null });
     return;
   }
-  const row = data as Row;
+  const row = data as unknown as Row;
   const magnets = Array.isArray(row.magnets) ? row.magnets : [];
   const urls: Record<string, string> = {};
   if (magnets.length) {
