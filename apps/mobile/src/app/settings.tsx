@@ -179,6 +179,25 @@ export default function Settings() {
         />
       </View>
 
+      <View style={[styles.card, styles.row]}>
+        <View style={styles.flex}>
+          <AppText variant="title">Add low stock to the list</AppText>
+          <AppText variant="small" color="muted">
+            {isOwner
+              ? 'Food running low goes on the shopping list by itself'
+              : 'Food running low goes on the shopping list by itself. Only the owner can change this.'}
+          </AppText>
+        </View>
+        <Switch
+          accessibilityLabel="Add low stock to the shopping list"
+          value={h.autoAddLowStock}
+          disabled={!isOwner || busy === 'lowstock'}
+          onValueChange={(v) => void run('lowstock', () => h.saveAutoAddLowStock(v))}
+          trackColor={{ true: colors.success, false: colors.border }}
+          thumbColor={colors.surface}
+        />
+      </View>
+
       <DevicesCard />
 
       <View style={styles.card}>

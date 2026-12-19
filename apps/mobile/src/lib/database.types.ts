@@ -296,6 +296,7 @@ export type Database = {
       };
       households: {
         Row: {
+          auto_add_low_stock: boolean;
           created_at: string;
           created_by: string | null;
           id: string;
@@ -303,12 +304,14 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          auto_add_low_stock?: boolean;
           created_at?: string;
           created_by?: string | null;
           id?: string;
           name: string;
         };
         Update: {
+          auto_add_low_stock?: boolean;
           created_at?: string;
           created_by?: string | null;
           id?: string;

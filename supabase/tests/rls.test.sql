@@ -302,6 +302,17 @@ do $$ declare n int; b numeric; begin
   if n <> 0 then raise exception 'FAIL: item above its limit was put on the shopping list'; end if;
 end $$;
 
+-- 17b. With the household's auto-add switch off (the default), going low puts nothing on the list (decision 0026).
+select public.record_stock_change('44444444-0000-0000-0000-000000000001', '33333333-0000-0000-0000-000000000003', -350, 'used_up');
+do $$ declare n int; on_ boolean; begin
+  select auto_add_low_stock into on_ from public.households where id = 'a0000000-0000-0000-0000-00000000000a';
+  if on_ then raise exception 'FAIL: auto-add should be off for a new household'; end if;
+  select count(*) into n from public.shopping_items where item_id = '33333333-0000-0000-0000-000000000003';
+  if n <> 0 then raise exception 'FAIL: low item added to the list with auto-add off, got %', n; end if;
+end $$;
+-- The owner turns it on; the tests below run with it on.
+update public.households set auto_add_low_stock = true where id = 'a0000000-0000-0000-0000-00000000000a';
+
 -- 18. Going low adds the item to the shopping list exactly once; a retried change does not count twice.
 select public.record_stock_change('44444444-0000-0000-0000-000000000001', '33333333-0000-0000-0000-000000000003', -350, 'used_up');
 select public.record_stock_change('44444444-0000-0000-0000-000000000001', '33333333-0000-0000-0000-000000000003', -350, 'used_up');

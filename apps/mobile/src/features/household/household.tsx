@@ -42,6 +42,8 @@ export type HouseholdState = {
   showCalories: boolean;
   onboarded: boolean;
   household: { id: string; name: string; role: HouseholdRole } | null;
+  /** Food running low goes on the shopping list by itself (decision 0026). Off by default; the owner switches it. */
+  autoAddLowStock: boolean;
   people: Person[];
   /** Health rows the database lets this user see: their own, and (for owners) people without an account. */
   health: Record<string, Health>;
@@ -55,6 +57,7 @@ const empty: HouseholdState = {
   showCalories: true,
   onboarded: false,
   household: null,
+  autoAddLowStock: false,
   people: [],
   health: {},
 };
@@ -121,15 +124,18 @@ async function load(userId: string): Promise<HouseholdState> {
   };
   const m = membership.data;
   if (!m) return base;
-  const [people, health] = await Promise.all([
+  const [people, health, auto] = await Promise.all([
     supabase.from('household_people').select('*').eq('household_id', m.household_id).order('created_at'),
     supabase.from('person_health').select('*').eq('household_id', m.household_id),
+    // Read on its own so a database without this column yet still loads the household (then it reads as off).
+    supabase.from('households').select('auto_add_low_stock').eq('id', m.household_id).maybeSingle(),
   ]);
   check(people.error);
   check(health.error);
   return {
     ...base,
     household: { id: m.household_id, name: m.households?.name ?? '', role: m.role as HouseholdRole },
+    autoAddLowStock: auto.data?.auto_add_low_stock === true,
     people: (people.data ?? []).map(toPerson),
     health: Object.fromEntries((health.data ?? []).map((h) => [h.person_id, toHealth(h)])),
   };
@@ -150,6 +156,8 @@ type Actions = {
   saveSafety: (personId: string, allergies: Allergen[], avoidedFoods: string[]) => Promise<void>;
   saveHealth: (personId: string, health: Health) => Promise<void>;
   saveShowCalories: (show: boolean) => Promise<void>;
+  /** Owner only: whether food running low goes on the shopping list by itself. */
+  saveAutoAddLowStock: (on: boolean) => Promise<void>;
   saveTastes: (personId: string, tastes: Tastes) => Promise<void>;
   finishOnboarding: () => Promise<void>;
 };
@@ -280,6 +288,16 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
           .update({ show_calories: show })
           .eq('id', userId ?? '');
         check(error);
+        await refresh();
+      },
+      async saveAutoAddLowStock(on) {
+        const { data, error } = await supabase
+          .from('households')
+          .update({ auto_add_low_stock: on })
+          .eq('id', householdId())
+          .select('id');
+        check(error);
+        if (!data?.length) throw new Error('Only the household owner can change this.');
         await refresh();
       },
       async saveTastes(personId, tastes) {
