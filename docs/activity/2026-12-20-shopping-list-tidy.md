@@ -5,6 +5,7 @@
   in Settings (off by default). The yellow "Auto-added from low fridge stock" bar is gone. Migration
   `20261220010000_low_stock_switch.sql` adds the switch, changes `sync_low_stock`, and removes open automatic entries.
 - "I've done the shop" removes every ticked item, whether the receipt is scanned now or later.
+- Undo for removed list items (swipe or after the shop), kept until the app is fully closed.
 - First-time swipe-to-delete tip: the top row slides left to show Delete, then back. Once per phone.
 - Earlier the same weekend (PR 71): the fridge door loads even before its widgets column exists; that column was
   then added to fresh-dev with the owner's OK.

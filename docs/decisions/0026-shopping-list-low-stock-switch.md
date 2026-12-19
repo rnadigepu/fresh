@@ -22,6 +22,10 @@ Two smaller owner requests went in with it:
 - **Swipe to delete tip:** the first time someone sees a shopping list, the top row slides left by itself to show
   the red Delete, then slides back. It plays once per phone, and not at all when the phone asks for reduced motion.
 
+- **Undo:** anything taken off the list, by a swipe or by "I've done the shop", shows a dark bar with **Undo** at
+  the top of the list. Undo puts the newest removal back, ticks and order as they were; older removals can be undone
+  in turn. They are kept in the app's memory only, so a full close of the app forgets them.
+
 ## Approaches considered
 
 1. **Never auto-add.** Simplest, but takes the choice away from households that liked it.
