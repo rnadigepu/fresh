@@ -1,12 +1,12 @@
 // Shopping list (Bento design, owner decisions 2026-12-03): the design's list with its small source line, plus a box
 // to add items and swipe left to delete. No prices. "I've done the shop" clears what was ticked off and offers the
 // receipt scan now or later (owner request 2026-12-20). The first time there is a list, the top row shows it can be
-// swiped. Low-stock food is added only when the household turns that on in Settings (decision 0026).
+// swiped. Anything taken off can be put back with Undo until the app is fully closed. Low-stock food is added only when the household turns that on in Settings (decision 0026).
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { space } from '@fresh/ui';
+import { colors, fonts, radii, space } from '@fresh/ui';
 import { AppHeader } from '@/components/app-header';
 import { AppText } from '@/components/app-text';
 import { bento, Card, CheckBox, ListCard, rowStyle } from '@/components/bento';
@@ -47,6 +47,12 @@ export default function Shopping() {
   );
   const toBuy = shown.filter((x) => !x.doneAt).length;
   const ticked = shown.filter((x) => x.doneAt).length;
+  const lastRemoved = s.removedShopping[0];
+  const removedWhat = !lastRemoved
+    ? ''
+    : lastRemoved.length === 1
+      ? (lastRemoved[0]?.name ?? '1 item')
+      : `${lastRemoved.length} items`;
 
   function source(x: ShoppingItem): string {
     if (x.doneAt) return [x.quantityText, 'In cart'].filter(Boolean).join(' · ');
@@ -118,6 +124,23 @@ export default function Shopping() {
           {name.trim() ? <Button label="Add" onPress={add} busy={busy} /> : null}
         </View>
 
+        {lastRemoved ? (
+          <View style={styles.undo} accessibilityLiveRegion="polite">
+            <AppText variant="small" numberOfLines={1} style={[bento.flex, styles.undoText]}>
+              {`${removedWhat} removed`}
+            </AppText>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Undo: put back ${removedWhat}`}
+              onPress={() => save(s.undoRemoveShopping())}
+              hitSlop={8}
+              style={styles.undoButton}
+            >
+              <AppText style={styles.undoLabel}>Undo</AppText>
+            </Pressable>
+          </View>
+        ) : null}
+
         {shown.length > 0 ? (
           <ListCard>
             {shown.map((x, i) => (
@@ -165,5 +188,17 @@ export default function Shopping() {
 
 const styles = StyleSheet.create({
   add: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  undo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    backgroundColor: colors.ink,
+    borderRadius: radii.lg,
+    paddingLeft: space.lg,
+    minHeight: 48,
+  },
+  undoText: { color: colors.onInk },
+  undoButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space.lg },
+  undoLabel: { color: colors.lime, fontFamily: fonts.bodyBold },
   done: { textDecorationLine: 'line-through' },
 });
