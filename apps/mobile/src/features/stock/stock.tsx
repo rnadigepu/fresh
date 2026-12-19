@@ -97,6 +97,8 @@ type StockApi = StockState & {
   setShoppingDone: (id: string, done: boolean) => Promise<void>;
   /** Take a line off the shopping list. A low-stock line returns at that item's next stock change if still low. */
   removeShoppingItem: (id: string) => Promise<void>;
+  /** After the shop: everything ticked off leaves the list. */
+  clearDoneShopping: () => Promise<void>;
   addShoppingItem: (name: string, quantityText: string | null) => Promise<void>;
   confirmScan: (reason: 'scan_confirmed' | 'bought', lines: ScanConfirmLine[]) => Promise<void>;
 };
@@ -269,6 +271,16 @@ export function StockProvider({ children }: { children: ReactNode }) {
         if (error && line) {
           setState((s) => (s.shopping.some((x) => x.id === id) ? s : { ...s, shopping: [...s.shopping, line] }));
         }
+        check(error);
+      },
+      async clearDoneShopping() {
+        if (!householdId) return;
+        const ids = state.shopping.filter((x) => x.doneAt).map((x) => x.id);
+        if (!ids.length) return;
+        // Optimistic: gone at once, then saved. If saving fails, the list is read again.
+        setState((s) => ({ ...s, shopping: s.shopping.filter((x) => !ids.includes(x.id)) }));
+        const { error } = await supabase.from('shopping_items').delete().in('id', ids);
+        if (error) await refresh();
         check(error);
       },
       async setShoppingDone(id, done) {

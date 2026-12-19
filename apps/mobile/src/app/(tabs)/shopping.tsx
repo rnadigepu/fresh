@@ -1,18 +1,20 @@
 // Shopping list (Bento design, owner decisions 2026-12-03): the design's list with its small source line, plus a box
-// to add items and swipe left to delete. No prices. "I've done the shop" offers the receipt scan now or later.
-import { useMemo, useState } from 'react';
+// to add items and swipe left to delete. No prices. "I've done the shop" clears what was ticked off and offers the
+// receipt scan now or later (owner request 2026-12-20). The first time there is a list, the top row shows it can be
+// swiped. Low-stock food is added only when the household turns that on in Settings (decision 0026).
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { colors, radii, space } from '@fresh/ui';
+import { space } from '@fresh/ui';
 import { AppHeader } from '@/components/app-header';
 import { AppText } from '@/components/app-text';
 import { bento, Card, CheckBox, ListCard, rowStyle } from '@/components/bento';
 import { Button } from '@/components/button';
-import { Icon } from '@/components/icons';
 import { SwipeRow } from '@/components/swipe-row';
 import { TextField } from '@/components/text-field';
 import { quantityText } from '@/features/stock/presentation';
+import { markSeen, seenBefore } from '@/lib/once';
 import { useStock, type ShoppingItem } from '@/features/stock/stock';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -22,6 +24,18 @@ export default function Shopping() {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [openedAt] = useState(Date.now); // read the clock once, when the screen opens
+  const [tip, setTip] = useState(false); // the one-time swipe tip
+  useEffect(() => {
+    let live = true;
+    void seenBefore('swipe-to-delete').then((seen) => live && setTip(!seen));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const tipDone = () => {
+    setTip(false);
+    void markSeen('swipe-to-delete');
+  };
 
   // Things to buy first, then anything ticked off in the last day so a mis-tap is easy to undo.
   const shown = useMemo(
@@ -32,6 +46,7 @@ export default function Shopping() {
     [s.shopping, openedAt],
   );
   const toBuy = shown.filter((x) => !x.doneAt).length;
+  const ticked = shown.filter((x) => x.doneAt).length;
 
   function source(x: ShoppingItem): string {
     if (x.doneAt) return [x.quantityText, 'In cart'].filter(Boolean).join(' · ');
@@ -60,11 +75,22 @@ export default function Shopping() {
 
   const save = (change: Promise<void>) => void change.catch((e) => Alert.alert('Could not save', (e as Error).message));
 
+  // Either answer clears what was ticked off: it is bought, whether the receipt is scanned now or later.
   const doneShop = () =>
-    Alert.alert('Done the shop?', 'Scan the receipt to add everything to your fridge in one go.', [
-      { text: 'Later', style: 'cancel' },
-      { text: 'Scan receipt now', onPress: () => router.push('/receipt') },
-    ]);
+    Alert.alert(
+      'Done the shop?',
+      `${ticked ? `The ${ticked} ticked ${ticked === 1 ? 'item leaves' : 'items leave'} the list. ` : ''}Scan the receipt to add everything to your fridge in one go.`,
+      [
+        { text: 'Later', style: 'cancel', onPress: () => save(s.clearDoneShopping()) },
+        {
+          text: 'Scan receipt now',
+          onPress: () => {
+            save(s.clearDoneShopping());
+            router.push('/receipt');
+          },
+        },
+      ],
+    );
 
   return (
     <SafeAreaView style={bento.screen} edges={['top']}>
@@ -72,15 +98,9 @@ export default function Shopping() {
       <ScrollView contentContainerStyle={bento.tabContent} keyboardShouldPersistTaps="handled">
         <View style={bento.between}>
           <AppText variant="heading">Shopping list</AppText>
-          <AppText variant="mono" color="muted">{`${toBuy} ${toBuy === 1 ? 'item' : 'items'}`}</AppText>
-        </View>
-
-        <View style={styles.live}>
-          <Icon name="sync" color={colors.ink} size={18} />
-          <AppText variant="small" style={bento.flex}>
-            Auto-added from low fridge stock
+          <AppText variant="mono" color="muted">
+            {`${toBuy} ${toBuy === 1 ? 'item' : 'items'}${s.connected ? '' : ' · Offline'}`}
           </AppText>
-          <AppText variant="mono">{s.connected ? 'Live' : 'Offline'}</AppText>
         </View>
 
         <View style={styles.add}>
@@ -101,7 +121,12 @@ export default function Shopping() {
         {shown.length > 0 ? (
           <ListCard>
             {shown.map((x, i) => (
-              <SwipeRow key={x.id} onDelete={() => save(s.removeShoppingItem(x.id))}>
+              <SwipeRow
+                key={x.id}
+                onDelete={() => save(s.removeShoppingItem(x.id))}
+                hint={tip && i === 0}
+                onHintDone={tipDone}
+              >
                 {(a11y) => (
                   <Pressable
                     accessibilityRole="checkbox"
@@ -139,15 +164,6 @@ export default function Shopping() {
 }
 
 const styles = StyleSheet.create({
-  live: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    backgroundColor: colors.lime,
-    borderRadius: radii.lg,
-    paddingHorizontal: space.lg,
-    minHeight: 44,
-  },
   add: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   done: { textDecorationLine: 'line-through' },
 });
