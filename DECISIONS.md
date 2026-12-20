@@ -36,6 +36,7 @@
 | 32 | Recipe pictures are free Pexels stock photos of a similar dish, found on the server by recipe title; credit shown on each photo; icons when there is no key or no match | Owner choice 2026-12-03. See `docs/decisions/0014-recipe-photos.md` |
 | 33 | A dish the person searches for shows as normally made, with a red allergy warning; never used as a suggestion. Suggestions stay allergy-filtered | Owner choice 2026-12-03. See `docs/decisions/0015-searched-recipe-warning.md` |
 | 34 | Home door copies the household's fridge from one photo (colour, door style, magnets). Photo never stored; small magnet cut-outs kept in private household storage. Asked once after first sign-in, skippable, retake in Settings | Owner choice 2026-12-10. Overrides 27 for magnet cut-outs only. See `docs/decisions/0020-fridge-look-magnets.md` |
+| 35 | Low-stock food goes on the shopping list only when the household owner switches it on in Settings (off by default); "I've done the shop" clears ticked items; one-time swipe-to-delete tip | Owner choice 2026-12-20. Changes 26. See `docs/decisions/0026-shopping-list-low-stock-switch.md` |
 | 36 | People add their own fridge magnets from a + on the Home door: food stickers, word magnets, or a photo kept only as a small cut-out in private household storage. Up to 12. The same sheet puts back hidden widgets | Owner choice 2026-12-20. See `docs/decisions/0027-custom-fridge-magnets.md` |
 
 ## Open questions (do not guess; ask the owner)

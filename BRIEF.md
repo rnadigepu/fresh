@@ -10,7 +10,7 @@ People throw out food they already bought because they forget what is in the fri
 2. **Track:** the fridge shows quantity, expiry and calories. Low-stock and expiry alerts arrive as push notifications.
 3. **Cook:** recipes are suggested from current stock, ranked by what expires soonest. Marking a recipe as cooked deducts ingredients in one transaction.
 4. **Save:** a savings screen shows money and food kept out of the bin.
-5. The shopping list fills itself from low stock and recipe needs, then the loop restarts.
+5. The shopping list fills itself from recipe needs, and from low stock when the household turns that on (decision 0026), then the loop restarts.
 
 Everything else (calorie ring, health profile, tour) supports this loop. Do not let secondary features crowd the loop.
 

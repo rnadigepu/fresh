@@ -2,13 +2,17 @@
 // or with a quick flick, slides it away and closes the gap. Anything less springs back. Built on React Native's own
 // PanResponder and Animated, so no extra native library is needed. Screen readers get a Delete action instead.
 // With `confirm`, the row waits off to the side for the answer: yes closes the gap, no springs it back.
+// With `hint`, the row slides a little to the left once, showing the red Delete, then settles back: a first-time
+// tip that rows can be swiped (owner request 2026-12-20). Skipped when the phone asks for reduced motion.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, PanResponder, StyleSheet, type PressableProps } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, PanResponder, StyleSheet, type PressableProps } from 'react-native';
 import { colors, fonts, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 
 const PAST = 0.35; // share of the row's width that counts as a delete
 const FLICK = 0.6; // or this fast to the left (px per ms), after a short drag
+const HINT_PX = 96; // how far the tip slides the row: enough to read Delete
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
 export type SwipeA11y = Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'>;
 
@@ -16,11 +20,14 @@ type Props = {
   onDelete: () => void;
   /** Ask before deleting. Resolve true to delete, false to put the row back. */
   confirm?: () => Promise<boolean>;
+  /** Play the one-time swipe tip on this row; onHintDone runs when it has played (or was skipped). */
+  hint?: boolean;
+  onHintDone?: () => void;
   /** Put these on the row's touchable element: screen readers act on the focused element. */
   children: (a11y: SwipeA11y) => ReactNode;
 };
 
-export function SwipeRow({ onDelete, confirm, children }: Props) {
+export function SwipeRow({ onDelete, confirm, hint, onHintDone, children }: Props) {
   const [x] = useState(() => new Animated.Value(0));
   // The red is hidden at rest, so none of it shows around the edges of a still row.
   const [opacity] = useState(() => x.interpolate({ inputRange: [-16, 0], outputRange: [1, 0], extrapolate: 'clamp' }));
@@ -33,6 +40,34 @@ export function SwipeRow({ onDelete, confirm, children }: Props) {
   useEffect(() => {
     latest.current = { onDelete, confirm };
   }, [onDelete, confirm]);
+
+  // The tip: wait a moment so the list has settled, slide out, hold so Delete can be read, then slide back.
+  const hintDone = useRef(onHintDone);
+  useEffect(() => {
+    hintDone.current = onHintDone;
+  }, [onHintDone]);
+  useEffect(() => {
+    if (!hint) return;
+    let stopped = false;
+    let run: Animated.CompositeAnimation | null = null;
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduced) => {
+        if (stopped) return;
+        if (reduced) return hintDone.current?.();
+        run = Animated.sequence([
+          Animated.delay(600),
+          Animated.timing(x, { toValue: -HINT_PX, duration: 320, easing: EASE_OUT, useNativeDriver: true }),
+          Animated.delay(700),
+          Animated.spring(x, { toValue: 0, useNativeDriver: true, bounciness: 6 }),
+        ]);
+        run.start(({ finished }) => finished && hintDone.current?.());
+      });
+    return () => {
+      stopped = true;
+      run?.stop();
+    };
+  }, [hint, x]);
 
   const pan = useMemo(() => {
     const back = () => Animated.spring(x, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
@@ -55,6 +90,7 @@ export function SwipeRow({ onDelete, confirm, children }: Props) {
     return PanResponder.create({
       // Only clearly sideways drags to the left, so the list still scrolls and taps still tick.
       onMoveShouldSetPanResponderCapture: (_, g) => g.dx < -10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderGrant: () => x.stopAnimation(), // a finger takes over from the tip
       onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, g) => x.setValue(Math.min(0, g.dx)),
       onPanResponderRelease: (_, g) =>

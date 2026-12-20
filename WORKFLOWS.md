@@ -59,7 +59,7 @@ ARCHITECTURE.md, SECURITY.md, TESTING.md, RELEASE.md   see each file
 5. **Update stock:** pick item, pick unit, stepper or exact amount, choose reason (Bought, Used up, Thrown away, Correction), expiry for Bought, low-stock warning preview, save or remove.
 6. **Recipes:** ranked by expiring items first, then by how much stock is used; filtered by every household member's diet, allergies and avoided foods; a "Search your own recipe" box on top (one recipe for the dish as normally made; if it is not safe for everyone, a red allergy warning above it, never hidden and never used as a suggestion: decision 0015), then a cuisine row; show "need N more" and estimated savings (calories once a nutrition source is chosen).
 7. **Cook:** ingredient list against the fridge, preview of deductions, steps with timers, "I cooked this" deducts stock.
-8. **Shopping list:** filled from low stock and recipe gaps; add, tick off, swipe left to delete; no prices; "I've done the shop" offers the receipt scan now or later.
+8. **Shopping list:** filled from recipe gaps, and from low stock only when the household switches that on in Settings (off by default, decision 0026); add, tick off, swipe left to delete (a one-time tip shows the swipe); no prices; "I've done the shop" removes ticked items and offers the receipt scan now or later.
 9. **Savings:** money and food saved, weekly rescued chart, recently rescued items.
 10. **Paywall:** one plan, $3.99 a month with a 14-day trial, shown only until store subscriptions exist; then restore purchase, terms, privacy.
 11. **Tour:** three tappable steps (Door, Scan, Cook), skippable.
@@ -72,7 +72,7 @@ ARCHITECTURE.md, SECURITY.md, TESTING.md, RELEASE.md   see each file
 - **Stock ledger:** every change is a row (item, delta, unit, reason, user, time). The current quantity is derived from the ledger or kept in step with it in one transaction. This gives audit history and makes savings and waste reporting reliable.
 - **Cook deduction:** one database transaction that writes all ledger rows and updates quantities, or none of them.
 - **Units:** each item has a base unit and optional alternates (for example ml and L; g and head). Convert on save.
-- **Low-stock alert:** per-item threshold (sensible default by item type). When quantity falls below it: push notification, add to shopping list once (no duplicates).
+- **Low-stock alert:** per-item threshold (sensible default by item type). When quantity falls below it: push notification, add to shopping list once (no duplicates) if the household has switched that on (decision 0026).
 - **Expiry alert:** a scheduled job sends a push notification before expiry (suggest 2 days before, user-adjustable).
 - **Scan processing:** image goes to a server function, which calls the Claude API and returns structured items. Never call the model from the app with a bundled key. Delete or expire uploaded images after processing (decide retention; default short).
 - **Allergen safety:** filtering is applied server-side on recipe generation and again on display. Scans never silently add an allergen warning-free; show "check labels" copy.

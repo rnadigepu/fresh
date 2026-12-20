@@ -97,6 +97,15 @@ type StockApi = StockState & {
   setShoppingDone: (id: string, done: boolean) => Promise<void>;
   /** Take a line off the shopping list. A low-stock line returns at that item's next stock change if still low. */
   removeShoppingItem: (id: string) => Promise<void>;
+  /** After the shop: everything ticked off leaves the list. */
+  clearDoneShopping: () => Promise<void>;
+  /**
+   * Lines taken off the list, newest first, for Undo (owner request 2026-12-20). Kept in memory only, so they are
+   * forgotten when the app is fully closed.
+   */
+  removedShopping: ShoppingItem[][];
+  /** Puts the most recently removed lines back on the list. */
+  undoRemoveShopping: () => Promise<void>;
   addShoppingItem: (name: string, quantityText: string | null) => Promise<void>;
   confirmScan: (reason: 'scan_confirmed' | 'bought', lines: ScanConfirmLine[]) => Promise<void>;
 };
@@ -124,6 +133,14 @@ export function StockProvider({ children }: { children: ReactNode }) {
     lastSyncedAt: null,
     connected: false,
   });
+  // What Undo can bring back, newest first, per household. Memory only: a full app close forgets it.
+  const [removed, setRemoved] = useState<{ householdId: string; lines: ShoppingItem[] }[]>([]);
+  const remember = useCallback(
+    (lines: ShoppingItem[]) => {
+      if (householdId && lines.length) setRemoved((r) => [{ householdId, lines }, ...r].slice(0, 20));
+    },
+    [householdId],
+  );
 
   const refresh = useCallback(async () => {
     if (!householdId) return; // no household: the provider shows empty data (see below)
@@ -270,6 +287,49 @@ export function StockProvider({ children }: { children: ReactNode }) {
           setState((s) => (s.shopping.some((x) => x.id === id) ? s : { ...s, shopping: [...s.shopping, line] }));
         }
         check(error);
+        if (line) remember([line]);
+      },
+      async clearDoneShopping() {
+        if (!householdId) return;
+        const ids = state.shopping.filter((x) => x.doneAt).map((x) => x.id);
+        if (!ids.length) return;
+        // Optimistic: gone at once, then saved. If saving fails, the list is read again.
+        setState((s) => ({ ...s, shopping: s.shopping.filter((x) => !ids.includes(x.id)) }));
+        const lines = state.shopping.filter((x) => ids.includes(x.id));
+        const { error } = await supabase.from('shopping_items').delete().in('id', ids);
+        if (error) await refresh();
+        check(error);
+        remember(lines);
+      },
+      removedShopping: removed.filter((b) => b.householdId === householdId).map((b) => b.lines),
+      async undoRemoveShopping() {
+        const batch = removed.find((b) => b.householdId === householdId);
+        if (!batch || !householdId) return;
+        setRemoved((r) => r.filter((b) => b !== batch));
+        // Optimistic: back at once, with the same ids, ticks and dates as before.
+        setState((s) => ({
+          ...s,
+          // Back in their old places: the list is kept in the order the lines were first added.
+          shopping: [...s.shopping, ...batch.lines.filter((l) => !s.shopping.some((x) => x.id === l.id))].sort((p, q) =>
+            p.createdAt.localeCompare(q.createdAt),
+          ),
+        }));
+        const rows = batch.lines.map((l) => ({
+          id: l.id,
+          household_id: householdId,
+          item_id: l.itemId,
+          name: l.name,
+          quantity_text: l.quantityText,
+          source: l.source,
+          done_at: l.doneAt,
+          created_at: l.createdAt,
+        }));
+        const { error } = await supabase.from('shopping_items').upsert(rows, { onConflict: 'id', ignoreDuplicates: true });
+        if (error) {
+          // One line may clash with a newer automatic low-stock line for the same food; put back the rest.
+          for (const row of rows) await supabase.from('shopping_items').upsert(row, { onConflict: 'id', ignoreDuplicates: true });
+          await refresh();
+        }
       },
       async setShoppingDone(id, done) {
         // Optimistic: tick at once, then save.
@@ -325,7 +385,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
         await refresh();
       },
     }),
-    [state, refresh, householdId],
+    [state, refresh, householdId, removed, remember],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
