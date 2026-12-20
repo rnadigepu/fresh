@@ -122,6 +122,7 @@ export type Database = {
       };
       fridge_looks: {
         Row: {
+          custom_magnets: Json;
           body_colour: string | null;
           door_aspect: number;
           door_style: string;
@@ -137,6 +138,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          custom_magnets?: Json;
           body_colour?: string | null;
           door_aspect?: number;
           door_style?: string;
@@ -151,6 +153,7 @@ export type Database = {
           widgets?: Json;
         };
         Update: {
+          custom_magnets?: Json;
           body_colour?: string | null;
           door_aspect?: number;
           door_style?: string;
