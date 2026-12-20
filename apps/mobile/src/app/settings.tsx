@@ -1,6 +1,6 @@
 // New screen (not in the prototype): minimal Settings for Milestone 1. Household, invites, people without
 // an account, editing allergies, sign out and in-app account deletion (required by Apple). Owner to review.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Linking, Share, StyleSheet, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { formatInviteCode, normaliseDisplayName } from '@fresh/domain';
@@ -9,16 +9,28 @@ import { colors, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { DevicesCard } from '@/features/screen/devices-card';
+import { loadFridgeLook, setWidgetHidden, useFridgeLook } from '@/features/home/fridge-look';
 import { StepScreen } from '@/components/step-screen';
 import { TextField } from '@/components/text-field';
 import { deleteAccount, signOut } from '@/lib/auth';
 import { useHousehold } from '@/features/household/household';
+
+const WIDGET_ROWS = [
+  { kind: 'eat', title: 'Eat me first', about: 'The food that goes off soonest' },
+] as const;
 
 export default function Settings() {
   const h = useHousehold();
   const [newPerson, setNewPerson] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const isOwner = h.household?.role === 'owner';
+  const fridge = useFridgeLook();
+  const hid = h.household?.id ?? null;
+  // The widget switches show the door as saved, even when Home has not loaded it yet.
+  const fridgeReady = !!hid && fridge.householdId === hid && !fridge.loading;
+  useEffect(() => {
+    if (hid && fridge.householdId !== hid) void loadFridgeLook(hid);
+  }, [hid, fridge.householdId]);
 
   async function run(key: string, fn: () => Promise<void>) {
     setBusy(key);
@@ -123,6 +135,32 @@ export default function Settings() {
         <AppText color="muted">Its type and colour, and the magnets from a photo of your fridge.</AppText>
         <Button label="Change type and colour" variant="secondary" onPress={() => router.push('/fridge-style')} />
         <Button label="Retake fridge photo" variant="secondary" leftIcon="camera" onPress={() => router.push('/fridge-look')} />
+      </View>
+
+      {/* Widgets on the fridge door (decision 0025). Hidden ones come back where they were. */}
+      <View style={styles.card}>
+        <AppText variant="title">Fridge widgets</AppText>
+        <AppText color="muted">Show or hide them on the fridge door. Hold one on the door to move it.</AppText>
+        {WIDGET_ROWS.map((w) => (
+          <View key={w.kind} style={styles.row}>
+            <View style={styles.flex}>
+              <AppText variant="title">{w.title}</AppText>
+              <AppText variant="small" color="muted">
+                {w.about}
+              </AppText>
+            </View>
+            <Switch
+              accessibilityLabel={`Show ${w.title}`}
+              value={!(fridge.look?.widgets[w.kind].hidden ?? false)}
+              disabled={!fridgeReady}
+              onValueChange={(v) => {
+                if (hid) void run(w.kind, () => setWidgetHidden(hid, w.kind, !v));
+              }}
+              trackColor={{ true: colors.success, false: colors.border }}
+              thumbColor={colors.surface}
+            />
+          </View>
+        ))}
       </View>
 
       <View style={[styles.card, styles.row]}>
