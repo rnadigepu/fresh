@@ -54,7 +54,9 @@ Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Sc
 - **Fridge magnets and sticky note:** hold a magnet or the yellow sticky note for a moment, then drag it; it lands
   wholly on the door under it and never over "Open fridge". Tap the note to write on it (80 characters, everyone in
   the household sees it). A quick tap on a magnet still opens the fridge. Fridge screens show both but cannot
-  change them (owner 2026-12-16, 0024).
+  change them (owner 2026-12-16, 0024). While a magnet is held it wiggles and a red X shows at the top of the
+  fridge; let go over the X (centre over it) and confirm to remove the magnet. No wiggle under Reduce Motion
+  (owner 2026-12-18).
 - **Welcome:** every app start plays the panda welcome video (5 s, tap to skip; a still waving panda under
   Reduce Motion), then Home with the fridge already open, or, signed out, a simple welcome: the waving panda on top,
   Log in and Sign up (both the email code step). The Bento welcome cards were dropped (owner 2026-12-16, 0021).

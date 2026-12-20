@@ -259,6 +259,22 @@ export async function moveMagnet(householdId: string, path: string, x: number, y
   );
 }
 
+/**
+ * A magnet dragged onto the bin (owner request 2026-12-18): off the door, then its cut-out is deleted. It comes back
+ * only with a new fridge photo. The file goes only after the door is saved, so a failed save loses nothing.
+ */
+export async function removeMagnet(householdId: string, path: string): Promise<void> {
+  const look = state.look;
+  if (!look) return;
+  const magnets = look.magnets.filter((m) => m.path !== path);
+  await change(
+    householdId,
+    (l) => ({ ...l, magnets }),
+    () => supabase.from('fridge_looks').update({ magnets, updated_at: new Date().toISOString() }).eq('household_id', householdId),
+  );
+  await removeFiles([path]).catch(() => undefined);
+}
+
 /** Writes, changes or (with empty text) wipes the sticky note's words. Where it sits stays the same. */
 export async function saveNote(householdId: string, text: string): Promise<void> {
   const tidy = tidyNote(text, appConfig.limits.maxFridgeNoteLength);
