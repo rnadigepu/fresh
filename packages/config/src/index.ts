@@ -49,6 +49,10 @@ export const appConfig = {
     maxFridgeMagnets: 8,
     // Longest sticky note on the Home door (owner request 2026-12-16). The database allows the same (decision 0024).
     maxFridgeNoteLength: 80,
+    // Magnets people make for the door: stickers, words and photos (owner request 2026-12-20, decision 0027).
+    maxCustomFridgeMagnets: 12,
+    // Longest words on a word magnet; short enough to stay a magnet, not a note.
+    maxWordMagnetLength: 24,
   },
 
   // Short-window safety caps on the AI endpoints, per household (Milestone 6 hardening).
