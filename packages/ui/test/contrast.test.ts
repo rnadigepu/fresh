@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { colors, contrastRatio, foodTints, minContrastRatio } from '../src/index.ts';
+import { colors, contrastRatio, foodTints, magnetColours, minContrastRatio } from '../src/index.ts';
 
 // Text/background pairs the design actually uses. Each must meet 4.5:1 (DESIGN.md).
 const pairs: Array<[keyof typeof colors, keyof typeof colors]> = [
@@ -51,3 +51,9 @@ for (const [name, bg] of Object.entries(foodTints)) {
     assert.ok(ratio >= minContrastRatio, `ink on ${name} is ${ratio.toFixed(2)}:1`);
   });
 }
+
+test('ink text reads on every word magnet colour', () => {
+  for (const [name, hex] of Object.entries(magnetColours)) {
+    assert.ok(contrastRatio(colors.ink, hex) >= minContrastRatio, `${name} ${contrastRatio(colors.ink, hex).toFixed(2)}`);
+  }
+});

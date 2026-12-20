@@ -52,6 +52,19 @@ export const fridgeArt = {
   shine: '#FFFFFF', // the soft highlight down each door's edge
 } as const;
 
+// Word magnets people make for the fridge door (decision 0027), one per MAGNET_COLOURS key in packages/domain.
+// Bright like toy fridge letters, yet light enough that ink text reads on every one (WCAG 4.5:1).
+export const magnetColours = {
+  yellow: '#FFD43B',
+  red: '#FF9A8F',
+  orange: '#FFBE7A',
+  green: '#A6E3A1',
+  blue: '#9CCBFF',
+  purple: '#CDB2FF',
+  pink: '#FFB1CF',
+  white: '#FFFFFF',
+} as const;
+
 // Colours people can pick for their fridge in sign-up or Settings. The first is the video's own blue-grey.
 export const fridgeColours = [
   { key: 'firefly', name: 'Firefly blue', hex: '#C9D3D9' },

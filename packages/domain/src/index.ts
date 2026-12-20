@@ -13,3 +13,4 @@ export * from './food-colours.ts';
 export * from './fridge-layout.ts';
 export * from './fridge-look.ts';
 export * from './fridge-widgets.ts';
+export * from './fridge-stickers.ts';

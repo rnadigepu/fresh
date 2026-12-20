@@ -9,12 +9,16 @@
 // it (owner request 2026-12-16, decision 0024). Fridge screens show both but cannot change them. While a magnet is
 // held it wiggles and an X shows at the top of the fridge: let go over the X to remove it, after a check (2026-12-18).
 // Widgets sit on the door too (decision 0025), starting with an "Eat me first" magnet. They move the same way, and
-// letting one go over the X hides it (no check: Settings brings it back).
+// letting one go over the X hides it (no check: Settings or the + button brings it back).
+// People can add their own magnets with the + next to "Open fridge" (owner request 2026-12-20, decision 0027): food
+// stickers, words and photos. They move the same way and come off at the X, with no check.
 import { useEffect, useState } from 'react';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Image, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   cancelAnimation,
   interpolate,
+  useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -34,7 +38,9 @@ import {
   panelAt,
   textOn,
   widgetHome,
+  WIDGETS,
   type Box,
+  type CustomMagnet,
   type DoorPanel,
   type WidgetKind,
 } from '@fresh/domain';
@@ -42,8 +48,19 @@ import { appConfig } from '@fresh/config';
 import { colors, fonts, fridgeArt, fridgeColours, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Icon } from '@/components/icons';
+import { AddMagnetSheet } from '@/features/home/add-magnet-sheet';
+import { CustomMagnetFace, customMagnetLabel, customMagnetPx } from '@/features/home/custom-magnets';
 import { EatFirstFace, eatFirstLabel } from '@/features/home/door-widgets';
-import { moveMagnet, moveNote, moveWidget, setWidgetHidden, type DoorLook, type DoorMagnet } from '@/features/home/fridge-look';
+import {
+  moveCustomMagnet,
+  moveMagnet,
+  moveNote,
+  moveWidget,
+  removeCustomMagnet,
+  setWidgetHidden,
+  type DoorLook,
+  type DoorMagnet,
+} from '@/features/home/fridge-look';
 import type { Item } from '@/features/stock/stock';
 import { useHoldToMove } from '@/features/home/hold-to-move';
 import { NoteSheet } from '@/features/home/note-sheet';
@@ -76,7 +93,7 @@ const WIDGET_TILT = 2;
 const WIGGLE = 3;
 
 type Size = { w: number; h: number };
-type Lifted = { kind: 'magnet' | 'note' | 'widget'; key: string; box: Box };
+type Lifted = { kind: 'magnet' | 'note' | 'widget' | 'custom'; key: string; box: Box };
 
 export const DEFAULT_FRIDGE_COLOUR = fridgeColours[0].hex;
 
@@ -111,6 +128,7 @@ export function FridgeDoor({
   // The "Open fridge" button, in points; magnets and the note are never left on top of it.
   const [overBin, setOverBin] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const [button, setButton] = useState<{ x: number; w: number; h: number } | null>(null);
   const dx = useSharedValue(0);
   const dy = useSharedValue(0);
@@ -154,11 +172,17 @@ export function FridgeDoor({
   const showNote = editable || !!noteText;
   const notePanel = panelAt(panels, noteBox.x + noteBox.w / 2, noteBox.y + noteBox.h / 2);
 
-  // Widgets: placed after the magnets and the note, each clear of what is already there unless someone moved it.
+  // Magnets people made: each where it was put (it is placed when added), sized for this fridge.
+  const customBoxes = (look?.custom ?? []).map((m, n) => {
+    const px = customMagnetPx(m, size.w);
+    const box: Box = { x: m.x, y: m.y, w: size.w > 0 ? px.w / size.w : 0, h: size.h > 0 ? px.h / size.h : 0 };
+    return { m, n, box, px, panel: panelAt(panels, box.x + box.w / 2, box.y + box.h / 2) };
+  });
+  // Widgets: placed after the magnets, the note and made magnets, each clear of what is already there unless moved.
   const widgetPx = Math.min(WIDGET_MAX, size.w * 0.31);
   const widgetSize = size.w > 0 ? { w: widgetPx / size.w, h: (widgetPx * WIDGET_SHAPE) / size.h } : { w: 0.28, h: 0.14 };
   const widgetBoxes = (() => {
-    const taken: Box[] = [...(look?.magnets ?? []), ...(showNote ? [noteBox] : [])];
+    const taken: Box[] = [...(look?.magnets ?? []), ...(showNote ? [noteBox] : []), ...customBoxes.map((c) => c.box)];
     const out: { kind: WidgetKind; box: Box; panel: number }[] = [];
     const eat = look?.widgets.eat ?? { x: null, y: null, hidden: false };
     if (!eat.hidden) {
@@ -169,6 +193,15 @@ export function FridgeDoor({
     }
     return out;
   })();
+  /** Where a new made magnet of this size (points) goes: the first free spot, like a widget. */
+  const placeNew = (px: { w: number; h: number }) =>
+    widgetHome(
+      room,
+      { w: px.w / Math.max(1, size.w), h: px.h / Math.max(1, size.h) },
+      [...(look?.magnets ?? []), ...(showNote ? [noteBox] : []), ...widgetBoxes.map((w) => w.box), ...customBoxes.map((c) => c.box)],
+      keepClear,
+    );
+  const hiddenWidgets = WIDGETS.filter((k) => look?.widgets[k]?.hidden);
   const pick = eatFirst(items, today) as { item: Item; days: number } | null;
   const openWidget = (kind: WidgetKind) => {
     if (!editable) return onOpen;
@@ -176,8 +209,11 @@ export function FridgeDoor({
     return onOpen;
   };
 
-  const say = (text: string) => {
+  // A short line at the top of the fridge: red for a problem, white for good news.
+  const [good, setGood] = useState(false);
+  const say = (text: string, ok = false) => {
     setProblem(text);
+    setGood(ok);
     setTimeout(() => setProblem(null), 3000);
   };
   const lift = (next: Lifted) => {
@@ -222,7 +258,15 @@ export function FridgeDoor({
       // Hidden at once, no check: Settings brings it back.
       setLifted(null);
       setWidgetHidden(householdId, was.key as WidgetKind, true)
-        .then(() => say('Hidden. Bring it back in Settings.'))
+        .then(() => say('Hidden. Tap + to put it back.', true))
+        .catch((e: Error) => say(e.message));
+      return;
+    }
+    if (was.kind === 'custom' && droppedOn(movedBox(was, x, y), binTarget)) {
+      // Off at once, no check: a new one is a tap away on the + sheet.
+      setLifted(null);
+      removeCustomMagnet(householdId, was.key)
+        .then(() => say('Removed.', true))
         .catch((e: Error) => say(e.message));
       return;
     }
@@ -233,7 +277,9 @@ export function FridgeDoor({
         ? moveNote(householdId, to.x, to.y)
         : was.kind === 'widget'
           ? moveWidget(householdId, was.key as WidgetKind, to.x, to.y)
-          : moveMagnet(householdId, was.key, to.x, to.y);
+          : was.kind === 'custom'
+            ? moveCustomMagnet(householdId, was.key, to.x, to.y)
+            : moveMagnet(householdId, was.key, to.x, to.y);
     setLifted(null);
     saving.catch((e: Error) => say(e.message));
   };
@@ -245,6 +291,7 @@ export function FridgeDoor({
     onDrop: drop,
   });
   const liftedMagnet = lifted?.kind === 'magnet' ? look?.magnets.find((m) => m.path === lifted.key) : undefined;
+  const liftedCustom = lifted?.kind === 'custom' ? customBoxes.find((c) => c.m.id === lifted.key) : undefined;
 
   return (
     <View
@@ -331,6 +378,24 @@ export function FridgeDoor({
                     <EatFirstFace pick={pick} height={w.box.h * size.h} />
                   </Widget>
                 ))}
+              {customBoxes
+                .filter((c) => c.panel === i)
+                .map((c) => (
+                  <Made
+                    key={c.m.id}
+                    magnet={c.m}
+                    box={c.box}
+                    // Long word magnets lean less, so their corners stay on the door.
+                    tilt={TILTS[(c.n + 3) % TILTS.length]! / (c.m.kind === 'word' ? 2.5 : 1)}
+                    panel={p}
+                    size={size}
+                    hidden={lifted?.kind === 'custom' && lifted.key === c.m.id}
+                    editable={editable}
+                    mover={mover('custom', c.m.id, c.box, onOpen)}
+                  >
+                    <CustomMagnetFace magnet={c.m} url={c.m.kind === 'photo' ? look?.urls[c.m.path] : undefined} px={c.px.w} />
+                  </Made>
+                ))}
             </Door>
           ))
         : null}
@@ -342,24 +407,42 @@ export function FridgeDoor({
           dx={dx}
           dy={dy}
           tilt={lifted.kind === 'note' ? NOTE_TILT : lifted.kind === 'widget' ? WIDGET_TILT : 0}
+          round={lifted.kind === 'custom'}
         >
           {lifted.kind === 'note' ? (
             <NoteFace text={noteText} />
           ) : lifted.kind === 'widget' ? (
             <EatFirstFace pick={pick} height={lifted.box.h * size.h} />
+          ) : liftedCustom ? (
+            <CustomMagnetFace
+              magnet={liftedCustom.m}
+              url={liftedCustom.m.kind === 'photo' ? look?.urls[liftedCustom.m.path] : undefined}
+              px={liftedCustom.px.w}
+            />
           ) : liftedMagnet && look?.urls[liftedMagnet.path] ? (
             <Image source={{ uri: look.urls[liftedMagnet.path] }} style={styles.fill} />
           ) : null}
         </Floating>
       ) : null}
-      <OpenButton door={door} onMeasure={setButton} />
+      <OpenButton door={door} onMeasure={setButton} onAdd={editable && !lifted ? () => setAdding(true) : undefined} />
       {problem ? (
-        <View pointerEvents="none" style={styles.problem} accessibilityLiveRegion="polite">
-          <AppText style={styles.problemText}>{problem}</AppText>
+        <View pointerEvents="none" style={[styles.problem, good && styles.news]} accessibilityLiveRegion="polite">
+          <AppText style={[styles.problemText, good && styles.newsText]}>{problem}</AppText>
         </View>
       ) : null}
       {removing && householdId ? (
         <RemoveMagnetSheet householdId={householdId} path={removing} onClose={() => setRemoving(null)} />
+      ) : null}
+      {adding && householdId ? (
+        <AddMagnetSheet
+          householdId={householdId}
+          hiddenWidgets={hiddenWidgets}
+          count={look?.custom.length ?? 0}
+          frontWidth={size.w}
+          place={placeNew}
+          onDone={(m) => say(m, true)}
+          onClose={() => setAdding(false)}
+        />
       ) : null}
       {editing && householdId ? (
         <NoteSheet householdId={householdId} text={noteText} onClose={() => setEditing(false)} />
@@ -378,6 +461,7 @@ function Floating({
   dx,
   dy,
   tilt,
+  round = false,
   children,
 }: {
   box: Box;
@@ -385,6 +469,8 @@ function Floating({
   dx: SharedValue<number>;
   dy: SharedValue<number>;
   tilt: number;
+  /** Made magnets draw their own shape, so the lifted copy is not clipped to a square. */
+  round?: boolean;
   children: React.ReactNode;
 }) {
   const still = useReducedMotion();
@@ -409,6 +495,7 @@ function Floating({
       pointerEvents="none"
       style={[
         styles.floating,
+        round && styles.floatingFree,
         { left: box.x * size.w, top: box.y * size.h, width: box.w * size.w, height: box.h * size.h },
         follow,
       ]}
@@ -443,22 +530,49 @@ function Glow({ door }: { door: SharedValue<number> }) {
 function OpenButton({
   door,
   onMeasure,
+  onAdd,
 }: {
   door: SharedValue<number>;
   onMeasure: (box: { x: number; w: number; h: number }) => void;
+  /** People get a + beside it to add a magnet (decision 0027); fridge screens do not. */
+  onAdd?: () => void;
 }) {
   const fade = useAnimatedStyle(() => ({ opacity: interpolate(door.get(), [0, 0.15], [1, 0], 'clamp') }));
+  // The + can be pressed only while the doors are shut, so an invisible button never catches a tap.
+  const [shut, setShut] = useState(true);
+  useAnimatedReaction(
+    () => door.get() < 0.05,
+    (now, before) => {
+      if (now !== before) scheduleOnRN(setShut, now);
+    },
+  );
   return (
-    <Animated.View pointerEvents="none" style={[styles.openWrap, fade]}>
+    <Animated.View pointerEvents="box-none" style={[styles.openWrap, fade]}>
       <View
-        style={styles.open}
+        pointerEvents="box-none"
+        style={styles.openRow}
         onLayout={(e: LayoutChangeEvent) => {
           const { x, width, height } = e.nativeEvent.layout;
           onMeasure({ x, w: width, h: height });
         }}
       >
-        <Icon name="fridge" color={colors.ink} size={18} />
-        <AppText style={styles.openText}>Open fridge</AppText>
+        <View pointerEvents="none" style={styles.open}>
+          <Icon name="fridge" color={colors.ink} size={18} />
+          <AppText style={styles.openText}>Open fridge</AppText>
+        </View>
+        {onAdd ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add a magnet"
+            accessibilityHint="Stickers, words or a photo, or put back one you took off"
+            onPress={shut ? onAdd : undefined}
+            disabled={!shut}
+            hitSlop={8}
+            style={({ pressed }) => [styles.add, pressed && styles.addPressed]}
+          >
+            <Icon name="plus" color={colors.ink} size={22} />
+          </Pressable>
+        ) : null}
       </View>
     </Animated.View>
   );
@@ -676,6 +790,45 @@ function Widget({
   );
 }
 
+/** A magnet someone made: a sticker, words or a photo. Hold to move it; tapping opens the fridge like the door. */
+function Made({
+  magnet,
+  box,
+  tilt,
+  panel,
+  size,
+  hidden,
+  editable,
+  mover,
+  children,
+}: {
+  magnet: CustomMagnet;
+  box: Box;
+  tilt: number;
+  panel: DoorPanel;
+  size: Size;
+  hidden: boolean;
+  editable: boolean;
+  mover: Mover;
+  children: React.ReactNode;
+}) {
+  const touch = useHoldToMove(mover);
+  return (
+    <View
+      {...touch}
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={customMagnetLabel(magnet)}
+      accessibilityHint={editable ? 'Double tap to open the fridge. Hold to move it.' : undefined}
+      accessibilityActions={[{ name: 'activate' }]}
+      onAccessibilityAction={() => mover.onTap()}
+      style={[styles.note, onDoor(box, panel, size), { transform: [{ rotate: `${tilt}deg` }] }, hidden && styles.hidden]}
+    >
+      {children}
+    </View>
+  );
+}
+
 function NoteFace({ text }: { text: string | null }) {
   return (
     <View style={styles.noteFace}>
@@ -737,6 +890,18 @@ const styles = StyleSheet.create({
     borderColor: fridgeArt.outline,
   },
   openWrap: { position: 'absolute', left: 0, right: 0, bottom: space.xl, alignItems: 'center' },
+  openRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  add: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 2.5,
+    borderColor: fridgeArt.outline,
+  },
+  addPressed: { transform: [{ scale: 0.94 }] },
   open: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -753,6 +918,7 @@ const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFill },
   hidden: { opacity: 0 },
   floating: { position: 'absolute', borderRadius: 4, overflow: 'hidden' },
+  floatingFree: { borderRadius: 0, overflow: 'visible' },
   note: { position: 'absolute' },
   noteFace: {
     flex: 1,
@@ -806,5 +972,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     backgroundColor: colors.dangerTint,
   },
+  news: { backgroundColor: colors.surface, borderWidth: 2, borderColor: fridgeArt.outline },
+  newsText: { color: colors.ink },
   problemText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.danger, textAlign: 'center' },
 });

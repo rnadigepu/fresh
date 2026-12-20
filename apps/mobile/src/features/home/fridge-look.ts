@@ -5,7 +5,20 @@
 import { useSyncExternalStore } from 'react';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { randomUUID } from 'expo-crypto';
-import { normaliseFridgeLook, readWidgets, tidyNote, type DoorStyle, type WidgetKind, type WidgetSpot } from '@fresh/domain';
+import {
+  normaliseFridgeLook,
+  photoMagnetPath,
+  readCustomMagnets,
+  readWidgets,
+  tidyNote,
+  tidyWord,
+  type CustomMagnet,
+  type FoodIcon,
+  type MagnetColour,
+  type DoorStyle,
+  type WidgetKind,
+  type WidgetSpot,
+} from '@fresh/domain';
 import { appConfig } from '@fresh/config';
 import { supabase } from '@/lib/supabase';
 import type { Json } from '@/lib/database.types';
@@ -14,6 +27,13 @@ const BUCKET = appConfig.privacy.fridgeMagnetsBucket;
 const MAX_EDGE = 1600;
 const MAGNET_EDGE = 160;
 const URL_SECONDS = 60 * 60 * 24;
+/** Photo magnets are square cut-outs this many pixels across: sharp on a phone, small in storage. */
+const PHOTO_MAGNET_EDGE = 240;
+const customOpts = (householdId: string) => ({
+  householdId,
+  max: appConfig.limits.maxCustomFridgeMagnets,
+  maxWordLength: appConfig.limits.maxWordMagnetLength,
+});
 
 export type DoorMagnet = { path: string; x: number; y: number; w: number; h: number };
 /** The sticky note (decision 0024). Text null means nobody has written one; x and y null means it is where it starts. */
@@ -27,6 +47,8 @@ export type DoorLook = {
   note: DoorNote;
   /** Widgets on the door (decision 0025): where each sits and whether it is hidden. */
   widgets: Record<WidgetKind, WidgetSpot>;
+  /** Magnets people made (decision 0027): stickers, words and photos. Photo links are in urls, by path. */
+  custom: CustomMagnet[];
   /** Signed links to the cut-outs, by path. Missing ones are simply not drawn. */
   urls: Record<string, string>;
 };
@@ -62,6 +84,7 @@ type Row = {
   note_x: number | null;
   note_y: number | null;
   widgets?: unknown;
+  custom_magnets?: unknown;
 };
 
 const BASE_COLUMNS = 'body_colour, handle_colour, door_style, door_aspect, magnets, note_text, note_x, note_y';
@@ -70,8 +93,9 @@ const BASE_COLUMNS = 'body_colour, handle_colour, door_style, door_aspect, magne
 export async function loadFridgeLook(householdId: string): Promise<void> {
   set({ ...state, loading: true, householdId });
   const read = (cols: string) => supabase.from('fridge_looks').select(cols).eq('household_id', householdId).maybeSingle();
-  let { data, error } = await read(`${BASE_COLUMNS}, widgets`);
-  // A database without the widgets column yet (migration not applied) must still show the household's fridge.
+  // A database without the newer columns yet (migrations not applied) must still show the household's fridge.
+  let { data, error } = await read(`${BASE_COLUMNS}, widgets, custom_magnets`);
+  if (error) ({ data, error } = await read(`${BASE_COLUMNS}, widgets`));
   if (error) ({ data, error } = await read(BASE_COLUMNS));
   if (error || !data) {
     set({ loading: false, householdId, look: null });
@@ -79,11 +103,11 @@ export async function loadFridgeLook(householdId: string): Promise<void> {
   }
   const row = data as unknown as Row;
   const magnets = Array.isArray(row.magnets) ? row.magnets : [];
+  const custom = readCustomMagnets(row.custom_magnets, customOpts(householdId));
+  const paths = [...magnets.map((m) => m.path), ...custom.flatMap((c) => (c.kind === 'photo' ? [c.path] : []))];
   const urls: Record<string, string> = {};
-  if (magnets.length) {
-    const { data: signed } = await supabase.storage
-      .from(BUCKET)
-      .createSignedUrls(magnets.map((m) => m.path), URL_SECONDS);
+  if (paths.length) {
+    const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrls(paths, URL_SECONDS);
     for (const s of signed ?? []) if (s.path && s.signedUrl) urls[s.path] = s.signedUrl;
   }
   set({
@@ -101,6 +125,7 @@ export async function loadFridgeLook(householdId: string): Promise<void> {
         y: row.note_y === null || row.note_y === undefined ? null : Number(row.note_y),
       },
       widgets: readWidgets(row.widgets),
+      custom,
       urls,
     },
   });
@@ -237,6 +262,7 @@ const BLANK: DoorLook = {
   magnets: [],
   note: { text: null, x: null, y: null },
   widgets: readWidgets(null),
+  custom: [],
   urls: {},
 };
 
@@ -334,6 +360,94 @@ export async function moveWidget(householdId: string, kind: WidgetKind, x: numbe
 /** Shows or hides a widget on the door (Settings). Where it sits is kept for when it comes back. */
 export async function setWidgetHidden(householdId: string, kind: WidgetKind, hidden: boolean): Promise<void> {
   await saveWidgets(householdId, (w) => ({ ...w, [kind]: { ...w[kind], hidden } }));
+}
+
+/** Saves the whole list of made magnets, as the door shows it after `next`. */
+async function saveCustom(householdId: string, next: (c: CustomMagnet[]) => CustomMagnet[], urls?: Record<string, string>) {
+  const custom = next((state.look ?? BLANK).custom);
+  await change(
+    householdId,
+    (l) => ({ ...l, custom, urls: urls ? { ...l.urls, ...urls } : l.urls }),
+    () =>
+      supabase
+        .from('fridge_looks')
+        .upsert(
+          { household_id: householdId, custom_magnets: custom as unknown as Json, updated_at: new Date().toISOString() },
+          { onConflict: 'household_id' },
+        ),
+  );
+}
+
+export type NewMagnet = { kind: 'sticker'; sticker: FoodIcon } | { kind: 'word'; text: string; colour: MagnetColour };
+
+const TOO_MANY = `The door has room for ${appConfig.limits.maxCustomFridgeMagnets} of your own magnets. Remove one first.`;
+
+/** A new sticker or word magnet, already placed by the door. */
+export async function addCustomMagnet(
+  householdId: string,
+  magnet: NewMagnet,
+  at: { x: number; y: number },
+): Promise<void> {
+  if ((state.look?.custom.length ?? 0) >= appConfig.limits.maxCustomFridgeMagnets) throw new Error(TOO_MANY);
+  let made: CustomMagnet;
+  if (magnet.kind === 'word') {
+    const text = tidyWord(magnet.text, appConfig.limits.maxWordMagnetLength);
+    if (!text) throw new Error('Type a word or two first.');
+    made = { id: randomUUID(), kind: 'word', text, colour: magnet.colour, ...at };
+  } else {
+    made = { id: randomUUID(), kind: 'sticker', sticker: magnet.sticker, ...at };
+  }
+  await saveCustom(householdId, (c) => [...c, made]);
+}
+
+/**
+ * A photo magnet: the picture is cropped square on the phone, shrunk, and saved to the household's private folder.
+ * Only that small cut-out is kept, never the photo itself. If the door cannot be saved, the file is removed again.
+ */
+export async function addPhotoMagnet(
+  householdId: string,
+  photo: { uri: string; width: number; height: number },
+  at: { x: number; y: number },
+): Promise<void> {
+  if ((state.look?.custom.length ?? 0) >= appConfig.limits.maxCustomFridgeMagnets) throw new Error(TOO_MANY);
+  const side = Math.min(photo.width, photo.height);
+  const cut = await ImageManipulator.manipulate(photo.uri)
+    .crop({
+      originX: Math.round((photo.width - side) / 2),
+      originY: Math.round((photo.height - side) / 2),
+      width: side,
+      height: side,
+    })
+    .resize({ width: PHOTO_MAGNET_EDGE })
+    .renderAsync();
+  const file = await cut.saveAsync({ base64: true, compress: 0.8, format: SaveFormat.JPEG });
+  const id = randomUUID();
+  const path = photoMagnetPath(householdId, id);
+  const { error: upErr } = await supabase.storage
+    .from(BUCKET)
+    .upload(path, toBytes(file.base64 ?? ''), { contentType: 'image/jpeg', upsert: false });
+  if (upErr) throw new Error('Could not save the photo. Please try again.');
+  const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(path, URL_SECONDS);
+  try {
+    await saveCustom(householdId, (c) => [...c, { id, kind: 'photo', path, ...at }], {
+      [path]: signed?.signedUrl ?? file.uri,
+    });
+  } catch (e) {
+    await removeFiles([path]).catch(() => undefined);
+    throw e;
+  }
+}
+
+/** A made magnet dragged to a new spot (already checked by dropOnDoor). */
+export async function moveCustomMagnet(householdId: string, id: string, x: number, y: number): Promise<void> {
+  await saveCustom(householdId, (c) => c.map((m) => (m.id === id ? { ...m, x, y } : m)));
+}
+
+/** A made magnet dropped on the X. A photo's cut-out is deleted once the door is saved. */
+export async function removeCustomMagnet(householdId: string, id: string): Promise<void> {
+  const gone = state.look?.custom.find((m) => m.id === id);
+  await saveCustom(householdId, (c) => c.filter((m) => m.id !== id));
+  if (gone?.kind === 'photo') await removeFiles([gone.path]).catch(() => undefined);
 }
 
 /** "Skip for now": the plain app door, and nobody in the household is asked again (Settings can retake). */
