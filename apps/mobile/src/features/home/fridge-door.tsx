@@ -304,7 +304,9 @@ export function FridgeDoor({
 
   return (
     <View
-      style={styles.frame}
+      // On Home the swinging doors stay inside the fridge: in perspective their free edges grow and poked out below
+      // it (owner report 2026-12-21). The welcome animation keeps them unclipped, standing open in view.
+      style={[styles.frame, !showcase && styles.clip]}
       onLayout={(e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
       {/* Behind the doors, so the note and magnets on them are their own buttons, not buttons inside a button. */}
@@ -866,6 +868,7 @@ function NoteFace({ text }: { text: string | null }) {
 
 const styles = StyleSheet.create({
   frame: { ...StyleSheet.absoluteFill },
+  clip: { overflow: 'hidden', borderRadius: RADIUS },
   glow: { ...StyleSheet.absoluteFill, borderRadius: RADIUS, backgroundColor: fridgeArt.glow },
   door: {
     position: 'absolute',
