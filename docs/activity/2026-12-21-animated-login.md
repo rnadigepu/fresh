@@ -11,6 +11,9 @@
 - Design: `docs/superpowers/specs/2026-12-21-animated-login-design.md`; plan:
   `docs/superpowers/plans/2026-12-21-animated-login.md`.
 
+- Owner feedback on the welcome video: tap no longer skips it; the dark shade under the fridge is gone; it is now
+  1080 x 1920, sharpened, with a higher quality encode.
+
 ## Decisions
 - 0028: animated welcome and sign-in (DECISIONS row 37). Rive and Skia left for later: no rigged panda exists.
 
@@ -19,6 +22,9 @@
 - Web preview at phone size: video plays on turquoise with no visible edge; welcome panda and bubbles; Sign up opens
   the pill on Sign up; panda watches the email box, is sad at a bad email, back to watching on typing; code screen
   eyes shut, sad at a wrong code, eyes shut again on typing, happy at the right code (mock sign-in).
+
+- Second pass: tapping the video twice early on does not skip it; it plays to the end at 1080 x 1920 and then shows
+  the welcome screen. Frames checked by eye: no dark shade, no loose specks.
 
 ## Not checked
 - On a phone: smoothness of the bubbles while typing, the video colour on iOS and Android players.

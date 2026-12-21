@@ -20,6 +20,10 @@ emailed code), and the only panda art is the owner's still drawings.
 - **Welcome video** recoloured: `scripts/tint-welcome-video.mjs` turns the dark room turquoise frame by frame and keeps
   the fridge light as a soft glow; colours are labelled BT.709 so players show the same turquoise as the screen. The
   stage behind it is turquoise too.
+- **Welcome video, second pass** (owner, same day): it always plays to the end (no tap to skip). The leftover dark
+  shade (the fridge light on the floor) is gone: the whole room is plain turquoise with only the drawn outline kept,
+  and loose specks around the fridge are cleared. It is upscaled to 1080 x 1920 with light sharpening and a higher
+  quality encode, so it no longer looks soft on phones (about 2.3 MB, was about 0.9 MB).
 - No new packages, so it ships as an app update.
 
 ## Approaches considered

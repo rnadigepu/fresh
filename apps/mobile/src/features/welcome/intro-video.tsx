@@ -1,9 +1,9 @@
 // The welcome video (owner request 2026-12-16): every time the app starts from closed, the panda opens the fridge and
 // waves, full screen, then the app shows through: Home with the fridge already open when signed in, the welcome
-// screen when signed out. Tap anywhere to skip. It plays with sound (owner 2026-12-16). With Reduce Motion on, the video is skipped and the
+// screen when signed out. It always plays to the end (owner 2026-12-21: no tap to skip). It plays with sound (owner 2026-12-16). With Reduce Motion on, the video is skipped and the
 // waving panda shows for a moment instead. The app loads behind it, so it costs no waiting time.
 import { useEffect, useRef } from 'react';
-import { Image, Platform, Pressable, StyleSheet } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import * as SplashScreen from 'expo-splash-screen';
@@ -64,12 +64,7 @@ export function IntroVideo({ onDone }: { onDone: () => void }) {
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.stage, style]}>
-      <Pressable
-        style={StyleSheet.absoluteFill}
-        accessibilityRole="button"
-        accessibilityLabel="Welcome video. Tap to skip"
-        onPress={leave}
-      >
+      <View style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel="Welcome video">
         {reduced ? (
           <Image source={PANDA} style={styles.still} resizeMode="contain" accessibilityIgnoresInvertColors />
         ) : (
@@ -82,7 +77,7 @@ export function IntroVideo({ onDone }: { onDone: () => void }) {
             pointerEvents="none"
           />
         )}
-      </Pressable>
+      </View>
     </Animated.View>
   );
 }
