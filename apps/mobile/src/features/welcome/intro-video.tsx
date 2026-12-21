@@ -88,8 +88,8 @@ export function IntroVideo({ onDone }: { onDone: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  // The video's own background is black; the app's ink is the nearest theme colour.
-  stage: { backgroundColor: colors.ink, zIndex: 10 },
+  // The video's room is recoloured to the app's turquoise (scripts/tint-welcome-video.mjs), so the stage matches it.
+  stage: { backgroundColor: colors.background, zIndex: 10 },
   // A width and height, not only edges: a video keeps its own size otherwise.
   video: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   still: { flex: 1, width: '60%', alignSelf: 'center' },
