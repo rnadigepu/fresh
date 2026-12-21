@@ -29,6 +29,10 @@ try {
     '-framerate', '24', '-i', path.join(dir, 'f%04d.png'),
     '-i', input,
     '-map', '0:v', '-map', '1:a?',
+    // Convert and label the colours as BT.709 (what phones and browsers assume for HD video); unlabelled, the
+    // turquoise played back a shade darker than the screen around it.
+    '-vf', 'scale=out_color_matrix=bt709:out_range=tv',
+    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
     '-c:v', 'libx264', '-crf', '20', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
     '-c:a', 'copy',
     output,
