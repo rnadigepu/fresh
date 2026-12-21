@@ -61,8 +61,9 @@ Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Sc
   Fridge widgets shows or hides each; dropping one on the X hides it. **Eat me first** shows the food that goes off
   soonest (never food past its date) with a Today / Tomorrow / N days pill, red for today and tomorrow; tap to open it.
 - **Your own magnets:** the round + next to "Open fridge" opens **Add a magnet**: put back a hidden widget, or add
-  a food sticker (on its food tint), a word magnet (8 toy colours, up to 24 characters) or a round photo magnet. Up to
-  12; each moves like the note and comes off at the X with no check (owner 2026-12-20, 0027).
+  a retro magnet (12 die-cut cartoon shapes: smiley, rainbow, daisy, heart, star, bolt, mushroom, cherries, sun,
+  cloud, peace sign, "hello" bubble; owner 2026-12-21), a word magnet (8 toy colours, up to 24 characters) or a round
+  photo magnet. Up to 12; each moves like the note and comes off at the X with no check (owner 2026-12-20, 0027).
 - **Welcome:** every app start plays the panda welcome video (5 s, tap to skip; a still waving panda under
   Reduce Motion), then Home with the fridge already open, or, signed out, a simple welcome: the waving panda on top,
   Log in and Sign up (both the email code step). The Bento welcome cards were dropped (owner 2026-12-16, 0021).

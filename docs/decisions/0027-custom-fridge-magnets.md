@@ -12,7 +12,11 @@ from a button on the fridge door.
   the door). It fades with "Open fridge" when the doors open and cannot be pressed then.
 - It opens one **Add a magnet** sheet:
   - **Put back**: any hidden widget (Eat me first), one tap. Settings > Fridge widgets still works too.
-  - **Stickers**: 24 food stickers from the app's own food icons, each on its food tint (`MAGNET_STICKERS`).
+  - **Magnets** (owner change 2026-12-21, was "Stickers"): 12 retro magnets, each cut to its own shape and drawn in
+    the fridge's cartoon style with theme colours (`MAGNET_CHARMS`, `retro-magnets.tsx`): smiley, rainbow, daisy,
+    heart, star, lightning bolt, mushroom, cherries, sun, cloud, peace sign and a "hello" bubble. The 24 round food
+    stickers are no longer offered; ones already on a door still show until taken off. Same jsonb column, no
+    migration: `readCustomMagnets` reads the new `charm` kind and still reads `sticker`.
   - **Words**: up to 24 characters on a toy-letter magnet in one of 8 colours (`magnetColours` theme tokens, all
     pass 4.5:1 with ink text, tested). A live preview shows it first.
   - **Photo**: take or choose a photo, cropped square. Only a 240 px JPEG cut-out is kept, in the household's
@@ -31,3 +35,5 @@ from a button on the fridge door.
 - Put back only Eat me first from the door: fixes the bug but not the wish for own magnets.
 - Free emoji as stickers: off theme (platform colours), so the app's own food icons are used.
 - A separate magnets screen in Settings: the owner picked the door.
+- 2026-12-21, replacing the food stickers: mini fake-food magnets or a souvenir/travel mix were offered; the owner
+  picked the retro groovy set.
