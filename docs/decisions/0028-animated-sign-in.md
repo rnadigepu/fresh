@@ -17,13 +17,14 @@ emailed code), and the only panda art is the owner's still drawings.
   alike): waves on welcome, watches the email box (an idle blink now and then), shuts its eyes while the code is typed
   (there is no hands-over-eyes drawing), sad at a bad email or wrong code until the next keystroke, happy when the code
   works. Quick crossfade and a small hop; decorative for screen readers.
-- **Welcome video** recoloured: `scripts/tint-welcome-video.mjs` turns the dark room turquoise frame by frame and keeps
-  the fridge light as a soft glow; colours are labelled BT.709 so players show the same turquoise as the screen. The
-  stage behind it is turquoise too.
-- **Welcome video, second pass** (owner, same day): it always plays to the end (no tap to skip). The leftover dark
-  shade (the fridge light on the floor) is gone: the whole room is plain turquoise with only the drawn outline kept,
-  and loose specks around the fridge are cleared. It is upscaled to 1080 x 1920 with light sharpening and a higher
-  quality encode, so it no longer looks soft on phones (about 2.3 MB, was about 0.9 MB).
+- **Welcome animation replaces the welcome video** (owner, same day, after two rounds on the video: no tap to skip,
+  no dark shade, sharper, then a flickering edge on the fridge's top and "use the same fridge"). It is drawn live
+  (`features/welcome/intro.tsx`): the household's own fridge from Home (same drawing, `FridgeDoor` in a look-only
+  "showcase" mode; type, colour and magnets; a four-door fridge before anyone has chosen) appears on turquoise with
+  the bubbles, its doors swing about 80 degrees open and stay in view, the lit inside shows, and the waving panda pops
+  up with a "Hi!" and waves. About 4.6 s, always to the end, then Home (fridge open) or the welcome screen. It waits
+  up to 1.5 s for the household's fridge look. Reduce Motion: the doors fade and the panda fades in, no swing, pop or
+  wave. Sharp on every screen, and the app is about 0.9 MB smaller (video and its recolour script removed).
 - No new packages, so it ships as an app update.
 
 ## Approaches considered
@@ -31,7 +32,9 @@ emailed code), and the only panda art is the owner's still drawings.
   exists) and two native modules (a new app build). Possible later if the owner gets a Rive panda made.
 - Lottie panda: no animated panda file exists either.
 - Keeping the video dark: the owner asked for no black.
+- Keeping the video, recoloured: tried twice; the recolour left a dark shade, then a flickering edge, and it could
+  never show the household's own fridge.
 
 ## Consequences
 - New panda drawings (for example hands over eyes) can be added by putting them through the same script.
-- If the welcome video is replaced, run the tint script on the new one.
+- The `expo-video` package is no longer used by the app; removing it needs a new app build, so it is left for later.

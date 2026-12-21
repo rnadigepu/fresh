@@ -38,7 +38,7 @@
 | 34 | Home door copies the household's fridge from one photo (colour, door style, magnets). Photo never stored; small magnet cut-outs kept in private household storage. Asked once after first sign-in, skippable, retake in Settings | Owner choice 2026-12-10. Overrides 27 for magnet cut-outs only. See `docs/decisions/0020-fridge-look-magnets.md` |
 | 35 | Low-stock food goes on the shopping list only when the household owner switches it on in Settings (off by default); "I've done the shop" clears ticked items; one-time swipe-to-delete tip | Owner choice 2026-12-20. Changes 26. See `docs/decisions/0026-shopping-list-low-stock-switch.md` |
 | 36 | People add their own fridge magnets from a + on the Home door: food stickers, word magnets, or a photo kept only as a small cut-out in private household storage. Up to 12. The same sheet puts back hidden widgets | Owner choice 2026-12-20. See `docs/decisions/0027-custom-fridge-magnets.md` |
-| 37 | Welcome, email and code screens get drifting bubbles, a Log in / Sign up pill and a panda that changes pose (owner's own drawings) as you type; the welcome video's black room is recoloured turquoise. No new packages | Owner choice 2026-12-21. See `docs/decisions/0028-animated-sign-in.md` |
+| 37 | Welcome, email and code screens get drifting bubbles, a Log in / Sign up pill and a panda that changes pose (owner's own drawings) as you type; the welcome video is replaced by a drawn animation of the household's own fridge opening with the panda waving inside. No new packages | Owner choice 2026-12-21. See `docs/decisions/0028-animated-sign-in.md` |
 
 ## Open questions (do not guess; ask the owner)
 - Final app name.

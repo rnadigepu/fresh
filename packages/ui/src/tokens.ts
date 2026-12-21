@@ -49,6 +49,7 @@ export const fridgeArt = {
   outline: '#2A2B2E', // door outlines and the seam between doors
   handle: '#A9C9CC', // handles, outlined like the doors
   glow: '#FFE2A8', // the warm light that spills out as the doors open
+  inside: '#FFF6E2', // the lit inside of the fridge in the welcome animation
   shine: '#FFFFFF', // the soft highlight down each door's edge
 } as const;
 

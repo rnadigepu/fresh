@@ -14,6 +14,9 @@
 - Owner feedback on the welcome video: tap no longer skips it; the dark shade under the fridge is gone; it is now
   1080 x 1920, sharpened, with a higher quality encode.
 
+- Owner then saw a flicker on the fridge's top edge and asked for the same fridge as Home: the video is replaced by
+  a drawn welcome animation (the Home fridge opens, the panda pops up and waves hi). Video and its script removed.
+
 ## Decisions
 - 0028: animated welcome and sign-in (DECISIONS row 37). Rive and Skia left for later: no rigged panda exists.
 
@@ -26,8 +29,12 @@
 - Second pass: tapping the video twice early on does not skip it; it plays to the end at 1080 x 1920 and then shows
   the welcome screen. Frames checked by eye: no dark shade, no loose specks.
 
+- Welcome animation in the web preview at phone size: the closed four-door fridge matches Home; the doors stop open
+  and stay in view; the panda and "Hi!" show inside; then the welcome screen. tsc and lint clean; UI tests 39 pass.
+
 ## Not checked
-- On a phone: smoothness of the bubbles while typing, the video colour on iOS and Android players.
+- On a phone: smoothness of the bubbles while typing, the welcome animation on a phone (3D door swing and timing), and under
+  Reduce Motion.
 - Real email codes (preview used a mock).
 
 ## Next
