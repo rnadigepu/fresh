@@ -1,10 +1,13 @@
-// Magnets people make for the Home fridge door (owner request 2026-12-20, decision 0027): a food sticker, a few
+// Magnets people make for the Home fridge door (owner request 2026-12-20, decision 0027): a retro magnet, a few
 // words on a coloured magnet, or a round photo. They sit with the fridge-photo magnets, the note and the widgets,
 // move the same way, and go when dropped on the X. This file holds the rules: which stickers and colours exist,
 // how words are tidied, and how the saved list is read back.
 import { FOOD_ICONS, type FoodIcon } from './food-icons.ts';
 
-/** Stickers offered on the "Add a magnet" sheet, in this order. Each is a picture from the app's food icon set. */
+/**
+ * Food stickers people could add before 2026-12-21. The sheet no longer offers them (owner request 2026-12-21), but
+ * ones already on a fridge still show until someone takes them off.
+ */
 export const MAGNET_STICKERS = [
   'apple',
   'strawberry',
@@ -32,16 +35,38 @@ export const MAGNET_STICKERS = [
   'honey',
 ] as const satisfies readonly FoodIcon[];
 
+/**
+ * Retro magnets offered on the "Add a magnet" sheet, in this order (owner request 2026-12-21): the trendy
+ * groovy set, each cut to its own shape. The app draws them.
+ */
+export const MAGNET_CHARMS = [
+  'smiley',
+  'rainbow',
+  'daisy',
+  'heart',
+  'star',
+  'bolt',
+  'mushroom',
+  'cherries',
+  'sun',
+  'cloud',
+  'peace',
+  'hello',
+] as const;
+export type MagnetCharm = (typeof MAGNET_CHARMS)[number];
+
 /** Colours a word magnet can be. The app's theme turns each into a colour; dark text reads on every one. */
 export const MAGNET_COLOURS = ['yellow', 'red', 'orange', 'green', 'blue', 'purple', 'pink', 'white'] as const;
 export type MagnetColour = (typeof MAGNET_COLOURS)[number];
 
 export type CustomMagnet =
   | { id: string; kind: 'sticker'; sticker: FoodIcon; x: number; y: number }
+  | { id: string; kind: 'charm'; charm: MagnetCharm; x: number; y: number }
   | { id: string; kind: 'word'; text: string; colour: MagnetColour; x: number; y: number }
   | { id: string; kind: 'photo'; path: string; x: number; y: number };
 
 const ICONS: ReadonlySet<string> = new Set(FOOD_ICONS);
+const CHARMS: ReadonlySet<string> = new Set(MAGNET_CHARMS);
 const COLOURS: ReadonlySet<string> = new Set(MAGNET_COLOURS);
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const ID = new RegExp(`^${UUID}$`, 'i');
@@ -84,6 +109,8 @@ export function readCustomMagnets(
     if (!id || seen.has(id) || x === null || y === null) continue;
     if (o.kind === 'sticker' && typeof o.sticker === 'string' && ICONS.has(o.sticker)) {
       out.push({ id, kind: 'sticker', sticker: o.sticker as FoodIcon, x, y });
+    } else if (o.kind === 'charm' && typeof o.charm === 'string' && CHARMS.has(o.charm)) {
+      out.push({ id, kind: 'charm', charm: o.charm as MagnetCharm, x, y });
     } else if (o.kind === 'word' && typeof o.text === 'string') {
       const text = tidyWord(o.text, opts.maxWordLength);
       if (!text) continue;

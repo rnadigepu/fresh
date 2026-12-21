@@ -1,24 +1,24 @@
 // "Add a magnet" on the Home fridge door (owner request 2026-12-20, decision 0027). One sheet, three tabs: tap a
-// food sticker, type a few words and pick a colour, or take or choose a photo. Magnets taken off the door (like
+// retro magnet (2026-12-21), type a few words and pick a colour, or take or choose a photo. Magnets taken off the door (like
 // "Eat me first") can be put back from the top of the sheet. The door says where each new magnet goes.
 import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { MAGNET_COLOURS, MAGNET_STICKERS, tidyWord, type CustomMagnet, type FoodIcon, type MagnetColour, type WidgetKind } from '@fresh/domain';
+import { MAGNET_CHARMS, MAGNET_COLOURS, tidyWord, type CustomMagnet, type MagnetCharm, type MagnetColour, type WidgetKind } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
 import { colors, fridgeArt, magnetColours, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { TextField } from '@/components/text-field';
-import { CustomMagnetFace, customMagnetPx, stickerTint } from '@/features/home/custom-magnets';
+import { CustomMagnetFace, customMagnetPx } from '@/features/home/custom-magnets';
 import { addCustomMagnet, addPhotoMagnet, setWidgetHidden } from '@/features/home/fridge-look';
-import { IconTile } from '@/features/stock/presentation';
+import { CHARM_NAMES, RetroMagnet } from '@/features/home/retro-magnets';
 import { successHaptic } from '@/lib/motion';
 
-type Tab = 'sticker' | 'word' | 'photo';
+type Tab = 'charm' | 'word' | 'photo';
 type Draft =
-  | { kind: 'sticker'; sticker: FoodIcon }
+  | { kind: 'charm'; charm: MagnetCharm }
   | { kind: 'word'; text: string; colour: MagnetColour }
   | { kind: 'photo'; path: string };
 const WIDGET_NAMES: Record<WidgetKind, string> = { eat: 'Eat me first' };
@@ -58,7 +58,7 @@ export function AddMagnetSheet({
   const max = appConfig.limits.maxCustomFridgeMagnets;
   const maxWord = appConfig.limits.maxWordMagnetLength;
   const full = count >= max;
-  const [tab, setTab] = useState<Tab>('sticker');
+  const [tab, setTab] = useState<Tab>('charm');
   const [word, setWord] = useState('');
   const [colour, setColour] = useState<MagnetColour>('yellow');
   const [busy, setBusy] = useState<string | null>(null);
@@ -136,7 +136,7 @@ export function AddMagnetSheet({
             ) : null}
 
             <ChipRow>
-              <Chip label="Stickers" selected={tab === 'sticker'} onPress={() => setTab('sticker')} />
+              <Chip label="Magnets" selected={tab === 'charm'} onPress={() => setTab('charm')} />
               <Chip label="Words" selected={tab === 'word'} onPress={() => setTab('word')} />
               <Chip label="Photo" selected={tab === 'photo'} onPress={() => setTab('photo')} />
             </ChipRow>
@@ -145,24 +145,20 @@ export function AddMagnetSheet({
               <AppText variant="small" color="muted">
                 {`The door has room for ${max} of your own magnets. Drag one to the X to make room.`}
               </AppText>
-            ) : tab === 'sticker' ? (
+            ) : tab === 'charm' ? (
               <View style={styles.grid}>
-                {MAGNET_STICKERS.map((s) => (
+                {MAGNET_CHARMS.map((c) => (
                   <Pressable
-                    key={s}
+                    key={c}
                     accessibilityRole="button"
-                    accessibilityLabel={`Add ${s} sticker`}
+                    accessibilityLabel={`Add ${CHARM_NAMES[c]} magnet`}
                     disabled={!!busy}
                     onPress={() =>
-                      void run(
-                        s,
-                        () => addCustomMagnet(householdId, { kind: 'sticker', sticker: s }, place(sizeOf({ kind: 'sticker', sticker: s }))),
-                        ADDED,
-                      )
+                      void run(c, () => addCustomMagnet(householdId, { kind: 'charm', charm: c }, place(sizeOf({ kind: 'charm', charm: c }))), ADDED)
                     }
-                    style={({ pressed }) => [styles.sticker, { backgroundColor: stickerTint(s) }, pressed && styles.pressed]}
+                    style={({ pressed }) => [styles.charm, pressed && styles.pressed]}
                   >
-                    <IconTile icon={s} size={44} />
+                    <RetroMagnet charm={c} size={CHARM} />
                   </Pressable>
                 ))}
               </View>
@@ -238,7 +234,7 @@ export function AddMagnetSheet({
   );
 }
 
-const STICKER = 60;
+const CHARM = 64;
 const styles = StyleSheet.create({
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.ink, opacity: 0.45 },
   avoid: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end', padding: space.md, paddingBottom: space.xl },
@@ -246,16 +242,7 @@ const styles = StyleSheet.create({
   body: { gap: space.md, padding: space.xl },
   group: { gap: space.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center' },
-  sticker: {
-    width: STICKER,
-    height: STICKER,
-    borderRadius: STICKER / 2,
-    borderWidth: 2.5,
-    borderColor: fridgeArt.outline,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  charm: { width: CHARM + space.sm, height: CHARM + space.sm, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.94 }] },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   swatch: {

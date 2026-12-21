@@ -13,7 +13,7 @@ import {
   tidyNote,
   tidyWord,
   type CustomMagnet,
-  type FoodIcon,
+  type MagnetCharm,
   type MagnetColour,
   type DoorStyle,
   type WidgetKind,
@@ -378,11 +378,11 @@ async function saveCustom(householdId: string, next: (c: CustomMagnet[]) => Cust
   );
 }
 
-export type NewMagnet = { kind: 'sticker'; sticker: FoodIcon } | { kind: 'word'; text: string; colour: MagnetColour };
+export type NewMagnet = { kind: 'charm'; charm: MagnetCharm } | { kind: 'word'; text: string; colour: MagnetColour };
 
 const TOO_MANY = `The door has room for ${appConfig.limits.maxCustomFridgeMagnets} of your own magnets. Remove one first.`;
 
-/** A new sticker or word magnet, already placed by the door. */
+/** A new retro or word magnet, already placed by the door. */
 export async function addCustomMagnet(
   householdId: string,
   magnet: NewMagnet,
@@ -395,7 +395,7 @@ export async function addCustomMagnet(
     if (!text) throw new Error('Type a word or two first.');
     made = { id: randomUUID(), kind: 'word', text, colour: magnet.colour, ...at };
   } else {
-    made = { id: randomUUID(), kind: 'sticker', sticker: magnet.sticker, ...at };
+    made = { id: randomUUID(), kind: 'charm', charm: magnet.charm, ...at };
   }
   await saveCustom(householdId, (c) => [...c, made]);
 }
