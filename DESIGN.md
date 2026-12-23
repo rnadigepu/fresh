@@ -63,10 +63,11 @@ Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Sc
 - **Your own magnets:** the round + next to "Open fridge" opens **Add a magnet**: put back a hidden widget, or add
   a food sticker (on its food tint), a word magnet (8 toy colours, up to 24 characters) or a round photo magnet. Up to
   12; each moves like the note and comes off at the X with no check (owner 2026-12-20, 0027).
-- **Welcome:** every app start plays the welcome animation (about 4.6 s, always to the end): the household's own
-  fridge opens and the panda pops up inside, waving with a "Hi!" (fades only under Reduce Motion), then Home with the fridge already open, or, signed out, a simple welcome: the waving panda on top,
+- **Welcome:** every app start plays one of the owner's two opening videos on turquoise, always to the end: the 7 s one
+  on the very first start on a phone, the 2 s one on every later start (owner 2026-12-23, 0028). Then Home with the
+  fridge already open, or, signed out, a simple welcome: the waving panda on top,
   Log in and Sign up (both the email code step). The Bento welcome cards were dropped (owner 2026-12-16, 0021).
-- **Animated sign-in:** the welcome animation, welcome, email and code screens float soft white bubbles behind them. The email screen has a **Log in | Sign up** pill (same code; only
+- **Animated sign-in:** the welcome, email and code screens float soft white bubbles behind them. The email screen has a **Log in | Sign up** pill (same code; only
   the words change). The panda reacts: watches the email box (blinking now and then), shuts its eyes while the code is
   typed, looks sad at a bad email or wrong code until you type again, smiles when the code works. Reduce Motion: no
   drifting or hops, fades stay (owner 2026-12-21, 0028).
