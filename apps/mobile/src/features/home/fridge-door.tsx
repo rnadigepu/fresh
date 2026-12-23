@@ -12,8 +12,6 @@
 // letting one go over the X hides it (no check: Settings or the + button brings it back).
 // People can add their own magnets with the + next to "Open fridge" (owner request 2026-12-20, decision 0027): food
 // stickers, words and photos. They move the same way and come off at the X, with no check.
-// The welcome animation shows this same fridge (showcase): just the doors, the name on top and the magnets, nothing
-// to press, no greeting, note, widgets or "Open fridge" (owner request 2026-12-21, decision 0028).
 import { useEffect, useState } from 'react';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Image, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
@@ -44,7 +42,6 @@ import {
   type Box,
   type CustomMagnet,
   type DoorPanel,
-  type DoorStyle,
   type WidgetKind,
 } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
@@ -110,8 +107,6 @@ export function FridgeDoor({
   onDragging,
   items = [],
   today = '',
-  showcase = false,
-  fallbackStyle = 'single',
 }: {
   door: SharedValue<number>;
   look: DoorLook | null;
@@ -125,10 +120,6 @@ export function FridgeDoor({
   /** The household's food and today's date, for the "Eat me first" magnet. */
   items?: readonly Item[];
   today?: string;
-  /** Only the fridge itself, to look at (the welcome animation): nothing to press, no greeting, note or widgets. */
-  showcase?: boolean;
-  /** The fridge type drawn until the household's own look is known. */
-  fallbackStyle?: DoorStyle;
 }) {
   const [size, setSize] = useState<Size>({ w: 0, h: 0 });
   const [lifted, setLifted] = useState<Lifted | null>(null);
@@ -141,8 +132,8 @@ export function FridgeDoor({
   const [button, setButton] = useState<{ x: number; w: number; h: number } | null>(null);
   const dx = useSharedValue(0);
   const dy = useSharedValue(0);
-  const editable = canEdit && !!householdId && !showcase;
-  const panels = doorPanels(look?.doorStyle ?? fallbackStyle);
+  const editable = canEdit && !!householdId;
+  const panels = doorPanels(look?.doorStyle ?? 'single');
   const body = look?.bodyColour ?? DEFAULT_FRIDGE_COLOUR;
   const light = textOn(body) === 'light';
   const ink = light ? colors.onInk : colors.ink;
@@ -178,7 +169,7 @@ export function FridgeDoor({
       : noteHome(room, noteSize, keepClear);
   const noteBox: Box = { ...notePlace, ...noteSize };
   const noteText = saved?.text ?? null;
-  const showNote = !showcase && (editable || !!noteText);
+  const showNote = editable || !!noteText;
   const notePanel = panelAt(panels, noteBox.x + noteBox.w / 2, noteBox.y + noteBox.h / 2);
 
   // Magnets people made: each where it was put (it is placed when added), sized for this fridge.
@@ -194,7 +185,7 @@ export function FridgeDoor({
     const taken: Box[] = [...(look?.magnets ?? []), ...(showNote ? [noteBox] : []), ...customBoxes.map((c) => c.box)];
     const out: { kind: WidgetKind; box: Box; panel: number }[] = [];
     const eat = look?.widgets.eat ?? { x: null, y: null, hidden: false };
-    if (!eat.hidden && !showcase) {
+    if (!eat.hidden) {
       const at = eat.x !== null && eat.y !== null ? { x: eat.x, y: eat.y } : widgetHome(room, widgetSize, taken, keepClear);
       const box = { ...at, ...widgetSize };
       taken.push(box);
@@ -304,22 +295,19 @@ export function FridgeDoor({
 
   return (
     <View
-      // On Home the swinging doors stay inside the fridge: in perspective their free edges grow and poked out below
-      // it (owner report 2026-12-21). The welcome animation keeps them unclipped, standing open in view.
-      style={[styles.frame, !showcase && styles.clip]}
+      // The swinging doors stay inside the fridge: in perspective their free edges grow and poked out below it
+      // (owner report 2026-12-21).
+      style={styles.frame}
       onLayout={(e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
       {/* Behind the doors, so the note and magnets on them are their own buttons, not buttons inside a button. */}
-      {showcase ? null : (
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          accessibilityRole="button"
-          accessibilityLabel={name ? `Welcome back, ${name}. Open the fridge` : 'Open the fridge'}
-          onPress={onOpen}
-        />
-      )}
-      {/* The welcome animation stops the doors part way and lights the inside itself. */}
-      {showcase ? null : <Glow door={door} />}
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        accessibilityRole="button"
+        accessibilityLabel={name ? `Welcome back, ${name}. Open the fridge` : 'Open the fridge'}
+        onPress={onOpen}
+      />
+      <Glow door={door} />
       {size.w > 0
         ? panels.map((p, i) => (
             <Door
@@ -328,7 +316,6 @@ export function FridgeDoor({
               door={door}
               colour={body}
               size={size}
-              solid={showcase}
               decor={
                 <>
                   {i === 0 ? (
@@ -337,7 +324,7 @@ export function FridgeDoor({
                       <AppText style={[styles.brandText, { color: ink }]}>{appConfig.appName.toUpperCase()}</AppText>
                     </View>
                   ) : null}
-                  {i === hello && !showcase ? (
+                  {i === hello ? (
                     <View style={[styles.greeting, { top: p.h * size.h * (p.y === 0 ? 0.42 : 0.25) }]}>
                       <AppText style={[styles.hello, { color: quiet }]}>{name ? 'Welcome back,' : 'Welcome back'}</AppText>
                       {name ? (
@@ -439,9 +426,7 @@ export function FridgeDoor({
           ) : null}
         </Floating>
       ) : null}
-      {showcase ? null : (
-        <OpenButton door={door} onMeasure={setButton} onAdd={editable && !lifted ? () => setAdding(true) : undefined} />
-      )}
+      <OpenButton door={door} onMeasure={setButton} onAdd={editable && !lifted ? () => setAdding(true) : undefined} />
       {problem ? (
         <View pointerEvents="none" style={[styles.problem, good && styles.news]} accessibilityLiveRegion="polite">
           <AppText style={[styles.problemText, good && styles.newsText]}>{problem}</AppText>
@@ -616,7 +601,6 @@ function Door({
   size,
   decor,
   children,
-  solid = false,
 }: {
   panel: DoorPanel;
   door: SharedValue<number>;
@@ -626,8 +610,6 @@ function Door({
   decor: React.ReactNode;
   /** What can be touched on the door: magnets and the note. */
   children: React.ReactNode;
-  /** Stays fully drawn while it swings (the welcome animation stops part way, with the doors in view). */
-  solid?: boolean;
 }) {
   const sign = panel.hinge === 'right' ? 1 : -1;
   const still = useReducedMotion();
@@ -635,7 +617,7 @@ function Door({
     const p = door.get();
     if (still) return { opacity: 1 - p, transform: [] };
     return {
-      opacity: solid ? 1 : interpolate(p, [0.7, 1], [1, 0], 'clamp'),
+      opacity: interpolate(p, [0.7, 1], [1, 0], 'clamp'),
       transform: [{ perspective: 1100 }, { rotateY: `${sign * OPEN_DEG * p}deg` }],
     };
   });
@@ -867,8 +849,7 @@ function NoteFace({ text }: { text: string | null }) {
 }
 
 const styles = StyleSheet.create({
-  frame: { ...StyleSheet.absoluteFill },
-  clip: { overflow: 'hidden', borderRadius: RADIUS },
+  frame: { ...StyleSheet.absoluteFill, overflow: 'hidden', borderRadius: RADIUS },
   glow: { ...StyleSheet.absoluteFill, borderRadius: RADIUS, backgroundColor: fridgeArt.glow },
   door: {
     position: 'absolute',

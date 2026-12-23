@@ -4,7 +4,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { fridgeStartsOpenAfterIntro } from '@/features/home/door-state';
-import { Intro } from '@/features/welcome/intro';
+import { IntroVideo } from '@/features/welcome/intro-video';
 import { useFonts } from 'expo-font';
 import { Nunito_500Medium, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
 import { JetBrainsMono_600SemiBold } from '@expo-google-fonts/jetbrains-mono';
@@ -19,7 +19,7 @@ import { Button } from '@/components/button';
 
 SplashScreen.preventAutoHideAsync();
 
-// The welcome animation plays once per app start (owner request 2026-12-16), over the app while it loads.
+// An opening video plays once per app start (owner requests 2026-12-16 and 2026-12-23), over the app while it loads.
 
 export default function RootLayout() {
   // Keys must match the family names in packages/ui/src/tokens.ts.
@@ -43,7 +43,7 @@ export default function RootLayout() {
           <RecipesProvider>
             <StatusBar style="dark" />
             <Gate />
-            {intro ? <Intro onDone={() => setIntro(false)} /> : null}
+            {intro ? <IntroVideo onDone={() => setIntro(false)} /> : null}
           </RecipesProvider>
         </StockProvider>
       </HouseholdProvider>
