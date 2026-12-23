@@ -363,8 +363,8 @@ function StockForm({ item }: { item: Item }) {
       {willBeLow ? (
         <View style={styles.alert}>
           <AppText variant="small" color="amber">
-            {item.name} will be at or below your {quantityText(item.lowThreshold, item.dimension, unit)} limit, so it
-            goes on your shopping list.
+            {item.name} will be at or below your {quantityText(item.lowThreshold, item.dimension, unit)} limit
+            {h.autoAddLowStock ? ', so it goes on your shopping list.' : '.'}
           </AppText>
         </View>
       ) : null}

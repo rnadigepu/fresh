@@ -60,7 +60,8 @@ export default function Cook() {
         `${c.item.name} ${quantityText(c.beforeBase, c.item.dimension, unitOf(c.item.id))} to ${quantityText(c.afterBase, c.item.dimension, unitOf(c.item.id))}`,
     )
     .join(', ');
-  const toList = plan.changes.filter((c) => c.becomesLow).map((c) => c.item.name);
+  // Low food joins the shopping list only when the household has that switched on (decision 0026).
+  const toList = h.autoAddLowStock ? plan.changes.filter((c) => c.becomesLow).map((c) => c.item.name) : [];
 
   async function cookedIt() {
     await run();
