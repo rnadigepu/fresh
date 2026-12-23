@@ -62,7 +62,7 @@ ARCHITECTURE.md, SECURITY.md, TESTING.md, RELEASE.md   see each file
 8. **Shopping list:** filled from recipe gaps, and from low stock only when the household switches that on in Settings (off by default, decision 0026); add, tick off, swipe left to delete (a one-time tip shows the swipe); no prices; "I've done the shop" removes ticked items and offers the receipt scan now or later.
 9. **Savings:** money and food saved, weekly rescued chart, recently rescued items.
 10. **Paywall:** one plan, $3.99 a month with a 14-day trial, shown only until store subscriptions exist; then restore purchase, terms, privacy.
-11. **Tour:** three tappable steps (Door, Scan, Cook), skippable.
+11. **Tour:** six slides (Fridge, Scan, Cook, List, Rescued, Fridge Mode), skippable; open it again from + on Home ("Explore the app").
 
 **Reason codes drive the numbers:** Used up feeds savings; Thrown away feeds waste; Correction changes neither.
 
