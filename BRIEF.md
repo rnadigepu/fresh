@@ -1,9 +1,9 @@
-# Fresh: product brief
+# BaoFresh: product brief
 
-Working name: **Fresh** (placeholder; keep the name in one config file so it can change).
+Name: **BaoFresh**, chosen by the owner on 2026-12-24 (decision 0030). It is kept in one config file, `packages/config`.
 
 ## Problem
-People throw out food they already bought because they forget what is in the fridge. Fresh makes the fridge visible, tells people what to cook before it spoils, and keeps the shopping list honest.
+People throw out food they already bought because they forget what is in the fridge. BaoFresh makes the fridge visible, tells people what to cook before it spoils, and keeps the shopping list honest.
 
 ## Core loop (the main product)
 1. **Shop:** scan a receipt, or add items by hand. Items land in the fridge.
