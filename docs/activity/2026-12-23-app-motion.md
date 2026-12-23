@@ -26,4 +26,4 @@
 - Owner reviews the screenshots, then tries it on a phone.
 
 ## PRs
-- https://github.com/rnadigepu/fresh/pull/74 (opening videos). Motion: PR to follow.
+- https://github.com/rnadigepu/fresh/pull/74 (opening videos). https://github.com/rnadigepu/fresh/pull/77 (motion).
