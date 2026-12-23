@@ -10,6 +10,7 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { StepScreen } from '@/components/step-screen';
+import { toast } from '@/components/toast';
 import { TextField } from '@/components/text-field';
 import { useStock } from '@/features/stock/stock';
 import { categories, categoryLabel, unitLabel, type Category } from '@/features/stock/presentation';
@@ -70,6 +71,7 @@ export default function AddItem() {
         expiryDate: expiry,
       });
       router.back();
+      toast(`${name.trim()} is in your fridge`);
     } catch (e) {
       setError((e as Error).message);
     } finally {

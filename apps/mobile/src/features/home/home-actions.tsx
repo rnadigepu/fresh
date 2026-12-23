@@ -2,13 +2,13 @@
 // these two in the dock's place. Fridge, Recipes and Savings move into the + menu on Home.
 // Scan opens a small sheet: Scan fridge, Scan receipt, and Scan barcode shown as "Coming soon" (barcode scan is out
 // of scope for v1 per BRIEF.md and needs a product database; owner chose to show it as coming soon).
-import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, dockShadow, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Tag } from '@/components/bento';
+import { BottomSheet, type SheetHandle } from '@/components/bottom-sheet';
 import { Icon, type IconName } from '@/components/icons';
 import { PressScale } from '@/components/press-scale';
 import { useStock } from '@/features/stock/stock';
@@ -58,22 +58,15 @@ export function HomeButtons() {
 }
 
 function ScanSheet({ onClose }: { onClose: () => void }) {
-  const insets = useSafeAreaInsets();
-  const go = (path: '/scan' | '/receipt') => {
-    onClose();
-    router.push(path);
-  };
+  const sheet = useRef<SheetHandle>(null);
+  const go = (path: '/scan' | '/receipt') => sheet.current?.close(() => router.push(path));
   return (
-    <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
-      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, space.lg) }]} accessibilityViewIsModal>
-        <View style={styles.grabber} />
-        <AppText variant="heading">Scan</AppText>
-        <Option icon="camera" title="Scan fridge" text="Take a photo of the open fridge." onPress={() => go('/scan')} />
-        <Option icon="receipt" title="Scan receipt" text="Add what you bought from a receipt." onPress={() => go('/receipt')} />
-        <Option icon="barcode" title="Scan barcode" text="Add one item from its barcode." soon />
-      </View>
-    </Modal>
+    <BottomSheet ref={sheet} docked onClose={onClose}>
+      <AppText variant="heading">Scan</AppText>
+      <Option icon="camera" title="Scan fridge" text="Take a photo of the open fridge." onPress={() => go('/scan')} />
+      <Option icon="receipt" title="Scan receipt" text="Add what you bought from a receipt." onPress={() => go('/receipt')} />
+      <Option icon="barcode" title="Scan barcode" text="Add one item from its barcode." soon />
+    </BottomSheet>
   );
 }
 
@@ -142,19 +135,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.ink, opacity: 0.45 },
-  sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: colors.background,
-    borderTopLeftRadius: radii.xl,
-    borderTopRightRadius: radii.xl,
-    padding: space.xl,
-    gap: space.md,
-  },
-  grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.bar },
   option: {
     flexDirection: 'row',
     alignItems: 'center',

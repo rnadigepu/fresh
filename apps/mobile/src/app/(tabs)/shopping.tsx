@@ -4,16 +4,19 @@
 // swiped. Anything taken off can be put back with Undo until the app is fully closed. Low-stock food is added only when the household turns that on in Settings (decision 0026).
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { colors, fonts, radii, space } from '@fresh/ui';
 import { AppHeader } from '@/components/app-header';
 import { AppText } from '@/components/app-text';
-import { bento, Card, CheckBox, ListCard, rowStyle } from '@/components/bento';
+import { bento, CheckBox, ListCard, rowStyle } from '@/components/bento';
 import { Button } from '@/components/button';
+import { EmptyState, ListSkeleton, Rise } from '@/components/motion';
 import { SwipeRow } from '@/components/swipe-row';
 import { TextField } from '@/components/text-field';
 import { quantityText } from '@/features/stock/presentation';
+import { tickHaptic } from '@/lib/motion';
 import { markSeen, seenBefore } from '@/lib/once';
 import { useStock, type ShoppingItem } from '@/features/stock/stock';
 
@@ -125,7 +128,7 @@ export default function Shopping() {
         </View>
 
         {lastRemoved ? (
-          <View style={styles.undo} accessibilityLiveRegion="polite">
+          <Animated.View entering={FadeIn.duration(180)} style={styles.undo} accessibilityLiveRegion="polite">
             <AppText variant="small" numberOfLines={1} style={[bento.flex, styles.undoText]}>
               {`${removedWhat} removed`}
             </AppText>
@@ -138,47 +141,49 @@ export default function Shopping() {
             >
               <AppText style={styles.undoLabel}>Undo</AppText>
             </Pressable>
-          </View>
+          </Animated.View>
         ) : null}
 
         {shown.length > 0 ? (
           <ListCard>
             {shown.map((x, i) => (
-              <SwipeRow
-                key={x.id}
-                onDelete={() => save(s.removeShoppingItem(x.id))}
-                hint={tip && i === 0}
-                onHintDone={tipDone}
-              >
-                {(a11y) => (
-                  <Pressable
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: !!x.doneAt }}
-                    accessibilityLabel={`${x.name}, ${source(x)}`}
-                    {...a11y}
-                    onPress={() => save(s.setShoppingDone(x.id, !x.doneAt))}
-                    style={rowStyle(i)}
-                  >
-                    <CheckBox checked={!!x.doneAt} />
-                    <View style={bento.flex}>
-                      <AppText variant="title" color={x.doneAt ? 'muted' : 'ink'} style={x.doneAt && styles.done}>
-                        {x.name}
-                      </AppText>
-                      <AppText variant="mono" color="muted">
-                        {source(x)}
-                      </AppText>
-                    </View>
-                  </Pressable>
-                )}
-              </SwipeRow>
+              <Rise key={x.id} index={i} moves>
+                <SwipeRow
+                  onDelete={() => save(s.removeShoppingItem(x.id))}
+                  hint={tip && i === 0}
+                  onHintDone={tipDone}
+                >
+                  {(a11y) => (
+                    <Pressable
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: !!x.doneAt }}
+                      accessibilityLabel={`${x.name}, ${source(x)}`}
+                      {...a11y}
+                      onPress={() => {
+                        tickHaptic();
+                        save(s.setShoppingDone(x.id, !x.doneAt));
+                      }}
+                      style={rowStyle(i)}
+                    >
+                      <CheckBox checked={!!x.doneAt} />
+                      <View style={bento.flex}>
+                        <AppText variant="title" color={x.doneAt ? 'muted' : 'ink'} style={x.doneAt && styles.done}>
+                          {x.name}
+                        </AppText>
+                        <AppText variant="mono" color="muted">
+                          {source(x)}
+                        </AppText>
+                      </View>
+                    </Pressable>
+                  )}
+                </SwipeRow>
+              </Rise>
             ))}
           </ListCard>
+        ) : s.loading ? (
+          <ListSkeleton rows={4} label="Loading your shopping list" />
         ) : (
-          <Card>
-            <AppText variant="small" color="muted">
-              Nothing to buy.
-            </AppText>
-          </Card>
+          <EmptyState pose="happy" title="Nothing to buy" text="Type an item above, or add what a recipe is missing." />
         )}
         <Button label="I've done the shop" variant="secondary" leftIcon="receipt" onPress={doneShop} />
       </ScrollView>

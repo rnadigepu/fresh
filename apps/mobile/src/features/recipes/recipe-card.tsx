@@ -1,13 +1,14 @@
 // A recipe idea card (Bento design), used on Home and Recipes. The picture is a Pexels stock photo of a similar dish
 // when one was found, otherwise the recipe's food icon. Calories are left out: there is no source for them.
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { haveAndNeed, rescueValueCents, type RankedRecipe, type SearchWarning } from '@fresh/domain';
 import { colors, fonts, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { bento, ListCard, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
+import { PressScale } from '@/components/press-scale';
 import { AllergyWarning, warningLines } from '@/features/recipes/allergy-warning';
 import { CookedSheet } from '@/features/recipes/cooked-sheet';
 import { RecipeArt } from '@/features/recipes/recipe-art';
@@ -49,29 +50,37 @@ export function RecipeCard({
   const { busy, cooked, used, run } = useCook(recipe);
   const [sheetDone, setSheetDone] = useState(false);
   const summary = useSummary(ranked);
+  const open = () => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } });
   const { have, need } = haveAndNeed(ranked.matches);
   return (
     <ListCard>
       {used && !sheetDone ? <CookedSheet used={used} onDone={() => setSheetDone(true)} /> : null}
       {warning ? <AllergyWarning warning={warning} compact /> : null}
-      <Pressable
+      <PressScale
         accessibilityRole="button"
         accessibilityLabel={`${recipe.title}, ${recipe.minutes} minutes. ${warning ? `Not safe for everyone. ${warningLines(warning).join(' ')} ` : ''}${summary}`}
-        onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })}
+        onPress={open}
       >
         <RecipeArt recipe={recipe} height={150} iconSize={104} background={first ? colors.lime : colors.tile}>
           <View style={styles.tag}>
             <Tag text={`${recipe.minutes} min`} tone="ink" />
           </View>
         </RecipeArt>
-      </Pressable>
+      </PressScale>
       <View style={styles.foot}>
-        <View style={bento.flex}>
+        {/* The words open the recipe as well. Screen readers already have it on the picture. */}
+        <PressScale
+          outerStyle={bento.flex}
+          onPress={open}
+          accessible={false}
+          aria-hidden
+          importantForAccessibility="no-hide-descendants"
+        >
           <AppText variant="section">{recipe.title}</AppText>
           <AppText variant="caption" color="muted">
             {summary}
           </AppText>
-        </View>
+        </PressScale>
         <Button
           label={cooked ? 'Updated' : 'I cooked this'}
           variant={cooked ? 'lime' : 'primary'}

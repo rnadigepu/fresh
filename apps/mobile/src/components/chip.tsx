@@ -2,6 +2,7 @@ import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { colors, fonts, fontSizes, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { PressScale } from '@/components/press-scale';
+import { tickHaptic } from '@/lib/motion';
 
 // Filters and single choices turn black; taste chips turn lime.
 type Tone = 'ink' | 'lime';
@@ -22,7 +23,11 @@ export function Chip({ label, selected, onPress, tone = 'ink', accessibilityHint
       accessibilityState={{ checked: selected }}
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
-      onPress={onPress}
+      onPress={() => {
+        tickHaptic();
+        onPress();
+      }}
+      smooth
       style={[styles.chip, selected ? { backgroundColor: on.bg, borderColor: on.bg } : styles.off]}
       pressedStyle={styles.pressed}
     >

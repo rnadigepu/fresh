@@ -1,0 +1,94 @@
+// A short message that says something worked ("Milk updated"), then goes by itself. It never blocks a tap and never
+// asks anything; errors and questions keep their own pop-ups. Call `toast(...)` from anywhere; ToastHost draws it.
+import { useEffect, useSyncExternalStore } from 'react';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, FadeInUp, FadeOut, FadeOutUp, ReduceMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, dockShadow, fonts, radii, space } from '@fresh/ui';
+import { AppText } from '@/components/app-text';
+import { Icon, type IconName } from '@/components/icons';
+import { EASE_OUT, useReducedMotion } from '@/lib/motion';
+
+const SHOW_MS = 2400;
+
+type Message = { id: number; text: string; icon: IconName };
+let current: Message | null = null;
+let count = 0;
+const listeners = new Set<() => void>();
+const set = (m: Message | null) => {
+  current = m;
+  listeners.forEach((l) => l());
+};
+
+export function toast(text: string, icon: IconName = 'check') {
+  count += 1;
+  set({ id: count, text, icon });
+}
+
+export function ToastHost() {
+  const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+  const m = useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => current,
+    () => current,
+  );
+
+  useEffect(() => {
+    if (!m) return;
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(m.text);
+    const t = setTimeout(() => {
+      if (current?.id === m.id) set(null);
+    }, SHOW_MS);
+    return () => clearTimeout(t);
+  }, [m]);
+
+  return (
+    <View style={[styles.host, { top: insets.top + space.sm }]} pointerEvents="none" accessibilityLiveRegion="polite">
+      {m ? (
+        <Animated.View
+          key={m.id}
+          entering={(reduced ? FadeIn : FadeInUp).duration(220).easing(EASE_OUT).reduceMotion(ReduceMotion.Never)}
+          exiting={(reduced ? FadeOut : FadeOutUp).duration(160).reduceMotion(ReduceMotion.Never)}
+          style={styles.toast}
+        >
+          <View style={styles.icon}>
+            <Icon name={m.icon} color={colors.ink} size={16} />
+          </View>
+          <AppText variant="small" color="onInk" style={styles.text} numberOfLines={2}>
+            {m.text}
+          </AppText>
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  host: { position: 'absolute', left: space.xl, right: space.xl, alignItems: 'center', zIndex: 5 },
+  toast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    maxWidth: 420,
+    minHeight: 48,
+    paddingLeft: space.sm,
+    paddingRight: space.lg,
+    paddingVertical: space.sm,
+    borderRadius: radii.pill,
+    backgroundColor: colors.ink,
+    boxShadow: dockShadow,
+  },
+  icon: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.lime,
+  },
+  text: { flexShrink: 1, fontFamily: fonts.bodyBold },
+});

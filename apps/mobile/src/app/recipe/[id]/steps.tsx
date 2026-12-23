@@ -3,17 +3,21 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Vibration, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useKeepAwake } from 'expo-keep-awake';
 import { formatTimer } from '@fresh/domain';
 import { colors, fonts, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { bento, CheckBox, ListCard, RoundButton, rowStyle } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icons';
+import { FillBar } from '@/components/motion';
+import { PressScale } from '@/components/press-scale';
 import { StepScreen } from '@/components/step-screen';
 import { useHousehold } from '@/features/household/household';
 import { useRecipes } from '@/features/recipes/recipes';
 import { CookedSheet } from '@/features/recipes/cooked-sheet';
 import { useCook } from '@/features/recipes/use-cook';
+import { tickHaptic } from '@/lib/motion';
 
 type Timer = { total: number; left: number; endsAt: number | null; label: string };
 
@@ -22,6 +26,7 @@ export default function Steps() {
   const h = useHousehold();
   const recipe = useRecipes().find(id)?.recipe;
   const { busy, cooked, used, run } = useCook(recipe);
+  useKeepAwake(); // the phone lies on the bench while cooking; the steps and timer stay readable
   const [done, setDone] = useState<Set<number>>(new Set());
   const [timer, setTimer] = useState<Timer | null>(null);
 
@@ -89,23 +94,27 @@ export default function Steps() {
     >
       {used ? <CookedSheet used={used} onDone={leave} /> : null}
       <View style={styles.timer}>
-        <View style={bento.flex}>
-          <AppText variant="mono" color="onInkMuted">
-            {t.label}
-          </AppText>
-          <AppText style={styles.clock} accessibilityLabel={`${formatTimer(t.left)} left`}>
-            {formatTimer(t.left)}
-          </AppText>
+        <View style={bento.row}>
+          <View style={bento.flex}>
+            <AppText variant="mono" color="onInkMuted">
+              {t.label}
+            </AppText>
+            <AppText style={styles.clock} accessibilityLabel={`${formatTimer(t.left)} left`}>
+              {formatTimer(t.left)}
+            </AppText>
+          </View>
+          <RoundButton icon="retry" label="Reset timer" tone="panel" onPress={() => setTimer(null)} />
+          <PressScale
+            accessibilityRole="button"
+            haptic
+            onPress={() => (running ? setTimer({ ...t, endsAt: null }) : start(t))}
+            style={styles.start}
+          >
+            <Icon name={running ? 'pause' : 'play'} color={colors.ink} size={16} />
+            <AppText style={styles.startText}>{running ? 'Pause' : 'Start'}</AppText>
+          </PressScale>
         </View>
-        <RoundButton icon="retry" label="Reset timer" tone="panel" onPress={() => setTimer(null)} />
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => (running ? setTimer({ ...t, endsAt: null }) : start(t))}
-          style={styles.start}
-        >
-          <Icon name={running ? 'pause' : 'play'} color={colors.ink} size={16} />
-          <AppText style={styles.startText}>{running ? 'Pause' : 'Start'}</AppText>
-        </Pressable>
+        <FillBar share={t.total > 0 ? t.left / t.total : 0} ms={250} track={colors.panelRaised} fill={colors.lime} />
       </View>
 
       <View style={bento.between}>
@@ -114,6 +123,7 @@ export default function Steps() {
         </AppText>
         <AppText variant="mono" color="success">{`${done.size} / ${recipe.steps.length} done`}</AppText>
       </View>
+      <FillBar share={recipe.steps.length ? done.size / recipe.steps.length : 0} track={colors.border} fill={colors.ink} />
 
       <ListCard>
         {recipe.steps.map((step, i) => {
@@ -124,13 +134,14 @@ export default function Steps() {
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: ticked }}
                 accessibilityLabel={`Step ${i + 1}, ${step.title}. ${step.text}`}
-                onPress={() =>
+                onPress={() => {
+                  tickHaptic();
                   setDone((d) => {
                     const next = new Set(d);
                     if (!next.delete(i)) next.add(i);
                     return next;
-                  })
-                }
+                  });
+                }}
                 style={styles.tick}
               >
                 <CheckBox checked={ticked} />
@@ -171,9 +182,7 @@ export default function Steps() {
 
 const styles = StyleSheet.create({
   timer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
+    gap: space.md,
     backgroundColor: colors.ink,
     borderRadius: radii.xl,
     padding: space.lg,

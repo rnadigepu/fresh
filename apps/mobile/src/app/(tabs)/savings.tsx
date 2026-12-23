@@ -14,14 +14,16 @@ import {
   weeklyRescued,
 } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
-import { colors, fonts, radii, space } from '@fresh/ui';
+import { colors, fonts, space } from '@fresh/ui';
 import { AppHeader } from '@/components/app-header';
 import { AppText } from '@/components/app-text';
 import { bento, Card, ListCard, rowStyle, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
+import { GrowBar, Rise } from '@/components/motion';
 import { useSavingsData } from '@/features/savings/savings';
 import { formatMoney } from '@/features/stock/presentation';
 import { fromLocalDate, localToday } from '@/lib/dates';
+import { useCountTo } from '@/lib/motion';
 
 export default function Savings() {
   const d = useSavingsData();
@@ -39,6 +41,7 @@ export default function Savings() {
   const recent = useMemo(() => recentRescues(d.entries, d.items), [d.entries, d.items]);
   const rescued = rescuedCount(d.entries, monthStart, today);
   const max = Math.max(...weeks, 1);
+  const savedCents = Math.round(useCountTo(month.saved.cents));
   const now = fromLocalDate(today);
   const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleDateString(appConfig.money.locale, {
     month: 'short',
@@ -73,8 +76,11 @@ export default function Savings() {
           <AppText variant="mono" color="onInkMuted">
             Saved this month
           </AppText>
-          <AppText style={styles.big} color="onInk" numberOfLines={1} adjustsFontSizeToFit>
-            {month.saved.cents > 0 ? `~${formatMoney(month.saved.cents)}` : '—'}
+          <AppText
+            style={styles.big}
+            accessibilityLabel={month.saved.cents > 0 ? `About ${formatMoney(month.saved.cents)}` : 'Nothing yet'}
+            color="onInk" numberOfLines={1} adjustsFontSizeToFit>
+            {month.saved.cents > 0 ? `~${formatMoney(savedCents)}` : '—'}
           </AppText>
           <View style={bento.between}>
             <AppText variant="mono" color="lime">{`~${formatMoney(year.cents)} YTD`}</AppText>
@@ -104,14 +110,10 @@ export default function Savings() {
                   accessibilityLabel={`Week ${i + 1}: ${cents ? `about ${formatMoney(cents)} rescued` : 'nothing rescued'}`}
                 >
                   <View style={styles.track}>
-                    <View
-                      style={[
-                        styles.bar,
-                        {
-                          backgroundColor: last ? colors.ink : colors.bar,
-                          height: `${Math.max((cents / max) * 100, 8)}%`,
-                        },
-                      ]}
+                    <GrowBar
+                      index={i}
+                      share={Math.max(cents / max, 0.08)}
+                      style={{ backgroundColor: last ? colors.ink : colors.bar }}
                     />
                   </View>
                   <AppText variant="mono" color={last ? 'ink' : 'muted'}>{`W${i + 1}`}</AppText>
@@ -133,7 +135,7 @@ export default function Savings() {
         {recent.length ? (
           <ListCard>
             {recent.map((r, i) => (
-              <View key={`${r.itemId}-${r.date}-${i}`} style={rowStyle(i)}>
+              <Rise key={`${r.itemId}-${r.date}-${i}`} index={i} style={rowStyle(i)}>
                 <View style={bento.flex}>
                   <AppText variant="title">{d.items.find((x) => x.id === r.itemId)?.name ?? ''}</AppText>
                   <AppText variant="mono" color="muted">
@@ -141,7 +143,7 @@ export default function Savings() {
                   </AppText>
                 </View>
                 {r.cents ? <Tag text={`+~${formatMoney(r.cents)}`} tone="lime" /> : null}
-              </View>
+              </Rise>
             ))}
           </ListCard>
         ) : (
@@ -171,6 +173,5 @@ const styles = StyleSheet.create({
   big: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 48, marginVertical: space.sm },
   bars: { flexDirection: 'row', gap: space.md },
   col: { flex: 1, alignItems: 'center', gap: space.sm },
-  track: { height: 80, width: '100%', justifyContent: 'flex-end' },
-  bar: { width: '100%', borderRadius: radii.sm },
+  track: { height: 80, width: '100%' },
 });

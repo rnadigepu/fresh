@@ -2,12 +2,13 @@
 // then how much (portionChoices in @fresh/domain), and for the bin a final "Are you sure?". All of it takes the food
 // off the list; part of it lowers the amount. Both go through the ledger, so savings and waste stay right.
 // A sheet inside the app rather than the phone's own pop-up, so it looks the same everywhere.
-import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
 import { portionChoices } from '@fresh/domain';
-import { colors, radii, space } from '@fresh/ui';
+import { colors } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { BottomSheet, type SheetHandle } from '@/components/bottom-sheet';
 import { Button } from '@/components/button';
+import { toast } from '@/components/toast';
 import { quantityText } from '@/features/stock/presentation';
 import { useStock, type Item } from '@/features/stock/stock';
 import { successHaptic } from '@/lib/motion';
@@ -19,6 +20,7 @@ const partLabel = { all: 'All of it', half: 'Half', quarter: 'A quarter', one: '
 
 export function BinSheet({ item, onClose }: { item: Item; onClose: () => void }) {
   const s = useStock();
+  const sheet = useRef<SheetHandle>(null);
   const [step, setStep] = useState<Step>({ at: 'menu' });
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -28,10 +30,15 @@ export function BinSheet({ item, onClose }: { item: Item; onClose: () => void })
     setBusy(true);
     setProblem(null);
     try {
-      if (base >= item.balance) await s.removeItem(item.id, reason);
+      const all = base >= item.balance;
+      const binned = reason === 'thrown_away';
+      const what = all ? item.name : `${amount(base)} of ${item.name}`; // some may be left, so say how much went
+      if (all) await s.removeItem(item.id, reason);
       else await s.recordChange(item.id, -base, reason);
       successHaptic();
-      onClose();
+      sheet.current?.close(() =>
+        toast(`${what} ${binned ? 'binned' : all ? 'used up' : 'used'}`, binned ? 'trash' : 'check'),
+      );
     } catch (e) {
       setProblem((e as Error).message);
       setBusy(false);
@@ -93,31 +100,14 @@ export function BinSheet({ item, onClose }: { item: Item; onClose: () => void })
   }
 
   return (
-    <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={busy ? undefined : onClose} accessibilityLabel="Close" />
-      <View style={styles.sheet} accessibilityViewIsModal>
-        {body}
-        {problem ? (
-          <AppText variant="small" style={{ color: colors.danger }}>
-            {problem}
-          </AppText>
-        ) : null}
-        <Button label="Cancel" variant="text" disabled={busy} onPress={onClose} />
-      </View>
-    </Modal>
+    <BottomSheet ref={sheet} locked={busy} onClose={onClose}>
+      {body}
+      {problem ? (
+        <AppText variant="small" style={{ color: colors.danger }}>
+          {problem}
+        </AppText>
+      ) : null}
+      <Button label="Cancel" variant="text" disabled={busy} onPress={() => sheet.current?.close()} />
+    </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.ink, opacity: 0.45 },
-  sheet: {
-    position: 'absolute',
-    left: space.md,
-    right: space.md,
-    bottom: space.xl,
-    gap: space.sm,
-    padding: space.xl,
-    borderRadius: radii.xl,
-    backgroundColor: colors.surface,
-  },
-});

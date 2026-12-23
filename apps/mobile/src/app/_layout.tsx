@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { fridgeStartsOpenAfterIntro } from '@/features/home/door-state';
 import { IntroVideo } from '@/features/welcome/intro-video';
+import { LeaveCover } from '@/features/welcome/leave-cover';
 import { useFonts } from 'expo-font';
 import { Nunito_500Medium, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
 import { JetBrainsMono_600SemiBold } from '@expo-google-fonts/jetbrains-mono';
@@ -16,6 +17,7 @@ import { StockProvider } from '@/features/stock/stock';
 import { RecipesProvider } from '@/features/recipes/recipes';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { ToastHost } from '@/components/toast';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -43,6 +45,7 @@ export default function RootLayout() {
           <RecipesProvider>
             <StatusBar style="dark" />
             <Gate />
+            <ToastHost />
             {intro ? <IntroVideo onDone={() => setIntro(false)} /> : null}
           </RecipesProvider>
         </StockProvider>
@@ -88,42 +91,45 @@ function Gate() {
   const person = signedIn && !anonymous && household.step === 'done' && !household.isScreen;
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-      <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-      <Stack.Protected guard={pairing}>
-        <Stack.Screen name="pair-screen" />
-      </Stack.Protected>
-      <Stack.Protected guard={onboarding}>
-        <Stack.Screen name="(onboarding)" />
-      </Stack.Protected>
-      <Stack.Protected guard={person}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="settings" />
-        <Stack.Screen name="edit-safety" />
-        <Stack.Screen name="edit-tastes" />
-        <Stack.Screen name="fridge-look" />
-        <Stack.Screen name="fridge-style" />
-      </Stack.Protected>
-      {/* First here, so a paired fridge screen opens on it. A person's phone opens it as Fridge Mode. */}
-      <Stack.Protected guard={person || screen}>
-        <Stack.Screen name="fridge-screen" />
-        <Stack.Screen name="fridge-scan" options={{ presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="receipt" options={{ presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="add-item" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="stock/[itemId]" />
-        <Stack.Screen name="recipe/[id]/index" />
-        <Stack.Screen name="recipe/[id]/steps" />
-      </Stack.Protected>
-      <Stack.Protected guard={screen}>
-        <Stack.Screen name="fridge-list" />
-        <Stack.Screen name="screen-shopping" />
-      </Stack.Protected>
-      <Stack.Screen name="tour" />
-    </Stack>
+    <>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+        <Stack.Protected guard={pairing}>
+          <Stack.Screen name="pair-screen" />
+        </Stack.Protected>
+        <Stack.Protected guard={onboarding}>
+          <Stack.Screen name="(onboarding)" />
+        </Stack.Protected>
+        <Stack.Protected guard={person}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="edit-safety" />
+          <Stack.Screen name="edit-tastes" />
+          <Stack.Screen name="fridge-look" />
+          <Stack.Screen name="fridge-style" />
+        </Stack.Protected>
+        {/* First here, so a paired fridge screen opens on it. A person's phone opens it as Fridge Mode. */}
+        <Stack.Protected guard={person || screen}>
+          <Stack.Screen name="fridge-screen" options={{ animation: 'fade' }} />
+          <Stack.Screen name="fridge-scan" options={{ presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="receipt" options={{ presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="add-item" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="stock/[itemId]" />
+          <Stack.Screen name="recipe/[id]/index" />
+          <Stack.Screen name="recipe/[id]/steps" />
+        </Stack.Protected>
+        <Stack.Protected guard={screen}>
+          <Stack.Screen name="fridge-list" />
+          <Stack.Screen name="screen-shopping" />
+        </Stack.Protected>
+        <Stack.Screen name="tour" options={{ animation: 'fade' }} />
+      </Stack>
+      {screen ? null : <LeaveCover />}
+    </>
   );
 }
 

@@ -1,10 +1,12 @@
 // Shared pieces of the Bento Electric look: cards, tags, round icon buttons, checkboxes and choices.
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { colors, fonts, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Icon, type IconName } from '@/components/icons';
 import { PressScale } from '@/components/press-scale';
+import { EASE_OUT, tickHaptic, useReducedMotion } from '@/lib/motion';
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.card, style]}>{children}</View>;
@@ -95,9 +97,21 @@ export function RoundButton({
 
 /** Rounded checkbox square. Decorative: the row around it is the control. */
 export function CheckBox({ checked }: { checked: boolean }) {
+  const reduced = useReducedMotion();
+  const on = useSharedValue(checked ? 1 : 0);
+  useEffect(() => {
+    on.set(withTiming(checked ? 1 : 0, { duration: 160, easing: EASE_OUT }));
+  }, [checked, on]);
+  // The dark square and its tick grow into the box together.
+  const fill = useAnimatedStyle(() => ({
+    opacity: on.get(),
+    transform: [{ scale: reduced ? 1 : 0.6 + 0.4 * on.get() }],
+  }));
   return (
-    <View aria-hidden style={[styles.box, checked && styles.boxOn]}>
-      {checked ? <Icon name="check" color={colors.onInk} size={14} /> : null}
+    <View aria-hidden style={styles.box}>
+      <Animated.View style={[styles.boxOn, fill]}>
+        <Icon name="check" color={colors.onInk} size={14} />
+      </Animated.View>
     </View>
   );
 }
@@ -119,11 +133,15 @@ export function Choice({
   role?: 'checkbox' | 'radio';
 }) {
   return (
-    <Pressable
+    <PressScale
       accessibilityRole={role}
       accessibilityState={{ checked: selected }}
       accessibilityLabel={detail ? `${label}, ${detail}` : label}
-      onPress={onPress}
+      onPress={() => {
+        tickHaptic();
+        onPress();
+      }}
+      smooth
       style={[styles.choice, selected && styles.choiceOn]}
     >
       {icon ? <Icon name={icon} color={selected ? colors.lime : colors.muted} size={20} /> : null}
@@ -138,7 +156,7 @@ export function Choice({
       {icon ? null : (
         <Icon name={selected ? 'checkCircle' : 'circle'} color={selected ? colors.lime : colors.outline} size={20} />
       )}
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -205,7 +223,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.surface,
   },
-  boxOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  boxOn: {
+    position: 'absolute',
+    top: -1.5,
+    left: -1.5,
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    backgroundColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   choice: {
     flexDirection: 'row',
     alignItems: 'center',

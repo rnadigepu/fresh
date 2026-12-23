@@ -13,6 +13,7 @@ import { AppText } from '@/components/app-text';
 import { bento, Card, RoundButton } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { EmptyState, Rise } from '@/components/motion';
 import { TextField } from '@/components/text-field';
 import { useHousehold } from '@/features/household/household';
 import { CookingLoader } from '@/features/recipes/cooking-loader';
@@ -122,13 +123,12 @@ export default function Recipes() {
             </ScrollView>
 
             {status === 'empty_fridge' ? (
-              <Card>
-                <AppText variant="section">Your fridge is empty</AppText>
-                <AppText variant="small" color="muted">
-                  Scan your fridge or add a few items, and recipe ideas appear here.
-                </AppText>
+              <EmptyState
+                title="Your fridge is empty"
+                text="Scan your fridge or add a few items, and recipe ideas appear here."
+              >
                 <Button label="Scan fridge" leftIcon="camera" onPress={() => router.push('/scan')} />
-              </Card>
+              </EmptyState>
             ) : null}
             {status === 'loading' && ranked.length === 0 ? (
               <CookingLoader
@@ -155,13 +155,14 @@ export default function Recipes() {
             ) : null}
 
             {ranked.map((x, i) => (
-              <RecipeCard
-                key={x.recipe.id}
-                ranked={x}
-                first={i === 0}
-                lists={!!searching}
-                warning={searching ? r.find(x.recipe.id)?.warning : null}
-              />
+              <Rise key={x.recipe.id} index={i} moves>
+                <RecipeCard
+                  ranked={x}
+                  first={i === 0}
+                  lists={!!searching}
+                  warning={searching ? r.find(x.recipe.id)?.warning : null}
+                />
+              </Rise>
             ))}
             {status === 'ready' && ranked.length === 0 ? (
               <AppText variant="small" color="muted">
