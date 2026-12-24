@@ -15,5 +15,17 @@ Date: 2026-12-24. Status: accepted (owner: "Yes, BaoFresh is the app name").
 
 ## Consequences
 - The name under the app icon changes only with a new build.
-- **Not checked:** whether BaoFresh is free to use in the App Store, on Google Play, as a trademark or as a web address.
-  Check before paying for a logo or an address, and before publishing.
+- Use the full name in the stores. "Bao" alone is crowded.
+- A trademark professional should confirm the name before money is spent on branding, and before publishing.
+
+## Name check, 2026-12-24 (a quick search, not legal advice)
+- **US trademarks (official USPTO search):** no result for "baofresh", live or dead. Live results for "bao" in the
+  software classes (91 in class 9, 19 in class 42): none was listed as a fridge, recipe or food-tracking app. The list
+  shortens each description, so the full wording was not read.
+- **App Store (US, UK, Canada):** no app called BaoFresh in the top results. The closest clash is "Bao: AI Calorie
+  Tracker & Pet", a food app with its own character called Bao.
+- **Google Play:** a note-taking app, Fexnora, has "baofresh" in its app ID. Its page could not be read.
+- **Other use:** BaoFresh is a brand of industrial water chillers sold in Mexico.
+- **Web addresses:** baofresh.com is taken and leads to a reseller. baofresh.app and baofresh.net had no registration on
+  record; price and whether they can be bought were not checked.
+- **Not covered:** trademarks outside the US, and unregistered names.

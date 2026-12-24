@@ -1,6 +1,6 @@
 # Store listings (drafts)
 
-> The app is called **BaoFresh** (decision 0030; whether the name is free to use is not checked yet). Check every length limit and policy in App Store Connect and the
+> The app is called **BaoFresh** (decision 0030; a quick name check is in that note; a professional check is still to do). Check every length limit and policy in App Store Connect and the
 > Google Play Console when submitting: limits change. No medical claims; calories and savings are estimates.
 
 ## Shared copy
