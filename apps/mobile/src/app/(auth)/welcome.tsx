@@ -1,6 +1,7 @@
 // Welcome, after the welcome video (owner request 2026-12-16): the panda mascot waves at the top, then Log in and
-// Sign up. Both open the same email step, since one email code covers a new or returning person. The tour and
-// Fridge Mode stay as quieter links. The earlier Bento cards were dropped for this simpler page.
+// Sign up. Both open the same email step, since one email code covers a new or returning person; the button picks
+// which side of its Log in | Sign up pill shows (decision 0028). Bubbles drift behind. The tour and Fridge Mode stay
+// as quieter links.
 import { useEffect } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,6 +12,7 @@ import { space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { bento } from '@/components/bento';
 import { Button } from '@/components/button';
+import { Bubbles } from '@/features/welcome/bubbles';
 import { EASE_OUT, useReducedMotion } from '@/lib/motion';
 
 const PANDA = require('../../../assets/mascot/panda-wave.png');
@@ -31,6 +33,7 @@ export default function Welcome() {
   const hello = useHello();
   return (
     <SafeAreaView style={bento.screen} edges={['top', 'bottom']}>
+      <Bubbles />
       <ScrollView contentContainerStyle={styles.content}>
         <Animated.View style={[styles.mascot, hello]}>
           <Image
@@ -52,8 +55,12 @@ export default function Welcome() {
         </View>
 
         <View style={styles.actions}>
-          <Button label="Log in" onPress={() => router.push('/sign-in')} />
-          <Button label="Sign up" variant="lime" icon="forward" onPress={() => router.push('/sign-in')} />
+          <Button label="Log in" onPress={() => router.push({ pathname: '/sign-in', params: { mode: 'login' } })} />
+          <Button
+            label="Sign up" variant="lime"
+            icon="forward"
+            onPress={() => router.push({ pathname: '/sign-in', params: { mode: 'signup' } })}
+          />
           <Button label="Take interactive tour" variant="text" leftIcon="play" onPress={() => router.push('/tour')} />
           <Button
             label="Use this phone as a fridge screen"
@@ -69,7 +76,8 @@ export default function Welcome() {
 const styles = StyleSheet.create({
   content: { flexGrow: 1, justifyContent: 'center', padding: space.xl, gap: space.xl },
   mascot: { alignItems: 'center' },
-  panda: { width: 200, height: 215 },
+  // The pose pictures are 440 x 420.
+  panda: { width: 200, height: 191 },
   heads: { gap: space.sm },
   center: { textAlign: 'center' },
   actions: { gap: space.sm },

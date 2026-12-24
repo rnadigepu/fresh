@@ -19,7 +19,7 @@ import { Button } from '@/components/button';
 
 SplashScreen.preventAutoHideAsync();
 
-// The welcome video plays once per app start (owner request 2026-12-16), over the app while it loads.
+// An opening video plays once per app start (owner requests 2026-12-16 and 2026-12-23), over the app while it loads.
 
 export default function RootLayout() {
   // Keys must match the family names in packages/ui/src/tokens.ts.

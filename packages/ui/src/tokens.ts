@@ -52,6 +52,9 @@ export const fridgeArt = {
   shine: '#FFFFFF', // the soft highlight down each door's edge
 } as const;
 
+// The opening videos' own turquoise (decision 0028), a touch greener than the app's, so no edge shows around them.
+export const introArt = { background: '#3CDDCF' } as const;
+
 // Word magnets people make for the fridge door (decision 0027), one per MAGNET_COLOURS key in packages/domain.
 // Bright like toy fridge letters, yet light enough that ink text reads on every one (WCAG 4.5:1).
 export const magnetColours = {

@@ -295,6 +295,8 @@ export function FridgeDoor({
 
   return (
     <View
+      // The swinging doors stay inside the fridge: in perspective their free edges grow and poked out below it
+      // (owner report 2026-12-21).
       style={styles.frame}
       onLayout={(e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
@@ -849,7 +851,7 @@ function NoteFace({ text }: { text: string | null }) {
 }
 
 const styles = StyleSheet.create({
-  frame: { ...StyleSheet.absoluteFill },
+  frame: { ...StyleSheet.absoluteFill, overflow: 'hidden', borderRadius: RADIUS },
   glow: { ...StyleSheet.absoluteFill, borderRadius: RADIUS, backgroundColor: fridgeArt.glow },
   door: {
     position: 'absolute',

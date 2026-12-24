@@ -27,6 +27,8 @@ type Props = {
   footer?: ReactNode;
   onBack?: (() => void) | null; // null hides the back button
   backIcon?: 'back' | 'close';
+  /** Decoration drawn behind everything, such as the drifting bubbles on the sign-in screens. */
+  backdrop?: ReactNode;
 };
 
 export function StepScreen(p: Props) {
@@ -35,6 +37,7 @@ export function StepScreen(p: Props) {
   const back = p.onBack === undefined ? (canGoBack ? () => router.back() : null) : p.onBack;
   return (
     <SafeAreaView style={bento.screen} edges={['top', 'bottom']}>
+      {p.backdrop}
       <KeyboardAvoidingView style={bento.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
           {back ? (
