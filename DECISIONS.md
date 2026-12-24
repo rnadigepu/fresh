@@ -42,7 +42,7 @@
 | 38 | One motion style across the whole app, a six-slide tour, and a sleeping panda when you leave the app. Built from what is already installed; fades only under Reduce Motion | Owner request 2026-12-23. See `docs/decisions/0029-app-motion.md` |
 
 ## Open questions (do not guess; ask the owner)
-- Final app name.
+- ~~Final app name.~~ Decided 2026-12-24: **BaoFresh**. See `docs/decisions/0030-app-name.md`. A quick name check found no US trademark for it; still open: a professional check, and other countries.
 - Free-tier limits, and confirming $3.99 before purchases are switched on.
 - Nutrition data source for calories (needs a licensed or open database).
 - Which store or grocer partners, if any.

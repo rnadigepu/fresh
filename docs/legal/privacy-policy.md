@@ -1,4 +1,4 @@
-# Fresh privacy policy
+# BaoFresh privacy policy
 
 > **DRAFT for legal review.** Written from what the app actually stores as of December 2026 (see "How this was
 > written" at the end). Replace every `[PLACEHOLDER]` and have a lawyer check it for each country you launch in
@@ -8,7 +8,7 @@ Effective date: [EFFECTIVE DATE]
 Who we are: [COMPANY NAME], [ADDRESS]. Contact: [SUPPORT EMAIL].
 
 ## The short version
-- Fresh keeps track of the food in your household's fridge, suggests recipes and shows what you saved.
+- BaoFresh keeps track of the food in your household's fridge, suggests recipes and shows what you saved.
 - We collect only what the app needs to do that. We do not sell your data, show ads or track you across other apps.
 - Photos you scan are read once and never stored. If you add a photo of your fridge's front, only small cut-outs of
   your magnets are kept, privately, for your household.
@@ -37,7 +37,7 @@ We do not collect your location, contacts, advertising identifiers or browsing h
 or crash-reporting tool in the app yet; if we add one we will update this policy first.
 
 ## AI processing
-Fresh uses Claude, an AI model by Anthropic, to:
+BaoFresh uses Claude, an AI model by Anthropic, to:
 - read fridge and receipt photos,
 - suggest recipes from your fridge,
 - estimate typical prices for food without a receipt price.
@@ -54,7 +54,7 @@ phone loads it from Pexels' image server, which sees your device's internet addr
 [VERIFY with legal: Pexels terms and privacy policy.]
 
 Recipe suggestions are always checked by our own safety filter as well, but **always check labels for allergens**.
-Fresh is not medical advice. Calories and savings are estimates.
+BaoFresh is not medical advice. Calories and savings are estimates.
 
 ## Where your data is stored
 - Database and sign-in: Supabase, in the Sydney (Australia) region. [VERIFY: production project region.]
@@ -77,7 +77,7 @@ Fresh is not medical advice. Calories and savings are estimates.
 - Australia: you can complain to the Office of the Australian Information Commissioner (OAIC) if you are not happy with our answer. [Legal: add other regions as needed.]
 
 ## Children
-Fresh accounts are for adults ([MINIMUM AGE, for example 16 or 18]). An adult can add children to the household
+BaoFresh accounts are for adults ([MINIMUM AGE, for example 16 or 18]). An adult can add children to the household
 without an account so their allergies are respected; the adult is responsible for that information.
 
 ## Security

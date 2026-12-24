@@ -2,7 +2,7 @@
 // Values marked OWNER DECISION are placeholders; Claude Code must ask the owner before changing them.
 
 export const appConfig = {
-  appName: 'Fresh', // OWNER DECISION: final name not chosen
+  appName: 'BaoFresh', // chosen by the owner 2026-12-24 (decision 0030)
   supportEmail: 'support@example.com', // OWNER DECISION
 
   stock: {
