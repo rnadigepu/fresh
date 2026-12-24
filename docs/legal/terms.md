@@ -1,4 +1,4 @@
-# Fresh terms of use
+# BaoFresh terms of use
 
 > **DRAFT for legal review.** Replace every `[PLACEHOLDER]`. Australian Consumer Law guarantees cannot be excluded;
 > a lawyer must check the limits of liability and the subscription terms. Not legal advice.
@@ -6,10 +6,10 @@
 Effective date: [EFFECTIVE DATE]
 These terms are between you and [COMPANY NAME] ("we"). Contact: [SUPPORT EMAIL].
 
-## 1. Using Fresh
+## 1. Using BaoFresh
 - You must be at least [MINIMUM AGE] to create an account.
 - Keep your sign-in email secure. You are responsible for activity in your account.
-- Use Fresh for your own household. Do not misuse it: no scraping, overloading, reverse engineering or trying to reach other households' data.
+- Use BaoFresh for your own household. Do not misuse it: no scraping, overloading, reverse engineering or trying to reach other households' data.
 
 ## 2. Households
 - You can invite people to your household. Everyone in a household can see and change its fridge, shopping list and shared settings.
@@ -17,8 +17,8 @@ These terms are between you and [COMPANY NAME] ("we"). Contact: [SUPPORT EMAIL].
 - When the owner leaves, ownership passes to the next member.
 
 ## 3. Food safety, health and estimates
-- Fresh is a helper, not a safety guarantee. Recipe suggestions are filtered against the allergies, foods to avoid and diets you enter, but ingredients and products vary. **Always read product labels and use your own judgement**, especially with allergies.
-- Fresh is not medical or dietary advice and does not diagnose or treat any condition.
+- BaoFresh is a helper, not a safety guarantee. Recipe suggestions are filtered against the allergies, foods to avoid and diets you enter, but ingredients and products vary. **Always read product labels and use your own judgement**, especially with allergies.
+- BaoFresh is not medical or dietary advice and does not diagnose or treat any condition.
 - Calories, prices and savings are estimates. Expiry dates read from photos or estimated by food type may be wrong: check the packaging.
 - AI may misread photos or suggest something unsuitable. You confirm every scan before it is saved.
 
@@ -29,11 +29,11 @@ These terms are between you and [COMPANY NAME] ("we"). Contact: [SUPPORT EMAIL].
 - Refunds follow the store's policy and your rights under consumer law.
 
 ## 5. Your content
-You own the data you put into Fresh. You give us permission to store and process it only to run the app for you,
+You own the data you put into BaoFresh. You give us permission to store and process it only to run the app for you,
 as described in the privacy policy.
 
 ## 6. Availability and changes
-We work to keep Fresh running but cannot promise it is always available or error-free. We may change or stop
+We work to keep BaoFresh running but cannot promise it is always available or error-free. We may change or stop
 features. We will give notice in the app before changes that reduce what a paid plan includes.
 
 ## 7. Ending your account

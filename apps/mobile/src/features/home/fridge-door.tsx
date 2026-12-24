@@ -319,7 +319,9 @@ export function FridgeDoor({
                   {i === 0 ? (
                     <View style={styles.brand}>
                       <View style={styles.brandDot} />
-                      <AppText style={[styles.brandText, { color: ink }]}>{appConfig.appName.toUpperCase()}</AppText>
+                      <AppText style={[styles.brandText, p.w < 1 && styles.brandTextNarrow, { color: ink }]}>
+                        {appConfig.appName.toUpperCase()}
+                      </AppText>
                     </View>
                   ) : null}
                   {i === hello ? (
@@ -877,6 +879,7 @@ const styles = StyleSheet.create({
     borderColor: fridgeArt.outline,
   },
   brandText: { fontFamily: fonts.heading, fontSize: 18, letterSpacing: 3 },
+  brandTextNarrow: { fontSize: 14, letterSpacing: 1 },
   greeting: { position: 'absolute', left: space.xl, right: 56, gap: space.xs },
   hello: { fontFamily: fonts.body, fontSize: 18, lineHeight: 24 },
   name: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 44, letterSpacing: -0.8 },

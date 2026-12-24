@@ -1,4 +1,4 @@
-# Fresh: design
+# BaoFresh: design
 
 Design source of truth: **Fresh Splash**, a turquoise, rounded, playful theme chosen by the owner on 2026-12-17
 (`docs/decisions/0023-fresh-splash-theme.md`), in the style of the Waterllama app the owner pointed to (style only:

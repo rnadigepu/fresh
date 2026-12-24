@@ -2,7 +2,7 @@ import type { ExpoConfig } from 'expo/config';
 import { appConfig } from '@fresh/config';
 import { colors } from '@fresh/ui';
 
-// App name comes from packages/config (OWNER DECISION: final name not chosen).
+// App name comes from packages/config (decision 0030). The slug and scheme stay "fresh" so updates and links keep working.
 // Bundle identifiers are added once the owner chooses them.
 const config: ExpoConfig = {
   name: appConfig.appName,

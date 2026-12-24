@@ -40,7 +40,7 @@
 | 36 | People add their own fridge magnets from a + on the Home door: food stickers, word magnets, or a photo kept only as a small cut-out in private household storage. Up to 12. The same sheet puts back hidden widgets | Owner choice 2026-12-20. See `docs/decisions/0027-custom-fridge-magnets.md` |
 
 ## Open questions (do not guess; ask the owner)
-- Final app name.
+- ~~Final app name.~~ Decided 2026-12-24: **BaoFresh**. See `docs/decisions/0030-app-name.md`. A quick name check found no US trademark for it; still open: a professional check, and other countries.
 - Free-tier limits, and confirming $3.99 before purchases are switched on.
 - Nutrition data source for calories (needs a licensed or open database).
 - Which store or grocer partners, if any.
