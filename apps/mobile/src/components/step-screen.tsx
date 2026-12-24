@@ -1,12 +1,13 @@
 // Layout shared by sign-up steps and detail screens: round back button, "STEP 02 / 04" with a progress bar or a
 // centred title, scrolling content, and a footer with the main action.
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useCanGoBack } from 'expo-router';
-import { colors, minTouchTarget, radii, space } from '@fresh/ui';
+import { colors, minTouchTarget, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { bento, RoundButton } from '@/components/bento';
+import { FillBar } from '@/components/motion';
 
 const STEPS = 5;
 
@@ -74,7 +75,9 @@ export function StepScreen(p: Props) {
             accessibilityValue={{ min: 1, max: STEPS, now: step }}
           >
             {Array.from({ length: STEPS }, (_, i) => (
-              <View key={i} style={[styles.seg, { backgroundColor: i < step ? colors.ink : colors.border }]} />
+              <View key={i} style={styles.seg}>
+                <Segment on={i < step} fresh={i === step - 1} />
+              </View>
             ))}
           </View>
         ) : null}
@@ -98,6 +101,16 @@ export function StepScreen(p: Props) {
   );
 }
 
+/** One piece of the progress bar. The newest piece fills as the step opens. */
+function Segment({ on, fresh }: { on: boolean; fresh: boolean }) {
+  const [share, setShare] = useState(on && !fresh ? 1 : 0);
+  useEffect(() => {
+    const t = setTimeout(() => setShare(on ? 1 : 0), fresh ? 200 : 0);
+    return () => clearTimeout(t);
+  }, [on, fresh]);
+  return <FillBar share={share} ms={420} track={colors.border} fill={colors.ink} />;
+}
+
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
@@ -110,7 +123,7 @@ const styles = StyleSheet.create({
   center: { flex: 1 },
   centerText: { textAlign: 'center' },
   progress: { flexDirection: 'row', gap: space.xs, paddingHorizontal: space.xl, paddingBottom: space.md },
-  seg: { flex: 1, height: 6, borderRadius: radii.pill },
+  seg: { flex: 1 },
   content: { paddingHorizontal: space.xl, paddingTop: space.xs, gap: space.lg, paddingBottom: space.xxl },
   heads: { gap: space.xs },
   footer: { paddingHorizontal: space.xl, paddingBottom: space.md, paddingTop: space.sm, gap: space.xs },

@@ -10,6 +10,7 @@ import { AppText } from '@/components/app-text';
 import { bento, Card, ListCard, rowStyle, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
 import { StepScreen } from '@/components/step-screen';
+import { toast } from '@/components/toast';
 import { useHousehold } from '@/features/household/household';
 import { amountText, stockNote } from '@/features/recipes/presentation';
 import { RecipeArt } from '@/features/recipes/recipe-art';
@@ -60,7 +61,8 @@ export default function Cook() {
         `${c.item.name} ${quantityText(c.beforeBase, c.item.dimension, unitOf(c.item.id))} to ${quantityText(c.afterBase, c.item.dimension, unitOf(c.item.id))}`,
     )
     .join(', ');
-  const toList = plan.changes.filter((c) => c.becomesLow).map((c) => c.item.name);
+  // Low food joins the shopping list only when the household has that switched on (decision 0026).
+  const toList = h.autoAddLowStock ? plan.changes.filter((c) => c.becomesLow).map((c) => c.item.name) : [];
 
   async function cookedIt() {
     await run();
@@ -74,7 +76,7 @@ export default function Cook() {
   async function addMissing() {
     try {
       await r.addToShopping(missing, recipe!.title);
-      Alert.alert('Added', `${missing.length} ${missing.length === 1 ? 'item' : 'items'} added to your shopping list.`);
+      toast(`${missing.length} ${missing.length === 1 ? 'item' : 'items'} added to your shopping list`, 'cart');
     } catch (e) {
       Alert.alert('Could not add', (e as Error).message);
     }

@@ -9,12 +9,14 @@ import { appConfig } from '@fresh/config';
 import { colors, radii } from '@fresh/ui';
 import { AppHeader } from '@/components/app-header';
 import { AppText } from '@/components/app-text';
-import { bento, Card, ListCard, rowStyle } from '@/components/bento';
+import { bento, ListCard, rowStyle } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { Icon } from '@/components/icons';
+import { EmptyState, ListSkeleton, Rise } from '@/components/motion';
 import { PressScale } from '@/components/press-scale';
 import { SwipeRow, type SwipeA11y } from '@/components/swipe-row';
+import { toast } from '@/components/toast';
 import { categories, categoryLabel, ExpiryTag, stockLine, Tile, type Category } from '@/features/stock/presentation';
 import { askRemoveReason, type RemoveReason } from '@/features/stock/remove-prompt';
 import { useStock, type Item } from '@/features/stock/stock';
@@ -55,15 +57,18 @@ export default function Fridge() {
     if (!r) return;
     try {
       await s.removeItem(item.id, r);
+      toast(`${item.name} removed`);
     } catch (e) {
       Alert.alert('Could not remove', (e as Error).message);
       void s.refresh();
     }
   };
   const row = (item: Item, i: number, edit: boolean) => (
-    <SwipeRow key={item.id} confirm={() => ask(item)} onDelete={() => void remove(item)}>
-      {(a11y) => rowBody(item, i, edit, a11y)}
-    </SwipeRow>
+    <Rise key={item.id} index={i} moves>
+      <SwipeRow confirm={() => ask(item)} onDelete={() => void remove(item)}>
+        {(a11y) => rowBody(item, i, edit, a11y)}
+      </SwipeRow>
+    </Rise>
   );
   const rowBody = (item: Item, i: number, edit: boolean, a11y: SwipeA11y) => (
     <PressScale
@@ -124,15 +129,12 @@ export default function Fridge() {
           </AppText>
         ) : null}
 
+        {s.loading && s.items.length === 0 ? <ListSkeleton label="Loading your fridge" /> : null}
         {!s.loading && s.items.length === 0 ? (
-          <Card>
-            <AppText variant="section">Your fridge is empty</AppText>
-            <AppText variant="small" color="muted">
-              Scan your fridge or a receipt, or add items by hand.
-            </AppText>
+          <EmptyState title="Your fridge is empty" text="Scan your fridge or a receipt, or add items by hand.">
             <Button label="Scan fridge" leftIcon="camera" onPress={() => router.push('/scan')} />
             <Button label="Add an item" variant="secondary" leftIcon="plus" onPress={() => router.push('/add-item')} />
-          </Card>
+          </EmptyState>
         ) : null}
 
         {soon.length ? (

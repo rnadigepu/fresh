@@ -3,7 +3,7 @@
 // With Reduce Motion on there is no scale; `pressedStyle` (such as a dimmer colour) still shows the press.
 import type { ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { type CSSTransitionProperties } from 'react-native-reanimated';
 import { tapHaptic, usePressScale } from '@/lib/motion';
 
 type Props = Omit<PressableProps, 'style' | 'children'> & {
@@ -12,7 +12,15 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
   outerStyle?: StyleProp<ViewStyle>;
   pressedStyle?: StyleProp<ViewStyle>;
   haptic?: boolean;
+  /** Fade between colours when the style changes, such as a chip being picked. */
+  smooth?: boolean;
   children: ReactNode;
+};
+
+const SMOOTH: CSSTransitionProperties = {
+  transitionProperty: ['backgroundColor', 'borderColor'],
+  transitionDuration: 160,
+  transitionTimingFunction: 'ease-out',
 };
 
 export function PressScale({
@@ -20,6 +28,7 @@ export function PressScale({
   outerStyle,
   pressedStyle,
   haptic,
+  smooth,
   onPress,
   onPressIn,
   onPressOut,
@@ -48,7 +57,9 @@ export function PressScale({
           : undefined
       }
     >
-      {({ pressed }) => <Animated.View style={[style, pressed && pressedStyle, pressStyle]}>{children}</Animated.View>}
+      {({ pressed }) => (
+        <Animated.View style={[smooth && SMOOTH, style, pressed && pressedStyle, pressStyle]}>{children}</Animated.View>
+      )}
     </Pressable>
   );
 }

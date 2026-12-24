@@ -19,6 +19,9 @@ import {
 /** Strong ease-out for UI. Never ease-in: it delays the moment the person is watching. */
 export const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
+/** Sheets sliding up and down. */
+export const EASE_SHEET = Easing.bezier(0.32, 0.72, 0, 1);
+
 /** Gap between list items appearing one by one. */
 export const STAGGER_MS = 60;
 const PRESS_MS = 120;
@@ -29,6 +32,11 @@ const native = Platform.OS === 'ios' || Platform.OS === 'android';
 /** A light tap, for main actions (save, confirm, add to list). */
 export function tapHaptic() {
   if (native) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+}
+
+/** A small tick, for choosing or ticking something off. */
+export function tickHaptic() {
+  if (native) void Haptics.selectionAsync().catch(() => undefined);
 }
 
 /** Something finished well, such as stock updated after cooking. */

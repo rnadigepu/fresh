@@ -1,6 +1,6 @@
 // Update stock (design 09): what is LEFT, in the unit of your choice; the ledger records the difference.
 import { useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
@@ -26,8 +26,12 @@ import { bento, Card, Choice, RoundButton } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import type { IconName } from '@/components/icons';
+import { Nudge } from '@/components/motion';
+import { PressScale } from '@/components/press-scale';
 import { StepScreen } from '@/components/step-screen';
 import { TextField } from '@/components/text-field';
+import { toast } from '@/components/toast';
+import { tickHaptic } from '@/lib/motion';
 import { askRemoveReason } from '@/features/stock/remove-prompt';
 import { useHousehold } from '@/features/household/household';
 import { useStock, type Item } from '@/features/stock/stock';
@@ -121,6 +125,7 @@ function StockForm({ item }: { item: Item }) {
     try {
       await s.recordChange(item.id, plan.ok ? plan.delta : 0, reason, expiryChanged ? { date: expiry } : undefined);
       router.back();
+      toast(`${item.name} updated`);
     } catch (e) {
       setProblem((e as Error).message);
     } finally {
@@ -153,6 +158,7 @@ function StockForm({ item }: { item: Item }) {
     try {
       await s.removeItem(item.id, r);
       router.back();
+      toast(`${item.name} removed`);
     } catch (e) {
       Alert.alert('Could not remove', (e as Error).message);
     }
@@ -183,13 +189,13 @@ function StockForm({ item }: { item: Item }) {
 
       <Card>
         <View style={bento.row}>
-          <Pressable
+          <PressScale
             accessibilityRole="button"
             accessibilityLabel="Change picture"
             onPress={() => setPickingIcon((v) => !v)}
           >
             <Tile name={item.name} category={item.category} icon={item.icon} size={48} />
-          </Pressable>
+          </PressScale>
           <View style={bento.flex}>
             <AppText variant="section">{item.name}</AppText>
             <AppText variant="caption" color="muted">
@@ -259,12 +265,25 @@ function StockForm({ item }: { item: Item }) {
               icon="minus"
               label="Less"
               tone="tile"
-              onPress={() => setTarget(stepQuantity(amount, unit, -1))}
+              onPress={() => {
+                tickHaptic();
+                setTarget(stepQuantity(amount, unit, -1));
+              }}
             />
             <View accessible accessibilityLabel={`${amount} ${unitLongLabel[unit]}`}>
-              <AppText style={styles.big}>{amount.toLocaleString(undefined, { maximumFractionDigits: 3 })}</AppText>
+              <Nudge value={amount}>
+                <AppText style={styles.big}>{amount.toLocaleString(undefined, { maximumFractionDigits: 3 })}</AppText>
+              </Nudge>
             </View>
-            <RoundButton icon="plus" label="More" tone="ink" onPress={() => setTarget(stepQuantity(amount, unit, 1))} />
+            <RoundButton
+              icon="plus"
+              label="More"
+              tone="ink"
+              onPress={() => {
+                tickHaptic();
+                setTarget(stepQuantity(amount, unit, 1));
+              }}
+            />
           </View>
           {unitsFor(item.dimension).length > 1 ? (
             <View style={styles.units}>
@@ -363,8 +382,8 @@ function StockForm({ item }: { item: Item }) {
       {willBeLow ? (
         <View style={styles.alert}>
           <AppText variant="small" color="amber">
-            {item.name} will be at or below your {quantityText(item.lowThreshold, item.dimension, unit)} limit, so it
-            goes on your shopping list.
+            {item.name} will be at or below your {quantityText(item.lowThreshold, item.dimension, unit)} limit
+            {h.autoAddLowStock ? ', so it goes on your shopping list.' : '.'}
           </AppText>
         </View>
       ) : null}

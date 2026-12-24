@@ -71,6 +71,16 @@ Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Sc
   the words change). The panda reacts: watches the email box (blinking now and then), shuts its eyes while the code is
   typed, looks sad at a bad email or wrong code until you type again, smiles when the code works. Reduce Motion: no
   drifting or hops, fades stay (owner 2026-12-21, 0028).
+- **Motion everywhere** (owner 2026-12-23, 0029): cards and list rows rise in one after another and glide when the
+  order changes; the + turns into a cross and its actions rise out of it; every sheet slides up over a dimmed page and
+  closes by dragging down or tapping outside; bars grow and the month's money counts up; short messages ("Butter
+  updated") drop in at the top; loading shows soft placeholder rows; empty pages show the panda. Under 350 ms each
+  (charts 500 ms), and nothing waits for it. Reduce Motion: fades only.
+- **Leaving and coming back:** the panda sleeps on turquoise while the app is in the background; back after more than
+  10 seconds, it waves and the page fades in. Not on paired fridge screens.
+- **Tour:** six slides (Fridge, Scan, Cook, List, Rescued, Fridge Mode); swipe, tap a bar or Next. People already set
+  up open it from + > Explore the app on Home, with **Try it now** on each slide.
+- **Steps:** the phone stays awake while cooking.
 
 ## Missing screens (design before building)
 Built in Milestone 1 in the existing style, by owner decision (0007): sign-in with email, code entry, join a household, a minimal Settings with delete account. Still to design: permission explainers, empty states, error states, fridge-screen pairing.

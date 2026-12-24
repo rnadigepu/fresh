@@ -1,9 +1,19 @@
 // The bottom of the main tabs (owner requests 2026-12-10). The Home / Fridge / Recipes / List bar is gone: other pages
 // show only the + button, and each has a back arrow to Home in its header. On Home, Scan and Shopping list sit beside
 // +; they show even while the fridge is shut, + only once it is open. The + menu offers Update stock, Add item, Cook
-// and Fridge Mode; on Home also Fridge (shuts the door again, ready to open) and Food Rescued (the savings screen).
-import { useState } from 'react';
+// and Fridge Mode; on Home also Fridge (shuts the door again, ready to open), Food Rescued (the savings screen) and
+// Explore the app (the tour).
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
@@ -12,11 +22,13 @@ import { appConfig } from '@fresh/config';
 import { colors, dockShadow, fonts, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Icon, type IconName } from '@/components/icons';
+import { PressScale } from '@/components/press-scale';
 import { replayFridgeDoor, useFridgeDoorOpen } from '@/features/home/door-state';
 import { HomeButtons } from '@/features/home/home-actions';
 import { useRecipes } from '@/features/recipes/recipes';
 import { useStock } from '@/features/stock/stock';
 import { localToday } from '@/lib/dates';
+import { EASE_OUT, useReducedMotion } from '@/lib/motion';
 
 export function TabBar({ state }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
@@ -30,15 +42,18 @@ export function TabBar({ state }: BottomTabBarProps) {
       <View style={[styles.wrap, { bottom: Math.max(insets.bottom, space.md) }]} pointerEvents="box-none">
         {activeName === 'index' ? <HomeButtons /> : <View style={styles.spacer} />}
         {showPlus ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Quick actions"
-            accessibilityState={{ expanded: open }}
-            onPress={() => setOpen(true)}
-            style={styles.fab}
-          >
-            <Icon name="plus" color={colors.onInk} size={26} />
-          </Pressable>
+          <Animated.View entering={FadeIn.duration(200)}>
+            <PressScale
+              accessibilityRole="button"
+              accessibilityLabel="Quick actions"
+              accessibilityState={{ expanded: open }}
+              haptic
+              onPress={() => setOpen(true)}
+              style={styles.fab}
+            >
+              <Icon name="plus" color={colors.onInk} size={26} />
+            </PressScale>
+          </Animated.View>
         ) : null}
       </View>
       {open ? (
@@ -66,6 +81,7 @@ function QuickActions({ bottom, home, onClose }: { bottom: number; home: boolean
       ? [
           { label: 'Fridge', icon: 'fridge' as const, go: replayFridgeDoor },
           { label: 'Food Rescued', icon: 'trend' as const, go: () => router.navigate('/savings') },
+          { label: 'Explore the app', icon: 'sparkle' as const, go: () => router.push('/tour') },
         ]
       : []),
     {
@@ -83,34 +99,90 @@ function QuickActions({ bottom, home, onClose }: { bottom: number; home: boolean
     { label: 'Fridge Mode', icon: 'tablet', go: () => router.push('/fridge-screen') },
   ];
 
+  // The page dims, + turns into a cross, and the actions rise out of it one after another, nearest first. Closing
+  // runs it all backwards, faster, and only then opens the chosen screen.
+  const reduced = useReducedMotion();
+  const shown = useSharedValue(0);
+  const chosen = useRef<(() => void) | null>(null);
+  const closing = useRef(false);
+  useEffect(() => {
+    shown.set(withTiming(1, { duration: OPEN_MS, easing: EASE_OUT, reduceMotion: ReduceMotion.Never }));
+  }, [shown]);
+  const gone = useCallback(() => {
+    onClose();
+    chosen.current?.();
+  }, [onClose]);
+  const close = (then?: () => void) => {
+    if (closing.current) return;
+    closing.current = true;
+    chosen.current = then ?? null;
+    shown.set(
+      withTiming(0, { duration: CLOSE_MS, easing: EASE_OUT, reduceMotion: ReduceMotion.Never }, () => {
+        scheduleOnRN(gone);
+      }),
+    );
+  };
+  const dim = useAnimatedStyle(() => ({ opacity: 0.45 * shown.get() }));
+  const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${reduced ? 45 : 45 * shown.get()}deg` }] }));
+
   return (
-    <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close quick actions" />
+    <Modal transparent animationType="none" onRequestClose={() => close()}>
+      <Animated.View style={[styles.backdrop, dim]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => close()} accessibilityLabel="Close quick actions" />
+      </Animated.View>
       <View style={[styles.menu, { bottom }]} pointerEvents="box-none">
-        {actions.map((a) => (
-          <Pressable
-            key={a.label}
-            accessibilityRole="button"
-            onPress={() => {
-              onClose();
-              a.go();
-            }}
-            style={({ pressed }) => [styles.action, pressed && { opacity: 0.8 }]}
-          >
-            <AppText style={styles.actionText}>{a.label}</AppText>
-            <View style={styles.actionIcon}>
-              <Icon name={a.icon} color={colors.lime} size={18} />
-            </View>
-          </Pressable>
+        {actions.map((a, i) => (
+          <MenuItem key={a.label} shown={shown} order={actions.length - 1 - i} of={actions.length} still={reduced}>
+            <PressScale
+              accessibilityRole="button"
+              onPress={() => close(a.go)}
+              style={styles.action}
+              pressedStyle={styles.pressed}
+            >
+              <AppText style={styles.actionText}>{a.label}</AppText>
+              <View style={styles.actionIcon}>
+                <Icon name={a.icon} color={colors.lime} size={18} />
+              </View>
+            </PressScale>
+          </MenuItem>
         ))}
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.fab}>
-          <Icon name="close" color={colors.onInk} size={24} />
-        </Pressable>
+        <PressScale accessibilityRole="button" accessibilityLabel="Close" onPress={() => close()} style={styles.fab}>
+          <Animated.View style={turn}>
+            <Icon name="plus" color={colors.onInk} size={26} />
+          </Animated.View>
+        </PressScale>
       </View>
     </Modal>
   );
 }
 
+/** One action. Each starts a little after the one below it, all driven by the menu's own progress. */
+function MenuItem({
+  shown,
+  order,
+  of,
+  still,
+  children,
+}: {
+  shown: SharedValue<number>;
+  order: number;
+  of: number;
+  still: boolean;
+  children: React.ReactNode;
+}) {
+  const style = useAnimatedStyle(() => {
+    const start = (order / of) * 0.5;
+    const p = Math.min(1, Math.max(0, (shown.get() - start) / 0.5));
+    return {
+      opacity: p,
+      transform: still ? [] : [{ translateY: (1 - p) * 18 }, { scale: 0.92 + 0.08 * p }],
+    };
+  });
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
+const OPEN_MS = 340;
+const CLOSE_MS = 140;
 const FAB = 58;
 const shadow = { boxShadow: dockShadow };
 const styles = StyleSheet.create({
@@ -132,7 +204,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...shadow,
   },
-  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.ink, opacity: 0.45 },
+  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.ink },
+  pressed: { opacity: 0.8 },
   menu: { position: 'absolute', right: space.xl, alignItems: 'flex-end', gap: space.sm },
   action: {
     flexDirection: 'row',
