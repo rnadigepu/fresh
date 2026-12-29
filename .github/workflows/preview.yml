@@ -47,7 +47,7 @@ jobs:
       # Public Supabase values come from the EAS "preview" environment, not from GitHub.
       - name: Publish pull request preview
         if: env.HAS_EXPO_TOKEN == 'true' && github.event_name == 'pull_request'
-        uses: expo/expo-github-action/preview@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
+        uses: expo/expo-github-action/preview@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # 9.0.3
         with:
           working-directory: apps/mobile
           qr-target: expo-go
