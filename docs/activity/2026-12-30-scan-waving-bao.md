@@ -12,4 +12,4 @@
 - Owner checks the scan page on a phone.
 
 ## PRs
-- PR_LINK
+- https://github.com/rnadigepu/fresh/pull/83
