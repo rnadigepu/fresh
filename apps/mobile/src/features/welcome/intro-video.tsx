@@ -1,31 +1,32 @@
-// The opening videos (owner's own, 2026-12-23, decision 0028). The very first start on this phone plays the 7 s "first
-// launch" video; every later start from closed plays the 2 s "daily splash". Then the app shows through: Home with the
-// fridge already open when signed in, the welcome screen when signed out. Always to the end, no tap to skip (owner
-// 2026-12-21). The first-launch video has sound (owner 2026-12-24); the daily one is silent. The app loads behind it; if it is not ready when the video ends, the last
-// frame stays a little longer instead of a spinner. Reduce Motion: a still panda instead of the video.
+// The opening video (owner's own, decision 0028). Every start from closed plays the 7 s BaoFresh video, which ends on
+// the name and "Meet Bao" (owner 2026-12-30). Then the app shows through: Home with the fridge already open when signed
+// in, the welcome screen when signed out. Always to the end, no tap to skip (owner 2026-12-21). Sound only on the very
+// first start on this phone (owner 2026-12-24). The app loads behind it; if it is not ready when the video ends, the
+// last frame stays a little longer instead of a spinner. Reduce Motion: a still panda with the name instead.
 import { useEffect, useRef, useState } from 'react';
-import { Image, Platform, StyleSheet } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import * as SplashScreen from 'expo-splash-screen';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { introArt } from '@fresh/ui';
+import { appConfig } from '@fresh/config';
+import { introArt, space } from '@fresh/ui';
+import { AppText } from '@/components/app-text';
 import { useHousehold } from '@/features/household/household';
 import { useSession } from '@/lib/auth';
 import { EASE_OUT, useReducedMotion } from '@/lib/motion';
 import { markSeen, seenBefore } from '@/lib/once';
 
-const FIRST_LAUNCH = require('../../../assets/video/first-launch.mp4');
-const DAILY = require('../../../assets/video/daily-splash.mp4');
+const OPENING = require('../../../assets/video/first-launch.mp4');
 const PANDA = require('../../../assets/mascot/panda-wave.png');
 const SEEN = 'first-launch-video';
 const FADE_MS = 250;
-/** Reduce Motion: how long the still panda shows. */
-const STILL_MS = 1000;
+/** Reduce Motion: how long the still panda and the name show. */
+const STILL_MS = 2000;
 /** Longest the last frame waits for the app to load. */
 const HOLD_MS = 3000;
 /** If a video never starts or never ends, the app still opens. */
-const LONGEST_MS = { first: 10000, daily: 5000 };
+const LONGEST_MS = 10000;
 
 export function IntroVideo({ onDone }: { onDone: () => void }) {
   const reduced = useReducedMotion();
@@ -68,7 +69,7 @@ export function IntroVideo({ onDone }: { onDone: () => void }) {
       style={[StyleSheet.absoluteFill, styles.stage, style]}
       accessible
       accessibilityRole="image"
-      accessibilityLabel="Welcome. The panda opens the fridge and waves hi."
+      accessibilityLabel={`${appConfig.appName}. Meet Bao, the panda who lives in the fridge.`}
     >
       {first === null ? null : reduced ? (
         <Still onEnd={() => setEnded(true)} />
@@ -80,7 +81,7 @@ export function IntroVideo({ onDone }: { onDone: () => void }) {
 }
 
 function Film({ first, onEnd }: { first: boolean; onEnd: () => void }) {
-  const player = useVideoPlayer(first ? FIRST_LAUNCH : DAILY, (p) => {
+  const player = useVideoPlayer(OPENING, (p) => {
     p.loop = false;
     // Sound only on the very first start. Browsers refuse to start a video with sound by themselves, so none there.
     // On iPhone expo-video plays sound even with the silent switch on; it has no setting for that.
@@ -97,7 +98,7 @@ function Film({ first, onEnd }: { first: boolean; onEnd: () => void }) {
     const bad = player.addListener('statusChange', ({ status }) => {
       if (status === 'error') onEnd();
     });
-    const timer = setTimeout(onEnd, first ? LONGEST_MS.first : LONGEST_MS.daily);
+    const timer = setTimeout(onEnd, LONGEST_MS);
     return () => {
       end.remove();
       bad.remove();
@@ -127,7 +128,13 @@ function Still({ onEnd }: { onEnd: () => void }) {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the app opens
   }, []);
-  return <Image source={PANDA} style={styles.still} resizeMode="contain" accessibilityIgnoresInvertColors />;
+  return (
+    <View style={styles.still}>
+      <AppText variant="display">{appConfig.appName}</AppText>
+      <Image source={PANDA} style={styles.panda} resizeMode="contain" accessibilityIgnoresInvertColors />
+      <AppText variant="title">Meet Bao</AppText>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -135,5 +142,6 @@ const styles = StyleSheet.create({
   stage: { backgroundColor: introArt.background, zIndex: 10 },
   // A width and height, not only edges: a video keeps its own size otherwise.
   video: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
-  still: { flex: 1, width: '60%', alignSelf: 'center' },
+  still: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg },
+  panda: { width: '60%', height: '40%' },
 });

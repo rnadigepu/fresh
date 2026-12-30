@@ -22,7 +22,7 @@ import { ToastHost } from '@/components/toast';
 
 SplashScreen.preventAutoHideAsync();
 
-// An opening video plays once per app start (owner requests 2026-12-16 and 2026-12-23), over the app while it loads.
+// The opening video plays once per app start (owner requests 2026-12-16 and 2026-12-23), over the app while it loads.
 
 export default function RootLayout() {
   // Keys must match the family names in packages/ui/src/tokens.ts.
