@@ -2,11 +2,12 @@
 // Home door, in its colours, with its magnets. Shown once after the first sign-in, skippable, and from Settings.
 // The photo is read once by the server and never stored; only small magnet cut-outs are kept for the household.
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { colors, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { WaitingBao } from '@/components/bao-clip';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icons';
 import { StepScreen } from '@/components/step-screen';
@@ -78,20 +79,24 @@ export default function FridgeLookScreen() {
         )
       }
     >
-      <View style={styles.tips}>
-        {[
-          'Stand back so the whole door is in the photo.',
-          'Good light, phone held straight.',
-          'Change it any time in Settings.',
-        ].map((t) => (
-          <View key={t} style={styles.tip}>
-            <Icon name="check" color={colors.ink} size={18} />
-            <AppText variant="small" style={styles.flex}>
-              {t}
-            </AppText>
-          </View>
-        ))}
-      </View>
+      {busy === 'reading' ? (
+        <WaitingBao text="Looking at your fridge…" />
+      ) : (
+        <View style={styles.tips}>
+          {[
+            'Stand back so the whole door is in the photo.',
+            'Good light, phone held straight.',
+            'Change it any time in Settings.',
+          ].map((t) => (
+            <View key={t} style={styles.tip}>
+              <Icon name="check" color={colors.ink} size={18} />
+              <AppText variant="small" style={styles.flex}>
+                {t}
+              </AppText>
+            </View>
+          ))}
+        </View>
+      )}
       <View style={styles.privacy}>
         <Icon name="shield" color={colors.ink} size={18} />
         <AppText variant="small" color="muted" style={styles.flex}>
@@ -99,12 +104,6 @@ export default function FridgeLookScreen() {
           household.
         </AppText>
       </View>
-      {busy === 'reading' ? (
-        <View style={styles.reading}>
-          <ActivityIndicator color={colors.ink} />
-          <AppText variant="small">Looking at your fridge…</AppText>
-        </View>
-      ) : null}
       {mock ? (
         <AppText variant="small" color="muted">
           This is a sample fridge: the AI is not switched on yet. Your door now shows the sample.
@@ -125,5 +124,4 @@ const styles = StyleSheet.create({
   tips: { gap: space.md, padding: space.lg, borderRadius: radii.lg, backgroundColor: colors.surface },
   tip: { flexDirection: 'row', gap: space.md, alignItems: 'center' },
   privacy: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
-  reading: { flexDirection: 'row', gap: space.md, alignItems: 'center' },
 });

@@ -1,16 +1,14 @@
-// The "Cooking" animation shown while recipe ideas are made (owner request 2026-12-04; file supplied by the owner).
-// lottie-react-native is part of Expo Go, so this ships as an app update without a new build.
+// Chef Bao stirs a pot while recipe ideas are made (owner's GIF, 2026-12-30, decision 0031). Replaces the Lottie
+// cooking animation of 2026-12-04.
 import { StyleSheet, View } from 'react-native';
-import LottieView from 'lottie-react-native';
 import { space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
-
-const cooking = require('../../../assets/animations/cooking.json');
+import { BaoClip } from '@/components/bao-clip';
 
 export function CookingLoader({ text }: { text: string }) {
   return (
-    <View style={styles.box} accessibilityRole="progressbar" accessibilityLabel={text}>
-      <LottieView source={cooking} autoPlay loop style={styles.animation} />
+    <View style={styles.box} accessible accessibilityRole="progressbar" accessibilityLabel={text}>
+      <BaoClip clip="cook" width={260} />
       <AppText variant="small" color="muted">
         {text}
       </AppText>
@@ -18,8 +16,6 @@ export function CookingLoader({ text }: { text: string }) {
   );
 }
 
-// The animation is 375 by 216.
 const styles = StyleSheet.create({
-  box: { alignItems: 'center', gap: space.sm, paddingVertical: space.lg },
-  animation: { width: '100%', maxWidth: 375, aspectRatio: 375 / 216 },
+  box: { alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
 });
