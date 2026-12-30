@@ -43,6 +43,7 @@
 | 39 | The owner's Bao GIFs replace spinners on the longer waits: Chef Bao while recipes are found, crawling Bao while photos are read and the app loads. A still picture under Reduce Motion | Owner request 2026-12-30. See `docs/decisions/0031-bao-gifs.md` |
 | 40 | The scan page uses the Home turquoise instead of the dark screen, with a white camera card | Owner request 2026-12-30: one look across the app |
 | 41 | Six of the owner's 12 Bao moods mark moments in the app (yum, celebrate, sad, sleeping, curious, surprised). One moving Bao at a time, twice, then he rests. Angry is left out | Owner request 2026-12-30. See `docs/decisions/0032-bao-moods.md` |
+| 42 | App icon: the owner's Bao bun face on the app's turquoise, no bubbles; the same face replaces the fridge tile in the app's header | Owner choice 2026-12-31. See `docs/decisions/0033-app-icon.md` |
 
 ## Open questions (do not guess; ask the owner)
 - ~~Final app name.~~ Decided 2026-12-24: **BaoFresh**. See `docs/decisions/0030-app-name.md`. A quick name check found no US trademark for it; still open: a professional check, and other countries.

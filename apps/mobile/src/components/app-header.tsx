@@ -1,14 +1,15 @@
-// Top bar on the main tabs: brand and household (opens Settings), and a bell for what expires. "Synced" is no
+// Top bar on the main tabs: Bao's face as in the app icon (decision 0033), brand and household (opens Settings), and a bell for what expires. "Synced" is no
 // longer shown (owner request 2026-12-10); "Offline" still is, so a person knows changes are not reaching others.
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { appConfig } from '@fresh/config';
 import { colors, fonts, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { RoundButton } from '@/components/bento';
-import { Icon } from '@/components/icons';
 import { useHousehold } from '@/features/household/household';
 import { useStock } from '@/features/stock/stock';
+
+const BAO = require('../../assets/mascot/bao-face.png');
 
 /** `back` adds an arrow to Home, for the pages that no longer have the bottom bar (owner request 2026-12-10). */
 export function AppHeader({ back = false }: { back?: boolean } = {}) {
@@ -26,9 +27,7 @@ export function AppHeader({ back = false }: { back?: boolean } = {}) {
         onPress={() => router.push('/settings')}
         style={styles.brand}
       >
-        <View style={styles.logo}>
-          <Icon name="fridge" color={colors.lime} size={20} />
-        </View>
+        <Image source={BAO} style={styles.logo} resizeMode="contain" accessibilityIgnoresInvertColors />
         <View style={styles.names}>
           <AppText style={styles.app}>{appConfig.appName.toUpperCase()}</AppText>
           <AppText variant="mono" color="muted" numberOfLines={1}>
@@ -58,14 +57,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
   },
   brand: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: minTouchTarget },
-  logo: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.md,
-    backgroundColor: colors.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  logo: { width: 48, height: 48 },
   names: { flex: 1 },
   app: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 18 },
   sync: {
