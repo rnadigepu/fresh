@@ -62,3 +62,11 @@ the result: "Yes, use this video as the first-launch video".
   and has no setting to change it.
 - The safety timer that opens the app if a video never ends went from 8 s to 10 s, so a slow start cannot cut it off.
 - The two videos together now add about 4.5 MB to the app.
+
+## Update 2026-12-30
+The owner reported that the opening is too quick and that the BaoFresh name and "Meet Bao" do not come up. Cause: they
+are only in the 7 s video, which played once per phone; later starts played the older 2 s video.
+- Every start now plays the 7 s video in full. The 2 s video is removed from the app (about 1.2 MB less).
+- Sound stays on the very first start only, as before.
+- With Reduce Motion on, a still panda shows with the name and "Meet Bao" for 2 s (was the panda alone for 1 s).
+- Cost: each start from closed takes about 5 s longer before the app can be used.

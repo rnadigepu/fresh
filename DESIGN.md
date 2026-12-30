@@ -63,8 +63,8 @@ Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Sc
 - **Your own magnets:** the round + next to "Open fridge" opens **Add a magnet**: put back a hidden widget, or add
   a food sticker (on its food tint), a word magnet (8 toy colours, up to 24 characters) or a round photo magnet. Up to
   12; each moves like the note and comes off at the X with no check (owner 2026-12-20, 0027).
-- **Welcome:** every app start plays one of the owner's two opening videos on turquoise, always to the end: the 7 s one
-  on the very first start on a phone, the 2 s one on every later start (owner 2026-12-23, 0028). Then Home with the
+- **Welcome:** every app start plays the owner's 7 s BaoFresh video on turquoise, always to the end, so the name and "Meet
+  Bao" show each time; sound only on the very first start on a phone (owner 2026-12-30, 0028). Then Home with the
   fridge already open, or, signed out, a simple welcome: the waving panda on top,
   Log in and Sign up (both the email code step). The Bento welcome cards were dropped (owner 2026-12-16, 0021).
 - **Animated sign-in:** the welcome, email and code screens float soft white bubbles behind them. The email screen has a **Log in | Sign up** pill (same code; only
