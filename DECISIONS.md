@@ -41,6 +41,7 @@
 | 37 | Welcome, email and code screens get drifting bubbles, a Log in / Sign up pill and a panda that changes pose (owner's own drawings) as you type; every app start opens with one of the owner's two videos: 7 s on the first start on a phone, 2 s after that. No new packages | Owner choices 2026-12-21, 2026-12-23 and 2026-12-24. See `docs/decisions/0028-animated-sign-in.md` |
 | 38 | One motion style across the whole app, a six-slide tour, and a sleeping panda when you leave the app. Built from what is already installed; fades only under Reduce Motion | Owner request 2026-12-23. See `docs/decisions/0029-app-motion.md` |
 | 39 | The owner's Bao GIFs replace spinners on the longer waits: Chef Bao while recipes are found, crawling Bao while photos are read and the app loads. A still picture under Reduce Motion | Owner request 2026-12-30. See `docs/decisions/0031-bao-gifs.md` |
+| 40 | The scan page uses the Home turquoise instead of the dark screen, with a white camera card | Owner request 2026-12-30: one look across the app |
 
 ## Open questions (do not guess; ask the owner)
 - ~~Final app name.~~ Decided 2026-12-24: **BaoFresh**. See `docs/decisions/0030-app-name.md`. A quick name check found no US trademark for it; still open: a professional check, and other countries.

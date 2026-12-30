@@ -81,9 +81,11 @@ Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Sc
 - **Tour:** six slides (Fridge, Scan, Cook, List, Rescued, Fridge Mode); swipe, tap a bar or Next. People already set
   up open it from + > Explore the app on Home, with **Try it now** on each slide.
 - **Steps:** the phone stays awake while cooking.
+- **Scan page** (owner 2026-12-30): turquoise like Home, with the camera in a white card. Words over the camera always
+  sit on a pale or dark pill, so they read over any picture.
 - **Bao while you wait** (owner 2026-12-30, 0031): Chef Bao stirs a pot while recipes are found; Bao crawls back and forth
-  while a photo is read and while the app loads after sign-in. Always on turquoise (his own card on the dark scan
-  screen). Short waits keep placeholder rows. Reduce Motion: a still picture.
+  while a photo is read and while the app loads after sign-in. Always on turquoise (his own turquoise card
+  over the scan camera). Short waits keep placeholder rows. Reduce Motion: a still picture.
 
 ## Missing screens (design before building)
 Built in Milestone 1 in the existing style, by owner decision (0007): sign-in with email, code entry, join a household, a minimal Settings with delete account. Still to design: permission explainers, empty states, error states, fridge-screen pairing.
