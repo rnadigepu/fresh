@@ -11,4 +11,4 @@
 - Owner checks the opening on a phone and says whether 7 s is right for every start.
 
 ## PRs
-- PR_LINK
+- https://github.com/rnadigepu/fresh/pull/85
