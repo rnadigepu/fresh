@@ -207,14 +207,14 @@ function Capture({
   const granted = permission?.granted === true;
 
   return (
-    <SafeAreaView style={styles.dark} edges={['top', 'bottom']}>
+    <SafeAreaView style={bento.screen} edges={['top', 'bottom']}>
       <View style={styles.camHead}>
-        <RoundButton icon="close" label="Close" tone="panel" onPress={leave} />
+        <RoundButton icon="close" label="Close" onPress={leave} />
         <View style={bento.flex}>
-          <AppText variant="section" color="onInk" style={styles.center}>
+          <AppText variant="section" style={styles.center}>
             {title}
           </AppText>
-          <AppText variant="mono" color="onInkMuted" style={styles.center}>
+          <AppText variant="mono" color="muted" style={styles.center}>
             Grocery AI
           </AppText>
         </View>
@@ -224,7 +224,7 @@ function Capture({
           <RoundButton
             icon="flash"
             label={torch ? 'Turn light off' : 'Turn light on'}
-            tone={torch ? 'lime' : 'panel'}
+            tone={torch ? 'lime' : 'surface'}
             disabled={!granted}
             onPress={() => setTorch((t) => !t)}
           />
@@ -246,10 +246,10 @@ function Capture({
           />
         ) : null}
         <View style={styles.frameInner} pointerEvents="box-none">
-          <Tag text={kind === 'receipt' ? 'Align receipt in frame' : 'Fit the shelf in frame'} tone="panel" pill />
-          {permission && !granted ? (
+          <Tag text={kind === 'receipt' ? 'Align receipt in frame' : 'Fit the shelf in frame'} tone="ink" pill />
+          {permission && !granted && !reading ? (
             <View style={styles.ask}>
-              <AppText variant="small" color="onInk" style={styles.center}>
+              <AppText variant="small" style={styles.center}>
                 The camera is used only while you scan. Photos are never stored.
               </AppText>
               <Button label="Allow camera" variant="lime" onPress={() => void requestPermission()} />
@@ -258,7 +258,7 @@ function Capture({
           {reading ? (
             <WaitingBao panel text={kind === 'receipt' ? 'Bao is reading your receipt…' : 'Bao is looking at your food…'} />
           ) : count !== null ? (
-            <Pressable accessibilityRole="button" onPress={() => setCount(null)} style={styles.ask}>
+            <Pressable accessibilityRole="button" onPress={() => setCount(null)} style={styles.counting}>
               <AppText style={styles.count}>{count}</AppText>
               <AppText variant="small" color="onInk">
                 Tap to stop the countdown
@@ -266,7 +266,7 @@ function Capture({
             </Pressable>
           ) : null}
           <View style={styles.hint}>
-            <AppText variant="caption" color={error ? 'onInk' : 'onInkMuted'} style={styles.center}>
+            <AppText variant="caption" color={error ? 'danger' : 'muted'} style={styles.center}>
               {error ??
                 (photos.length
                   ? `${photos.length} of up to ${maxPhotos} parts taken, top to bottom.`
@@ -283,9 +283,9 @@ function Capture({
             accessibilityRole="radio"
             accessibilityState={{ checked: kind === k }}
             onPress={() => switchTo(k)}
-            style={[styles.mode, kind === k && { backgroundColor: colors.lime }]}
+            style={[styles.mode, kind === k && styles.modeOn]}
           >
-            <AppText variant="mono" color={kind === k ? 'ink' : 'onInkMuted'}>
+            <AppText variant="mono" color={kind === k ? 'lime' : 'ink'}>
               {k === 'receipt' ? 'Receipt' : 'Fridge shelf'}
             </AppText>
           </Pressable>
@@ -301,17 +301,17 @@ function Capture({
         </View>
       ) : null}
       <View style={styles.controls}>
-        <RoundButton icon="photos" label="Upload from photos" tone="panel" disabled={reading} onPress={upload} />
+        <RoundButton icon="photos" label="Upload from photos" disabled={reading} onPress={upload} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={kind === 'receipt' ? 'Capture receipt' : 'Capture fridge shelf'}
           disabled={!ready || reading}
           onPress={() => void capture()}
-          style={[styles.shutter, (!ready || reading) && { opacity: 0.4 }]}
+          style={[styles.shutter, (!ready || reading) && styles.shutterOff]}
         >
           <Icon name="camera" color={colors.ink} size={28} />
         </Pressable>
-        <RoundButton icon="edit" label="Enter by hand" tone="panel" onPress={() => router.push('/add-item')} />
+        <RoundButton icon="edit" label="Enter by hand" onPress={() => router.push('/add-item')} />
       </View>
     </SafeAreaView>
   );
@@ -539,7 +539,6 @@ function LineEditor({
 }
 
 const styles = StyleSheet.create({
-  dark: { flex: 1, backgroundColor: colors.ink },
   camHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.xl, paddingBottom: space.md },
   spacer: { width: 44 },
   center: { textAlign: 'center' },
@@ -547,23 +546,28 @@ const styles = StyleSheet.create({
     flex: 1,
     marginHorizontal: space.xl,
     borderRadius: 24,
-    backgroundColor: colors.panel,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.panelRaised,
+    borderColor: colors.border,
     overflow: 'hidden',
   },
   frameInner: { flex: 1, alignItems: 'center', justifyContent: 'space-between', padding: space.xl },
   ask: { alignItems: 'center', gap: space.md },
+  // A dark card, so the words read over a bright picture.
+  counting: { alignItems: 'center', backgroundColor: colors.ink, borderRadius: radii.lg, padding: space.lg },
   count: { fontFamily: fonts.heading, fontSize: 96, lineHeight: 104, color: colors.lime },
-  hint: { backgroundColor: colors.ink, borderRadius: radii.md, paddingHorizontal: space.md, paddingVertical: space.sm },
+  hint: { backgroundColor: colors.tile, borderRadius: radii.md, paddingHorizontal: space.md, paddingVertical: space.sm },
   modes: { flexDirection: 'row', justifyContent: 'center', gap: space.sm, paddingTop: space.lg },
   mode: {
     minHeight: 40,
     justifyContent: 'center',
     borderRadius: radii.pill,
     paddingHorizontal: space.lg,
-    backgroundColor: colors.panelRaised,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
+  modeOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   read: { paddingHorizontal: space.xl, paddingTop: space.md },
   controls: {
     flexDirection: 'row',
@@ -578,10 +582,12 @@ const styles = StyleSheet.create({
     borderRadius: 34,
     backgroundColor: colors.lime,
     borderWidth: 4,
-    borderColor: colors.panelRaised,
+    borderColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // White, not faded yellow: that turns green on turquoise.
+  shutterOff: { backgroundColor: colors.surface, opacity: 0.5 },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
