@@ -14,4 +14,4 @@
 - Owner checks the scan page on a phone, with the real camera.
 
 ## PRs
-- PR_LINK
+- https://github.com/rnadigepu/fresh/pull/82
