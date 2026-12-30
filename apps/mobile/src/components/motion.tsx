@@ -15,7 +15,7 @@ import Animated, {
 import { colors, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Card, ListCard, rowStyle } from '@/components/bento';
-import { Panda, type PandaPose } from '@/features/welcome/panda';
+import { BaoClip, type BaoClipName } from '@/components/bao-clip';
 import { EASE_OUT, STAGGER_MS, useReducedMotion } from '@/lib/motion';
 
 /**
@@ -159,23 +159,23 @@ export function ListSkeleton({ rows = 5, label }: { rows?: number; label: string
   );
 }
 
-/** Nothing here yet: the panda, what it means, and what to do next. */
+/** Nothing here yet: Bao, what it means, and what to do next. */
 export function EmptyState({
   title,
   text,
-  pose = 'look',
+  bao = 'curious',
   children,
 }: {
   title: string;
   text: string;
-  pose?: PandaPose;
+  bao?: BaoClipName;
   children?: ReactNode;
 }) {
   return (
     <Rise>
       <Card>
         <View style={styles.panda}>
-          <Panda pose={pose} size={132} />
+          <BaoClip clip={bao} width={150} />
         </View>
         <AppText variant="section" style={styles.center}>
           {title}

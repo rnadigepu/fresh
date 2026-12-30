@@ -1,6 +1,7 @@
-// Shown once after "I cooked this" worked (owner request 2026-12-05): a check mark pops, then each item cooking
+// Shown once after "I cooked this" worked (owner request 2026-12-05): Bao licks his lips (a
+// check mark until 2026-12-30), then each item cooking
 // used counts down from what was there to what is left. Replaces the old "Enjoy your meal" alert, with the same words.
-// Reduce Motion: the check fades in and the amounts show their end values at once.
+// Reduce Motion: a still Bao fades in and the amounts show their end values at once.
 import { useEffect } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import Animated, {
@@ -13,24 +14,23 @@ import Animated, {
 import type { CookChange } from '@fresh/domain';
 import { colors, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { BaoClip } from '@/components/bao-clip';
 import { bento } from '@/components/bento';
 import { Button } from '@/components/button';
-import { Icon } from '@/components/icons';
 import { quantityText } from '@/features/stock/presentation';
 import { useStock } from '@/features/stock/stock';
 import { EASE_OUT, STAGGER_MS, successHaptic, useCountTo } from '@/lib/motion';
 
-const CHECK = 72;
 const COUNT_START_MS = 280;
 
 export function CookedSheet({ used, onDone }: { used: CookChange[]; onDone: () => void }) {
   const reduced = useReducedMotion();
   const scale = useSharedValue(reduced ? 1 : 0.6);
   const opacity = useSharedValue(0);
-  const checkStyle = useAnimatedStyle(() => ({ opacity: opacity.get(), transform: [{ scale: scale.get() }] }));
+  const baoStyle = useAnimatedStyle(() => ({ opacity: opacity.get(), transform: [{ scale: scale.get() }] }));
 
   useEffect(() => {
-    // The haptic lands with the check, not after it.
+    // The haptic lands with Bao, not after it.
     successHaptic();
     opacity.set(withTiming(1, { duration: 160, easing: EASE_OUT }));
     if (!reduced) {
@@ -48,8 +48,8 @@ export function CookedSheet({ used, onDone }: { used: CookChange[]; onDone: () =
       <View style={styles.wrap}>
         <View style={styles.backdrop} />
         <View style={styles.card} accessibilityViewIsModal accessibilityLiveRegion="polite">
-          <Animated.View style={[styles.check, checkStyle]}>
-            <Icon name="check" color={colors.ink} size={40} />
+          <Animated.View style={[styles.bao, baoStyle]}>
+            <BaoClip clip="yum" width={150} />
           </Animated.View>
           <AppText variant="heading" style={styles.center}>
             Enjoy your meal
@@ -102,15 +102,7 @@ const styles = StyleSheet.create({
     gap: space.md,
     alignItems: 'stretch',
   },
-  check: {
-    alignSelf: 'center',
-    width: CHECK,
-    height: CHECK,
-    borderRadius: CHECK / 2,
-    backgroundColor: colors.lime,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  bao: { alignSelf: 'center' },
   center: { textAlign: 'center' },
   list: { gap: space.xs, paddingVertical: space.sm },
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { doorPanels, eatFirst, eatFirstWhen, readWidgets, widgetHome, type StockItem } from '../src/index.ts';
+import { doorPanels, eatFirst, eatFirstWhen, eatToday, readWidgets, shortNames, widgetHome, type StockItem } from '../src/index.ts';
 
 const item = (name: string, expiryDate: string | null, balance = 1): StockItem => ({
   id: name,
@@ -36,6 +36,26 @@ test('eat me first breaks ties by name so it holds still', () => {
   const b = eatFirst([item('Apples', '2026-12-20'), item('Pears', '2026-12-20')], '2026-12-18');
   assert.equal(a?.item.name, 'Apples');
   assert.equal(b?.item.name, 'Apples');
+});
+
+test('eat today lists only food in stock whose date is today, never past its date', () => {
+  const items = [
+    item('Spinach', '2026-12-18'),
+    item('Milk', '2026-12-18'),
+    item('Chicken', '2026-12-17'),
+    item('Yoghurt', '2026-12-19'),
+    item('Eggs', '2026-12-18', 0),
+    item('Rice', null),
+  ];
+  assert.deepEqual(eatToday(items, '2026-12-18').map((i) => i.name), ['Milk', 'Spinach']);
+  assert.deepEqual(eatToday([item('Chicken', '2026-12-17')], '2026-12-18'), []);
+});
+
+test('a short list of names stays short', () => {
+  assert.equal(shortNames([]), '');
+  assert.equal(shortNames(['Milk']), 'Milk');
+  assert.equal(shortNames(['Milk', 'Spinach']), 'Milk and Spinach');
+  assert.equal(shortNames(['Milk', 'Spinach', 'Tofu']), 'Milk and 2 more');
 });
 
 test('the days line reads naturally', () => {

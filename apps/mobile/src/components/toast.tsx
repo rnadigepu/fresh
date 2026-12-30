@@ -1,17 +1,21 @@
 // A short message that says something worked ("Milk updated"), then goes by itself. It never blocks a tap and never
 // asks anything; errors and questions keep their own pop-ups. Call `toast(...)` from anywhere; ToastHost draws it.
+// `celebrate(...)` is the bigger one, with Bao in confetti, for a moment worth it: food from a scan is saved.
 import { useEffect, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInUp, FadeOut, FadeOutUp, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, dockShadow, fonts, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { BaoClip } from '@/components/bao-clip';
 import { Icon, type IconName } from '@/components/icons';
 import { EASE_OUT, useReducedMotion } from '@/lib/motion';
 
 const SHOW_MS = 2400;
+/** Long enough for Bao's confetti to play once. */
+const CELEBRATE_MS = 3200;
 
-type Message = { id: number; text: string; icon: IconName };
+type Message = { id: number; text: string; icon: IconName | 'bao' };
 let current: Message | null = null;
 let count = 0;
 const listeners = new Set<() => void>();
@@ -25,14 +29,29 @@ export function toast(text: string, icon: IconName = 'check') {
   set({ id: count, text, icon });
 }
 
+export function celebrate(text: string) {
+  count += 1;
+  set({ id: count, text, icon: 'bao' });
+}
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+
+/** True while Bao celebrates, so another Bao on the page can hold still until he is done. */
+export function useCelebrating(): boolean {
+  const now = () => current?.icon === 'bao';
+  return useSyncExternalStore(subscribe, now, now);
+}
+
 export function ToastHost() {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const m = useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
+    subscribe,
     () => current,
     () => current,
   );
@@ -42,7 +61,7 @@ export function ToastHost() {
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(m.text);
     const t = setTimeout(() => {
       if (current?.id === m.id) set(null);
-    }, SHOW_MS);
+    }, m.icon === 'bao' ? CELEBRATE_MS : SHOW_MS);
     return () => clearTimeout(t);
   }, [m]);
 
@@ -53,12 +72,21 @@ export function ToastHost() {
           key={m.id}
           entering={(reduced ? FadeIn : FadeInUp).duration(220).easing(EASE_OUT).reduceMotion(ReduceMotion.Never)}
           exiting={(reduced ? FadeOut : FadeOutUp).duration(160).reduceMotion(ReduceMotion.Never)}
-          style={styles.toast}
+          style={m.icon === 'bao' ? styles.party : styles.toast}
         >
-          <View style={styles.icon}>
-            <Icon name={m.icon} color={colors.ink} size={16} />
-          </View>
-          <AppText variant="small" color="onInk" style={styles.text} numberOfLines={2}>
+          {m.icon === 'bao' ? (
+            <BaoClip clip="celebrate" width={150} />
+          ) : (
+            <View style={styles.icon}>
+              <Icon name={m.icon} color={colors.ink} size={16} />
+            </View>
+          )}
+          <AppText
+            variant="small"
+            color={m.icon === 'bao' ? 'ink' : 'onInk'}
+            style={[styles.text, m.icon === 'bao' && styles.partyText]}
+            numberOfLines={2}
+          >
             {m.text}
           </AppText>
         </Animated.View>
@@ -82,6 +110,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
     boxShadow: dockShadow,
   },
+  party: {
+    alignItems: 'center',
+    gap: space.xs,
+    maxWidth: 420,
+    padding: space.lg,
+    borderRadius: radii.xl,
+    backgroundColor: colors.surface,
+    boxShadow: dockShadow,
+  },
+  partyText: { textAlign: 'center' },
   icon: {
     width: 30,
     height: 30,

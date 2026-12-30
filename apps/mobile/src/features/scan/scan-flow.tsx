@@ -25,7 +25,7 @@ import {
 import { appConfig } from '@fresh/config';
 import { colors, fonts, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
-import { WaitingBao } from '@/components/bao-clip';
+import { BaoClip, WaitingBao } from '@/components/bao-clip';
 import { bento, Card, CheckBox, ListCard, RoundButton, rowStyle, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
@@ -33,6 +33,7 @@ import { Icon } from '@/components/icons';
 import { staggerIn, tapHaptic, useReducedMotion } from '@/lib/motion';
 import { StepScreen } from '@/components/step-screen';
 import { TextField } from '@/components/text-field';
+import { celebrate } from '@/components/toast';
 import { supabase } from '@/lib/supabase';
 import { addDays, localToday } from '@/lib/dates';
 import { useHousehold } from '@/features/household/household';
@@ -253,7 +254,7 @@ function Capture({
           <Tag text={kind === 'receipt' ? 'Align receipt in frame' : 'Fit the shelf in frame'} tone="ink" pill />
           {permission && !granted && !reading ? (
             <View style={styles.ask}>
-              {pandaSize > 0 ? <Panda pose="wave" size={pandaSize} /> : null}
+              {pandaSize > 0 && !error ? <Panda pose="wave" size={pandaSize} /> : null}
               <AppText variant="small" style={styles.center}>
                 The camera is used only while you scan. Photos are never stored.
               </AppText>
@@ -269,13 +270,19 @@ function Capture({
                 Tap to stop the countdown
               </AppText>
             </Pressable>
+          ) : error ? (
+            <View style={styles.sorry} accessible accessibilityRole="alert">
+              {pandaSize > 0 ? <BaoClip clip="sad" width={110} /> : null}
+              <AppText variant="small" style={styles.center}>
+                {error}
+              </AppText>
+            </View>
           ) : null}
           <View style={styles.hint}>
-            <AppText variant="caption" color={error ? 'danger' : 'muted'} style={styles.center}>
-              {error ??
-                (photos.length
-                  ? `${photos.length} of up to ${maxPhotos} parts taken, top to bottom.`
-                  : 'You always confirm items before anything is saved.')}
+            <AppText variant="caption" color="muted" style={styles.center}>
+              {photos.length
+                ? `${photos.length} of up to ${maxPhotos} parts taken, top to bottom.`
+                : 'You always confirm items before anything is saved.'}
             </AppText>
           </View>
         </View>
@@ -396,6 +403,7 @@ function Confirm({ found, onRetake }: { found: Found; onRetake: () => void }) {
     try {
       await stock.confirmScan(kind === 'receipt' ? 'bought' : 'scan_confirmed', lines);
       tapHaptic();
+      celebrate(`${lines.length} ${lines.length === 1 ? 'item' : 'items'} saved to your fridge`);
       if (router.canDismiss()) router.dismissAll();
       router.navigate(isScreen ? '/fridge-screen' : '/fridge');
     } catch (e) {
@@ -558,6 +566,7 @@ const styles = StyleSheet.create({
   },
   frameInner: { flex: 1, alignItems: 'center', justifyContent: 'space-between', padding: space.xl },
   ask: { alignItems: 'center', gap: space.md },
+  sorry: { alignItems: 'center', gap: space.sm, backgroundColor: colors.dangerTint, borderRadius: radii.lg, padding: space.md },
   // A dark card, so the words read over a bright picture.
   counting: { alignItems: 'center', backgroundColor: colors.ink, borderRadius: radii.lg, padding: space.lg },
   count: { fontFamily: fonts.heading, fontSize: 96, lineHeight: 104, color: colors.lime },

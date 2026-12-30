@@ -16,7 +16,7 @@ import { HouseholdProvider, useHousehold } from '@/features/household/household'
 import { StockProvider } from '@/features/stock/stock';
 import { RecipesProvider } from '@/features/recipes/recipes';
 import { AppText } from '@/components/app-text';
-import { WaitingBao } from '@/components/bao-clip';
+import { BaoClip, WaitingBao } from '@/components/bao-clip';
 import { Button } from '@/components/button';
 import { ToastHost } from '@/components/toast';
 
@@ -80,7 +80,7 @@ function Gate() {
       </View>
     );
   if (signedIn && household.error) {
-    return <Message text={household.error} action={{ label: 'Try again', onPress: () => void household.refresh() }} />;
+    return <Message sad text={household.error} action={{ label: 'Try again', onPress: () => void household.refresh() }} />;
   }
 
   // Fridge screens (Milestone 7) sign in anonymously. Until they claim a pairing code they only see the
@@ -134,9 +134,12 @@ function Gate() {
   );
 }
 
-function Message({ text, action }: { text: string; action?: { label: string; onPress: () => void } }) {
+type MessageProps = { text: string; sad?: boolean; action?: { label: string; onPress: () => void } };
+
+function Message({ text, sad = false, action }: MessageProps) {
   return (
     <View style={styles.center}>
+      {sad ? <BaoClip clip="sad" width={180} /> : null}
       <AppText style={styles.message}>{text}</AppText>
       {action ? <Button label={action.label} variant="secondary" onPress={action.onPress} /> : null}
     </View>

@@ -74,10 +74,10 @@ Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Sc
 - **Motion everywhere** (owner 2026-12-23, 0029): cards and list rows rise in one after another and glide when the
   order changes; the + turns into a cross and its actions rise out of it; every sheet slides up over a dimmed page and
   closes by dragging down or tapping outside; bars grow and the month's money counts up; short messages ("Butter
-  updated") drop in at the top; loading shows soft placeholder rows; empty pages show the panda. Under 350 ms each
+  updated") drop in at the top; loading shows soft placeholder rows; empty pages show Bao. Under 350 ms each
   (charts 500 ms), and nothing waits for it. Reduce Motion: fades only.
-- **Leaving and coming back:** the panda sleeps on turquoise while the app is in the background; back after more than
-  10 seconds, it waves and the page fades in. Not on paired fridge screens.
+- **Leaving and coming back:** Bao sleeps on turquoise while the app is in the background; back after more than
+  10 seconds, he waves and the page fades in. Not on paired fridge screens.
 - **Tour:** six slides (Fridge, Scan, Cook, List, Rescued, Fridge Mode); swipe, tap a bar or Next. People already set
   up open it from + > Explore the app on Home, with **Try it now** on each slide.
 - **Steps:** the phone stays awake while cooking.
@@ -87,6 +87,10 @@ Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Sc
 - **Bao while you wait** (owner 2026-12-30, 0031): Chef Bao stirs a pot while recipes are found; Bao crawls back and forth
   while a photo is read and while the app loads after sign-in. Always on turquoise (his own turquoise card
   over the scan camera). Short waits keep placeholder rows. Reduce Motion: a still picture.
+- **Bao's moods** (owner 2026-12-30, 0032): yum on "Enjoy your meal"; confetti after a scan is saved and on Food Rescued
+  once something was rescued this month; sad for unreadable photos and load errors; asleep when the app is left and on an
+  empty shopping list; curious on the empty fridge and recipes pages; surprised, small, beside "Eat today" on Fridge
+  stock. One moving Bao at a time; he plays twice, then rests. On light colours only. Reduce Motion: a still picture.
 
 ## Missing screens (design before building)
 Built in Milestone 1 in the existing style, by owner decision (0007): sign-in with email, code entry, join a household, a minimal Settings with delete account. Still to design: permission explainers, empty states, error states, fridge-screen pairing.
