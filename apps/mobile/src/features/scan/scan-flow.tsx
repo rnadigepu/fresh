@@ -3,7 +3,7 @@
 // Fridge Mode uses the same screen with the front camera and a hands-free countdown, because the back of a mounted
 // phone faces the door. The camera is off as soon as this screen closes.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -25,6 +25,7 @@ import {
 import { appConfig } from '@fresh/config';
 import { colors, fonts, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
+import { WaitingBao } from '@/components/bao-clip';
 import { bento, Card, CheckBox, ListCard, RoundButton, rowStyle, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
@@ -255,12 +256,7 @@ function Capture({
             </View>
           ) : null}
           {reading ? (
-            <View style={styles.ask}>
-              <ActivityIndicator color={colors.lime} size="large" />
-              <AppText variant="small" color="onInk">
-                Reading…
-              </AppText>
-            </View>
+            <WaitingBao panel text={kind === 'receipt' ? 'Bao is reading your receipt…' : 'Bao is looking at your food…'} />
           ) : count !== null ? (
             <Pressable accessibilityRole="button" onPress={() => setCount(null)} style={styles.ask}>
               <AppText style={styles.count}>{count}</AppText>

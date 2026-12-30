@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -16,6 +16,7 @@ import { HouseholdProvider, useHousehold } from '@/features/household/household'
 import { StockProvider } from '@/features/stock/stock';
 import { RecipesProvider } from '@/features/recipes/recipes';
 import { AppText } from '@/components/app-text';
+import { WaitingBao } from '@/components/bao-clip';
 import { Button } from '@/components/button';
 import { ToastHost } from '@/components/toast';
 
@@ -75,7 +76,7 @@ function Gate() {
   if (loading)
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.success} />
+        <WaitingBao text="Getting your fridge ready…" />
       </View>
     );
   if (signedIn && household.error) {
