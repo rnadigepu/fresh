@@ -1,6 +1,6 @@
 // Bao moving (owner's own GIFs, 2026-12-30). While the app works (decision 0031): crawling for a general wait,
 // stirring a pot while recipes are made. Moods (decision 0032): see-through, so they sit on any light colour; they play
-// twice and then rest (scripts/prepare-bao-moods.mjs). Keep to one moving Bao per screen. The two waiting GIFs have the app's turquoise behind Bao (scripts/tint-bao-gifs.mjs), so they
+// twice and then rest, except the wave on the welcome page, which goes on (scripts/prepare-bao-moods.mjs). Keep to one moving Bao per screen. The two waiting GIFs have the app's turquoise behind Bao (scripts/tint-bao-gifs.mjs), so they
 // belong on that colour only; anywhere else use WaitingBao with `panel`. Reduce Motion shows a still picture.
 import { Image, StyleSheet, View } from 'react-native';
 import { colors, radii, space } from '@fresh/ui';
@@ -16,6 +16,11 @@ const CLIPS = {
   cook: {
     moving: require('../../assets/mascot/bao-cook.gif'),
     still: require('../../assets/mascot/bao-cook-still.gif'),
+    ratio: 1,
+  },
+  wave: {
+    moving: require('../../assets/mascot/bao-wave.gif'),
+    still: require('../../assets/mascot/bao-wave-still.gif'),
     ratio: 1,
   },
   yum: {

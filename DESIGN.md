@@ -89,7 +89,7 @@ Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Sc
   over the scan camera). Short waits keep placeholder rows. Reduce Motion: a still picture.
 - **Bao's moods** (owner 2026-12-30, 0032): yum on "Enjoy your meal"; confetti after a scan is saved and on Food Rescued
   once something was rescued this month; sad for unreadable photos and load errors; asleep when the app is left and on an
-  empty shopping list; curious on the empty fridge and recipes pages; surprised, small, beside "Eat today" on Fridge
+  empty shopping list; waving (all the time) on the welcome page; curious on the empty fridge and recipes pages; surprised, small, beside "Eat today" on Fridge
   stock. One moving Bao at a time; he plays twice, then rests. On light colours only. Reduce Motion: a still picture.
 
 ## Missing screens (design before building)
