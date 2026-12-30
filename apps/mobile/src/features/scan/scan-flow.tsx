@@ -3,7 +3,7 @@
 // Fridge Mode uses the same screen with the front camera and a hands-free countdown, because the back of a mounted
 // phone faces the door. The camera is off as soon as this screen closes.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -36,6 +36,7 @@ import { TextField } from '@/components/text-field';
 import { supabase } from '@/lib/supabase';
 import { addDays, localToday } from '@/lib/dates';
 import { useHousehold } from '@/features/household/household';
+import { Panda } from '@/features/welcome/panda';
 import { useStock, type ScanConfirmLine } from '@/features/stock/stock';
 import { formatMoney, quantityText, unitLabel } from '@/features/stock/presentation';
 
@@ -205,6 +206,9 @@ function Capture({
   };
   const title = kind === 'receipt' ? 'Scan receipt' : 'Scan fridge';
   const granted = permission?.granted === true;
+  // Bao waves above "Allow camera": smaller on short phones, and left out where there is no room.
+  const { height } = useWindowDimensions();
+  const pandaSize = height >= 740 ? 150 : height >= 620 ? 100 : 0;
 
   return (
     <SafeAreaView style={bento.screen} edges={['top', 'bottom']}>
@@ -249,6 +253,7 @@ function Capture({
           <Tag text={kind === 'receipt' ? 'Align receipt in frame' : 'Fit the shelf in frame'} tone="ink" pill />
           {permission && !granted && !reading ? (
             <View style={styles.ask}>
+              {pandaSize > 0 ? <Panda pose="wave" size={pandaSize} /> : null}
               <AppText variant="small" style={styles.center}>
                 The camera is used only while you scan. Photos are never stored.
               </AppText>

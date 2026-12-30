@@ -82,7 +82,8 @@ Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Sc
   up open it from + > Explore the app on Home, with **Try it now** on each slide.
 - **Steps:** the phone stays awake while cooking.
 - **Scan page** (owner 2026-12-30): turquoise like Home, with the camera in a white card. Words over the camera always
-  sit on a pale or dark pill, so they read over any picture.
+  sit on a pale or dark pill, so they read over any picture. Until the camera is allowed, Bao waves above "Allow
+  camera".
 - **Bao while you wait** (owner 2026-12-30, 0031): Chef Bao stirs a pot while recipes are found; Bao crawls back and forth
   while a photo is read and while the app loads after sign-in. Always on turquoise (his own turquoise card
   over the scan camera). Short waits keep placeholder rows. Reduce Motion: a still picture.
