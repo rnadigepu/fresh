@@ -37,7 +37,7 @@ Upgrade, Fridge Mode.
 ## Navigation
 No tab bar (owner request 2026-12-10): pages other than Home show only a round **+** with quick actions (Update stock,
 Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Scan, Shopping list and + (decision
-0019). Settings opens from the header logo.
+0019). Settings opens from the header logo: Bao's bun face, as in the app icon (0033).
 
 ## Where the app differs from the Bento screens on purpose
 - **Allergies:** Fish, Wheat and Gluten stay separate choices (the screens drop or merge them). Recipes say
