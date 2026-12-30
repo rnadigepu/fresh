@@ -183,7 +183,7 @@ export default function Shopping() {
         ) : s.loading ? (
           <ListSkeleton rows={4} label="Loading your shopping list" />
         ) : (
-          <EmptyState pose="happy" title="Nothing to buy" text="Type an item above, or add what a recipe is missing." />
+          <EmptyState bao="sleeping" title="Nothing to buy" text="Type an item above, or add what a recipe is missing." />
         )}
         <Button label="I've done the shop" variant="secondary" leftIcon="receipt" onPress={doneShop} />
       </ScrollView>

@@ -1,7 +1,7 @@
 // Savings & waste (Bento design). Every money figure is an estimate: receipt prices where known, otherwise typical
 // prices (owner decision 2026-12-02). Items without a price count in amounts only. Opens from Home.
 import { useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import {
@@ -14,9 +14,10 @@ import {
   weeklyRescued,
 } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
-import { colors, fonts, space } from '@fresh/ui';
+import { colors, fonts, radii, space } from '@fresh/ui';
 import { AppHeader } from '@/components/app-header';
 import { AppText } from '@/components/app-text';
+import { BaoClip } from '@/components/bao-clip';
 import { bento, Card, ListCard, rowStyle, Tag } from '@/components/bento';
 import { Button } from '@/components/button';
 import { GrowBar, Rise } from '@/components/motion';
@@ -28,6 +29,8 @@ import { useCountTo } from '@/lib/motion';
 export default function Savings() {
   const d = useSavingsData();
   const [refreshing, setRefreshing] = useState(false);
+  // Smaller on narrow phones, so the amount keeps its room.
+  const baoSize = useWindowDimensions().width < 360 ? 64 : 96;
   const today = localToday();
   const monthStart = `${today.slice(0, 7)}-01`;
 
@@ -73,15 +76,25 @@ export default function Savings() {
         </View>
 
         <View style={bento.inkTile}>
-          <AppText variant="mono" color="onInkMuted">
-            Saved this month
-          </AppText>
-          <AppText
-            style={styles.big}
-            accessibilityLabel={month.saved.cents > 0 ? `About ${formatMoney(month.saved.cents)}` : 'Nothing yet'}
-            color="onInk" numberOfLines={1} adjustsFontSizeToFit>
-            {month.saved.cents > 0 ? `~${formatMoney(savedCents)}` : '—'}
-          </AppText>
+          <View style={bento.between}>
+            <View style={bento.flex}>
+              <AppText variant="mono" color="onInkMuted">
+                Saved this month
+              </AppText>
+              <AppText
+                style={styles.big}
+                accessibilityLabel={month.saved.cents > 0 ? `About ${formatMoney(month.saved.cents)}` : 'Nothing yet'}
+                color="onInk" numberOfLines={1} adjustsFontSizeToFit>
+                {month.saved.cents > 0 ? `~${formatMoney(savedCents)}` : '—'}
+              </AppText>
+            </View>
+            {/* Bao's outline is dark, so he needs a light patch on this dark tile. */}
+            {rescued > 0 ? (
+              <View style={styles.bao}>
+                <BaoClip clip="celebrate" width={baoSize} />
+              </View>
+            ) : null}
+          </View>
           <View style={bento.between}>
             <AppText variant="mono" color="lime">{`~${formatMoney(year.cents)} YTD`}</AppText>
             <AppText variant="mono" color="lime">{`${rescued} ${rescued === 1 ? 'item' : 'items'} rescued`}</AppText>
@@ -170,6 +183,7 @@ export default function Savings() {
 }
 
 const styles = StyleSheet.create({
+  bao: { borderRadius: radii.pill, overflow: 'hidden', backgroundColor: colors.background },
   big: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 48, marginVertical: space.sm },
   bars: { flexDirection: 'row', gap: space.md },
   col: { flex: 1, alignItems: 'center', gap: space.sm },

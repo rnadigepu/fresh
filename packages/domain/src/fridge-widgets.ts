@@ -94,6 +94,19 @@ export function eatFirst(items: readonly StockItem[], today: string): { item: St
   return best;
 }
 
+/** Food in stock whose date is today, by name. Food past its date is left out, like on the magnet. */
+export function eatToday(items: readonly StockItem[], today: string): StockItem[] {
+  return items
+    .filter((i) => i.balance > 0 && daysUntil(i.expiryDate, today) === 0)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** "Milk", "Milk and Spinach", or "Milk and 2 more". */
+export function shortNames(names: readonly string[]): string {
+  if (names.length <= 2) return names.join(' and ');
+  return `${names[0]} and ${names.length - 1} more`;
+}
+
 /** The days line on the magnet: "Today", "Tomorrow" or "3 days". */
 export function eatFirstWhen(days: number): string {
   if (days <= 0) return 'Today';

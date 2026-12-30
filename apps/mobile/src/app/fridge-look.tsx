@@ -7,7 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { colors, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
-import { WaitingBao } from '@/components/bao-clip';
+import { BaoClip, WaitingBao } from '@/components/bao-clip';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icons';
 import { StepScreen } from '@/components/step-screen';
@@ -79,6 +79,14 @@ export default function FridgeLookScreen() {
         )
       }
     >
+      {error ? (
+        <View style={styles.sorry} accessible accessibilityRole="alert">
+          <BaoClip clip="sad" width={84} />
+          <AppText variant="small" style={styles.flex}>
+            {error}
+          </AppText>
+        </View>
+      ) : null}
       {busy === 'reading' ? (
         <WaitingBao text="Looking at your fridge…" />
       ) : (
@@ -109,11 +117,6 @@ export default function FridgeLookScreen() {
           This is a sample fridge: the AI is not switched on yet. Your door now shows the sample.
         </AppText>
       ) : null}
-      {error ? (
-        <AppText variant="small" color="danger" accessibilityRole="alert">
-          {error}
-        </AppText>
-      ) : null}
     </StepScreen>
   );
 }
@@ -121,6 +124,14 @@ export default function FridgeLookScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   footer: { gap: space.sm },
+  sorry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.md,
+    borderRadius: radii.lg,
+    backgroundColor: colors.dangerTint,
+  },
   tips: { gap: space.md, padding: space.lg, borderRadius: radii.lg, backgroundColor: colors.surface },
   tip: { flexDirection: 'row', gap: space.md, alignItems: 'center' },
   privacy: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },

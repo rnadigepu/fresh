@@ -1,5 +1,6 @@
-// Bao moving while the app works (owner's own GIFs, 2026-12-30, decision 0031): crawling for a general wait, stirring
-// a pot while recipes are made. The GIFs have the app's turquoise behind Bao (scripts/tint-bao-gifs.mjs), so they
+// Bao moving (owner's own GIFs, 2026-12-30). While the app works (decision 0031): crawling for a general wait,
+// stirring a pot while recipes are made. Moods (decision 0032): see-through, so they sit on any light colour; they play
+// twice and then rest (scripts/prepare-bao-moods.mjs). Keep to one moving Bao per screen. The two waiting GIFs have the app's turquoise behind Bao (scripts/tint-bao-gifs.mjs), so they
 // belong on that colour only; anywhere else use WaitingBao with `panel`. Reduce Motion shows a still picture.
 import { Image, StyleSheet, View } from 'react-native';
 import { colors, radii, space } from '@fresh/ui';
@@ -17,10 +18,42 @@ const CLIPS = {
     still: require('../../assets/mascot/bao-cook-still.gif'),
     ratio: 1,
   },
+  yum: {
+    moving: require('../../assets/mascot/bao-yum.gif'),
+    still: require('../../assets/mascot/bao-yum-still.gif'),
+    ratio: 1,
+  },
+  celebrate: {
+    moving: require('../../assets/mascot/bao-celebrate.gif'),
+    still: require('../../assets/mascot/bao-celebrate-still.gif'),
+    ratio: 1,
+  },
+  sad: {
+    moving: require('../../assets/mascot/bao-sad.gif'),
+    still: require('../../assets/mascot/bao-sad-still.gif'),
+    ratio: 1,
+  },
+  sleeping: {
+    moving: require('../../assets/mascot/bao-sleeping.gif'),
+    still: require('../../assets/mascot/bao-sleeping-still.gif'),
+    ratio: 1,
+  },
+  curious: {
+    moving: require('../../assets/mascot/bao-curious.gif'),
+    still: require('../../assets/mascot/bao-curious-still.gif'),
+    ratio: 1,
+  },
+  surprised: {
+    moving: require('../../assets/mascot/bao-surprised.gif'),
+    still: require('../../assets/mascot/bao-surprised-still.gif'),
+    ratio: 1,
+  },
 } as const;
 
-/** Decorative: the words next to it say what is happening. */
-export function BaoClip({ clip, width }: { clip: keyof typeof CLIPS; width: number }) {
+export type BaoClipName = keyof typeof CLIPS;
+
+/** Decorative: the words next to it say what is happening. `hold` keeps him still while another Bao moves. */
+export function BaoClip({ clip, width, hold = false }: { clip: BaoClipName; width: number; hold?: boolean }) {
   const reduced = useReducedMotion();
   const { moving, still, ratio } = CLIPS[clip];
   return (
@@ -30,7 +63,7 @@ export function BaoClip({ clip, width }: { clip: keyof typeof CLIPS; width: numb
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Image source={reduced ? still : moving} style={styles.image} resizeMode="contain" />
+      <Image source={reduced || hold ? still : moving} style={styles.image} resizeMode="contain" />
     </View>
   );
 }

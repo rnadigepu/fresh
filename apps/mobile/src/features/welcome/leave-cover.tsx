@@ -1,6 +1,6 @@
 // Leaving and coming back (owner request 2026-12-23: animation "from opening till closing the app"). Phones do not let
-// an app animate after it is closed, so this is the part an app can do: when it goes to the background the panda
-// shuts its eyes over a turquoise page, and on the way back it wakes, waves and the page fades to where you were.
+// an app animate after it is closed, so this is the part an app can do: when it goes to the background Bao
+// falls asleep over a turquoise page, and on the way back he wakes, waves and the page fades to where you were.
 // Nothing waits for it: taps go straight through. A quick trip away only gets the fade. Fades only, so it is the
 // same under Reduce Motion. Not used on paired fridge screens, which stay on all day.
 import { useEffect, useRef, useState } from 'react';
@@ -8,6 +8,7 @@ import { AppState, StyleSheet } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { colors } from '@fresh/ui';
+import { BaoClip } from '@/components/bao-clip';
 import { Panda } from '@/features/welcome/panda';
 import { EASE_OUT } from '@/lib/motion';
 
@@ -54,7 +55,7 @@ export function LeaveCover() {
       aria-hidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Panda pose={cover === 'asleep' ? 'blink' : 'wave'} size={200} />
+      {cover === 'asleep' ? <BaoClip clip="sleeping" width={200} /> : <Panda pose="wave" size={200} />}
     </Animated.View>
   );
 }

@@ -4,19 +4,20 @@ import { useMemo, useRef, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { daysUntil, inventoryCounts } from '@fresh/domain';
+import { daysUntil, eatToday, inventoryCounts, shortNames } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
-import { colors, radii } from '@fresh/ui';
+import { colors, radii, space } from '@fresh/ui';
 import { AppHeader } from '@/components/app-header';
 import { AppText } from '@/components/app-text';
-import { bento, ListCard, rowStyle } from '@/components/bento';
+import { BaoClip } from '@/components/bao-clip';
+import { bento, Card, ListCard, rowStyle } from '@/components/bento';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { Icon } from '@/components/icons';
 import { EmptyState, ListSkeleton, Rise } from '@/components/motion';
 import { PressScale } from '@/components/press-scale';
 import { SwipeRow, type SwipeA11y } from '@/components/swipe-row';
-import { toast } from '@/components/toast';
+import { toast, useCelebrating } from '@/components/toast';
 import { categories, categoryLabel, ExpiryTag, stockLine, Tile, type Category } from '@/features/stock/presentation';
 import { askRemoveReason, type RemoveReason } from '@/features/stock/remove-prompt';
 import { useStock, type Item } from '@/features/stock/stock';
@@ -42,6 +43,9 @@ export default function Fridge() {
   const days = (i: Item) => daysUntil(i.expiryDate, today) ?? Number.POSITIVE_INFINITY;
   const soon = shown.filter(isSoon).sort((a, b) => days(a) - days(b));
   const rest = shown.filter((i) => !isSoon(i)).sort((a, b) => days(a) - days(b) || a.name.localeCompare(b.name));
+
+  const celebrating = useCelebrating();
+  const lastDay = useMemo(() => eatToday(shown, today).map((i) => i.name), [shown, today]);
 
   const open = (i: Item) => router.push({ pathname: '/stock/[itemId]', params: { itemId: i.id } });
   // The answer to "used up or thrown away?" waits here between the question and the row closing.
@@ -137,6 +141,17 @@ export default function Fridge() {
           </EmptyState>
         ) : null}
 
+        {lastDay.length ? (
+          <Card style={styles.lastDay}>
+            <BaoClip clip="surprised" width={72} hold={celebrating} />
+            <View style={bento.flex}>
+              <AppText variant="title">Eat today</AppText>
+              <AppText variant="small" color="muted">
+                {shortNames(lastDay)}
+              </AppText>
+            </View>
+          </Card>
+        ) : null}
         {soon.length ? (
           <>
             <AppText variant="mono" color="amber">
@@ -164,6 +179,7 @@ export default function Fridge() {
 }
 
 const styles = StyleSheet.create({
+  lastDay: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.sm },
   // Decorative: the whole row is the button.
   edit: {
     width: 34,
