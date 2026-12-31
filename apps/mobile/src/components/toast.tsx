@@ -1,21 +1,28 @@
 // A short message that says something worked ("Milk updated"), then goes by itself. It never blocks a tap and never
-// asks anything; errors and questions keep their own pop-ups. Call `toast(...)` from anywhere; ToastHost draws it.
+// asks anything; errors and questions keep their own pop-ups. It may carry one button, such as Undo; it then stays
+// longer, and longer still with a screen reader on, and sits at the bottom, in reach of a thumb, just above the
+// floating buttons (owner request 2026-12-31). The rest drop in at the top. Call `toast(...)` from anywhere; ToastHost draws it.
 // `celebrate(...)` is the bigger one, with Bao in confetti, for a moment worth it: food from a scan is saved.
 import { useEffect, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeInUp, FadeOut, FadeOutUp, ReduceMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeInUp, FadeOut, FadeOutDown, FadeOutUp, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, dockShadow, fonts, radii, space } from '@fresh/ui';
+import { colors, dockHeight, dockShadow, fonts, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { BaoClip } from '@/components/bao-clip';
 import { Icon, type IconName } from '@/components/icons';
+import { PressScale } from '@/components/press-scale';
 import { EASE_OUT, useReducedMotion } from '@/lib/motion';
 
 const SHOW_MS = 2400;
+/** With a button: time to read it and reach it. */
+const ACTION_MS = 6000;
+const ACTION_SCREEN_READER_MS = 20_000;
 /** Long enough for Bao's confetti to play once. */
 const CELEBRATE_MS = 3200;
 
-type Message = { id: number; text: string; icon: IconName | 'bao' };
+export type ToastAction = { label: string; accessibilityLabel: string; onPress: () => void };
+type Message = { id: number; text: string; icon: IconName | 'bao'; action?: ToastAction; low?: boolean };
 let current: Message | null = null;
 let count = 0;
 const listeners = new Set<() => void>();
@@ -24,9 +31,10 @@ const set = (m: Message | null) => {
   listeners.forEach((l) => l());
 };
 
-export function toast(text: string, icon: IconName = 'check') {
+/** `low` puts a message without a button at the bottom too, for the answer to one that had a button there. */
+export function toast(text: string, icon: IconName = 'check', action?: ToastAction, low = !!action) {
   count += 1;
-  set({ id: count, text, icon });
+  set({ id: count, text, icon, action, low });
 }
 
 export function celebrate(text: string) {
@@ -48,8 +56,6 @@ export function useCelebrating(): boolean {
 }
 
 export function ToastHost() {
-  const insets = useSafeAreaInsets();
-  const reduced = useReducedMotion();
   const m = useSyncExternalStore(
     subscribe,
     () => current,
@@ -59,19 +65,47 @@ export function ToastHost() {
   useEffect(() => {
     if (!m) return;
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(m.text);
-    const t = setTimeout(() => {
-      if (current?.id === m.id) set(null);
-    }, m.icon === 'bao' ? CELEBRATE_MS : SHOW_MS);
-    return () => clearTimeout(t);
+    const hideAfter = (ms: number) =>
+      setTimeout(() => {
+        if (current?.id === m.id) set(null);
+      }, ms);
+    let t = hideAfter(m.action ? ACTION_MS : m.icon === 'bao' ? CELEBRATE_MS : SHOW_MS);
+    let live = true;
+    if (m.action) {
+      void AccessibilityInfo.isScreenReaderEnabled().then((on) => {
+        if (!on || !live) return;
+        clearTimeout(t);
+        t = hideAfter(ACTION_SCREEN_READER_MS);
+      });
+    }
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
   }, [m]);
 
+  // Two fixed places, so a message leaves from where it came.
   return (
-    <View style={[styles.host, { top: insets.top + space.sm }]} pointerEvents="none" accessibilityLiveRegion="polite">
+    <>
+      <Place m={m?.low ? null : m} />
+      <Place m={m?.low ? m : null} low />
+    </>
+  );
+}
+
+function Place({ m, low = false }: { m: Message | null; low?: boolean }) {
+  const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+  const at = low
+    ? { bottom: Math.max(insets.bottom, space.md) + dockHeight + space.md }
+    : { top: insets.top + space.sm };
+  return (
+    <View style={[styles.host, at]} pointerEvents={m?.action ? 'box-none' : 'none'} accessibilityLiveRegion="polite">
       {m ? (
         <Animated.View
           key={m.id}
-          entering={(reduced ? FadeIn : FadeInUp).duration(220).easing(EASE_OUT).reduceMotion(ReduceMotion.Never)}
-          exiting={(reduced ? FadeOut : FadeOutUp).duration(160).reduceMotion(ReduceMotion.Never)}
+          entering={(reduced ? FadeIn : low ? FadeInDown : FadeInUp).duration(220).easing(EASE_OUT).reduceMotion(ReduceMotion.Never)}
+          exiting={(reduced ? FadeOut : low ? FadeOutDown : FadeOutUp).duration(160).reduceMotion(ReduceMotion.Never)}
           style={m.icon === 'bao' ? styles.party : styles.toast}
         >
           {m.icon === 'bao' ? (
@@ -85,10 +119,24 @@ export function ToastHost() {
             variant="small"
             color={m.icon === 'bao' ? 'ink' : 'onInk'}
             style={[styles.text, m.icon === 'bao' && styles.partyText]}
-            numberOfLines={2}
+            numberOfLines={m.action ? 3 : 2}
           >
             {m.text}
           </AppText>
+          {m.action ? (
+            <PressScale
+              accessibilityRole="button"
+              accessibilityLabel={m.action.accessibilityLabel}
+              onPress={() => {
+                // Gone at once, so a second tap cannot run it again.
+                if (current?.id === m.id) set(null);
+                m.action?.onPress();
+              }}
+              style={styles.action}
+            >
+              <AppText style={styles.actionLabel}>{m.action.label}</AppText>
+            </PressScale>
+          ) : null}
         </Animated.View>
       ) : null}
     </View>
@@ -129,4 +177,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.lime,
   },
   text: { flexShrink: 1, fontFamily: fonts.bodyBold },
+  action: { minHeight: minTouchTarget, justifyContent: 'center', paddingHorizontal: space.md },
+  actionLabel: { color: colors.lime, fontFamily: fonts.bodyBold },
 });

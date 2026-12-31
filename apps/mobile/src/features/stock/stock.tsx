@@ -79,6 +79,7 @@ type StockState = {
 type StockApi = StockState & {
   refresh: () => Promise<void>;
   addItem: (input: NewItem) => Promise<string>;
+  /** Resolves to the id of the change, for undoTake. */
   recordChange: (
     itemId: string,
     deltaBase: number,
@@ -86,8 +87,10 @@ type StockApi = StockState & {
     expiry?: { date: string | null },
     /** Pass the same id when retrying, so a change sent twice is applied once. */
     entryId?: string,
-  ) => Promise<void>;
-  removeItem: (itemId: string, reason: 'used_up' | 'thrown_away') => Promise<void>;
+  ) => Promise<string>;
+  removeItem: (itemId: string, reason: 'used_up' | 'thrown_away') => Promise<string>;
+  /** Puts back food that was used up, binned or removed, by the id recordChange or removeItem gave. Safe to repeat. */
+  undoTake: (itemId: string, entryId: string) => Promise<void>;
   /** Where the item is kept, or null to clear it. */
   setItemLocation: (itemId: string, location: Location | null) => Promise<void>;
   /** Choose a picture for an item, or null to go back to automatic. */
@@ -237,9 +240,9 @@ export function StockProvider({ children }: { children: ReactNode }) {
         void estimateMissingPrices(); // typical price for the new item, in the background
         return id;
       },
-      async recordChange(itemId, deltaBase, reason, expiry, entryId) {
+      async recordChange(itemId, deltaBase, reason, expiry, entryId = randomUUID()) {
         const { error } = await supabase.rpc('record_stock_change', {
-          p_entry_id: entryId ?? randomUUID(),
+          p_entry_id: entryId,
           p_item: itemId,
           p_delta: deltaBase,
           p_reason: reason,
@@ -248,13 +251,21 @@ export function StockProvider({ children }: { children: ReactNode }) {
         });
         check(error);
         await refresh();
+        return entryId;
       },
       async removeItem(itemId, reason) {
+        const entryId = randomUUID();
         const { error } = await supabase.rpc('remove_item', {
-          p_entry_id: randomUUID(),
+          p_entry_id: entryId,
           p_item: itemId,
           p_reason: reason,
         });
+        check(error);
+        await refresh();
+        return entryId;
+      },
+      async undoTake(itemId, entryId) {
+        const { error } = await supabase.rpc('undo_stock_take', { p_entry_id: entryId, p_item: itemId });
         check(error);
         await refresh();
       },

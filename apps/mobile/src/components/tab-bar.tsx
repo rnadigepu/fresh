@@ -19,7 +19,7 @@ import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { filterInventory, rankRecipes } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
-import { colors, dockShadow, fonts, radii, space } from '@fresh/ui';
+import { colors, dockHeight, dockShadow, fonts, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Icon, type IconName } from '@/components/icons';
 import { PressScale } from '@/components/press-scale';
@@ -183,7 +183,7 @@ function MenuItem({
 
 const OPEN_MS = 340;
 const CLOSE_MS = 140;
-const FAB = 58;
+const FAB = dockHeight;
 const shadow = { boxShadow: dockShadow };
 const styles = StyleSheet.create({
   spacer: { flex: 1 },

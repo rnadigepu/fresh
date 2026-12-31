@@ -35,6 +35,7 @@ import { tickHaptic } from '@/lib/motion';
 import { askRemoveReason } from '@/features/stock/remove-prompt';
 import { useHousehold } from '@/features/household/household';
 import { useStock, type Item } from '@/features/stock/stock';
+import { toastWithUndo } from '@/features/stock/undo-toast';
 import {
   categoryLabel,
   quantityText,
@@ -123,9 +124,15 @@ function StockForm({ item }: { item: Item }) {
     if (!plan.ok && !(plan.problem === 'no_change' && expiryChanged)) return setProblem(problemText[plan.problem]);
     setBusy(true);
     try {
-      await s.recordChange(item.id, plan.ok ? plan.delta : 0, reason, expiryChanged ? { date: expiry } : undefined);
+      const delta = plan.ok ? plan.delta : 0;
+      const entryId = await s.recordChange(item.id, delta, reason, expiryChanged ? { date: expiry } : undefined);
       router.back();
-      toast(`${item.name} updated`);
+      // Undo puts back food, not a date, so it is offered only when nothing but the amount went down.
+      if (delta < 0 && !expiryChanged && (reason === 'used_up' || reason === 'thrown_away')) {
+        toastWithUndo(`${item.name} updated`, 'check', quantityText(-delta, item.dimension, unit) + ` of ${item.name}`, () =>
+          s.undoTake(item.id, entryId),
+        );
+      } else toast(`${item.name} updated`);
     } catch (e) {
       setProblem((e as Error).message);
     } finally {
@@ -156,9 +163,9 @@ function StockForm({ item }: { item: Item }) {
     const r = await askRemoveReason(item.name);
     if (!r) return;
     try {
-      await s.removeItem(item.id, r);
+      const entryId = await s.removeItem(item.id, r);
       router.back();
-      toast(`${item.name} removed`);
+      toastWithUndo(`${item.name} removed`, 'check', item.name, () => s.undoTake(item.id, entryId));
     } catch (e) {
       Alert.alert('Could not remove', (e as Error).message);
     }

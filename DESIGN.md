@@ -74,7 +74,8 @@ Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Sc
 - **Motion everywhere** (owner 2026-12-23, 0029): cards and list rows rise in one after another and glide when the
   order changes; the + turns into a cross and its actions rise out of it; every sheet slides up over a dimmed page and
   closes by dragging down or tapping outside; bars grow and the month's money counts up; short messages ("Butter
-  updated") drop in at the top; loading shows soft placeholder rows; empty pages show Bao. Under 350 ms each
+  updated") drop in at the top, and one with a button, such as Undo, rises at the bottom just above the floating
+  buttons (owner 2026-12-31); loading shows soft placeholder rows; empty pages show Bao. Under 350 ms each
   (charts 500 ms), and nothing waits for it. Reduce Motion: fades only.
 - **Leaving and coming back:** Bao sleeps on turquoise while the app is in the background; back after more than
   10 seconds, he waves and the page fades in. Not on paired fridge screens.
