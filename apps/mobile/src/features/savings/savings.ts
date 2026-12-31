@@ -3,7 +3,14 @@
 // Removed items are included on purpose: food thrown away and then removed still counts as waste.
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { shiftDate, type Dimension, type PricedItem, type Reason, type SavingsEntry } from '@fresh/domain';
+import {
+  shiftDate,
+  withoutUndone,
+  type Dimension,
+  type PricedItem,
+  type Reason,
+  type SavingsEntry,
+} from '@fresh/domain';
 import { supabase } from '@/lib/supabase';
 import { localDate, localToday } from '@/lib/dates';
 import { useHousehold } from '@/features/household/household';
@@ -21,7 +28,14 @@ export async function estimateMissingPrices(): Promise<number> {
 export type NamedItem = PricedItem & { name: string; category: string | null; icon: string | null };
 type SavingsData = { loading: boolean; error: string | null; entries: SavingsEntry[]; items: NamedItem[] };
 
-type LedgerRow = { item_id: string; delta: number; reason: string; ref_id: string | null; created_at: string };
+type LedgerRow = {
+  id: string;
+  item_id: string;
+  delta: number;
+  reason: string;
+  ref_id: string | null;
+  created_at: string;
+};
 /** Items whose price was already asked for since the app started. */
 const askedForPrice = new Set<string>();
 
@@ -34,7 +48,7 @@ async function loadLedger(householdId: string, since: string): Promise<LedgerRow
   for (let p = 0; p < MAX_PAGES; p++) {
     const { data, error } = await supabase
       .from('stock_ledger')
-      .select('item_id, delta, reason, ref_id, created_at')
+      .select('id, item_id, delta, reason, ref_id, created_at')
       .eq('household_id', householdId)
       .gte('created_at', since)
       .order('created_at', { ascending: false })
@@ -84,13 +98,16 @@ export function useSavingsData(): SavingsData & { reload: () => Promise<void> } 
       loading: false,
       error: null,
       items: priced,
-      entries: ledger.map((l) => ({
-        itemId: l.item_id,
-        delta: Number(l.delta),
-        reason: l.reason as Reason,
-        refId: l.ref_id,
-        date: localDate(new Date(l.created_at)),
-      })),
+      entries: withoutUndone(
+        ledger.map((l) => ({
+          id: l.id,
+          itemId: l.item_id,
+          delta: Number(l.delta),
+          reason: l.reason as Reason,
+          refId: l.ref_id,
+          date: localDate(new Date(l.created_at)),
+        })),
+      ),
     });
     // Once per item and app session (Home loads this too): fill in typical prices, then show them.
     const unasked = priced.filter((i) => i.unitPriceCents === null && !askedForPrice.has(i.id));

@@ -17,10 +17,11 @@ import { Icon } from '@/components/icons';
 import { EmptyState, ListSkeleton, Rise } from '@/components/motion';
 import { PressScale } from '@/components/press-scale';
 import { SwipeRow, type SwipeA11y } from '@/components/swipe-row';
-import { toast, useCelebrating } from '@/components/toast';
+import { useCelebrating } from '@/components/toast';
 import { categories, categoryLabel, ExpiryTag, stockLine, Tile, type Category } from '@/features/stock/presentation';
 import { askRemoveReason, type RemoveReason } from '@/features/stock/remove-prompt';
 import { useStock, type Item } from '@/features/stock/stock';
+import { toastWithUndo } from '@/features/stock/undo-toast';
 import { localToday } from '@/lib/dates';
 
 export default function Fridge() {
@@ -60,8 +61,8 @@ export default function Fridge() {
     reasons.current.delete(item.id);
     if (!r) return;
     try {
-      await s.removeItem(item.id, r);
-      toast(`${item.name} removed`);
+      const entryId = await s.removeItem(item.id, r);
+      toastWithUndo(`${item.name} removed`, 'check', item.name, () => s.undoTake(item.id, entryId));
     } catch (e) {
       Alert.alert('Could not remove', (e as Error).message);
       void s.refresh();

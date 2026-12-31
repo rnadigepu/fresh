@@ -11,6 +11,7 @@ import {
   normalisePriceEstimates,
   shiftDate,
   weeklyWaste,
+  withoutUndone,
   type PricedItem,
   type SavingsEntry,
 } from '../src/index.ts';
@@ -179,4 +180,29 @@ test('recent rescues: newest first, no waste, and no invented value without a pr
     r.map((x) => [x.itemId, x.cents]),
     [['cheese', null], ['milk', 105]],
   );
+});
+
+// --- Undo --------------------------------------------------------------------------------------------
+
+test('food binned and then put back with Undo is neither wasted nor saved', () => {
+  const row = (id: string, delta: number, reason: SavingsEntry['reason'], refId: string | null = null) => ({
+    id,
+    ...e('milk', delta, reason, TODAY, refId),
+  });
+  const kept = withoutUndone([
+    row('undo1', 500, 'correction', 'bin1'),
+    row('bin1', -500, 'thrown_away'),
+    row('undo2', 200, 'correction', 'use1'),
+    row('use1', -200, 'used_up'),
+    row('bin2', -100, 'thrown_away'),
+    row('cook1', -300, 'cooked', 'bin2'), // a link on anything but a correction is not an undo
+    row('fix1', 50, 'correction'), // an ordinary correction stays
+  ]);
+  assert.deepEqual(
+    kept.map((x) => x.id),
+    ['bin2', 'cook1', 'fix1'],
+  );
+  const month = monthSavings(kept, items, TODAY);
+  assert.equal(month.wasted.amounts.volume, 100);
+  assert.equal(month.saved.amounts.volume, 300);
 });

@@ -383,6 +383,60 @@ do $$ declare n int; begin
   if n < 4 then raise exception 'FAIL: history lost on removal'; end if;
 end $$;
 
+-- 23b. Undo (decision 0034): the food comes back, the history stays, twice changes nothing, only for food taken out.
+select public.add_item('55555555-0000-0000-0000-0000000000a1', 'a0000000-0000-0000-0000-00000000000a',
+  'Undo milk', 'dairy', 'volume', 'ml', 1000, 100, null, '2027-01-05');
+select public.record_stock_change('44444444-0000-0000-0000-0000000000a1', '55555555-0000-0000-0000-0000000000a1', -250, 'thrown_away');
+select public.undo_stock_take('44444444-0000-0000-0000-0000000000a1', '55555555-0000-0000-0000-0000000000a1');
+select public.undo_stock_take('44444444-0000-0000-0000-0000000000a1', '55555555-0000-0000-0000-0000000000a1');
+do $$ declare n int; b numeric; begin
+  select balance into b from public.stock_balances where item_id = '55555555-0000-0000-0000-0000000000a1';
+  if b <> 1000 then raise exception 'FAIL: undo of a part should give 1000, got %', b; end if;
+  select count(*) into n from public.stock_ledger
+  where item_id = '55555555-0000-0000-0000-0000000000a1' and reason = 'correction' and delta = 250
+    and ref_id = '44444444-0000-0000-0000-0000000000a1';
+  if n <> 1 then raise exception 'FAIL: undo should add one linked correction, got %', n; end if;
+end $$;
+select public.remove_item('44444444-0000-0000-0000-0000000000a2', '55555555-0000-0000-0000-0000000000a1', 'used_up');
+select public.undo_stock_take('44444444-0000-0000-0000-0000000000a2', '55555555-0000-0000-0000-0000000000a1');
+do $$ declare n int; b numeric; begin
+  select balance into b from public.stock_balances where item_id = '55555555-0000-0000-0000-0000000000a1';
+  if b is distinct from 1000 then raise exception 'FAIL: undo of a removal should give 1000, got %', b; end if;
+  select count(*) into n from public.items
+  where id = '55555555-0000-0000-0000-0000000000a1' and archived_at is null and expiry_date = '2027-01-05';
+  if n <> 1 then raise exception 'FAIL: the removed item did not come back with its date'; end if;
+  select count(*) into n from public.shopping_items
+  where item_id = '55555555-0000-0000-0000-0000000000a1' and done_at is null;
+  if n <> 0 then raise exception 'FAIL: undo left the item on the shopping list'; end if;
+  begin
+    perform public.undo_stock_take('55555555-0000-0000-0000-0000000000a1', '55555555-0000-0000-0000-0000000000a1');
+    raise exception 'FAIL: buying was undone';
+  exception when sqlstate 'FR003' then null; end;
+end $$;
+-- An empty item writes no entry when removed; undo still brings it back.
+select public.record_stock_change('44444444-0000-0000-0000-0000000000a3', '55555555-0000-0000-0000-0000000000a1', -1000, 'used_up');
+select public.remove_item('44444444-0000-0000-0000-0000000000a4', '55555555-0000-0000-0000-0000000000a1', 'used_up');
+select public.undo_stock_take('44444444-0000-0000-0000-0000000000a4', '55555555-0000-0000-0000-0000000000a1');
+do $$ declare n int; begin
+  select count(*) into n from public.stock_balances
+  where item_id = '55555555-0000-0000-0000-0000000000a1' and balance = 0;
+  if n <> 1 then raise exception 'FAIL: the removed empty item did not come back'; end if;
+  select count(*) into n from public.shopping_items
+  where item_id = '55555555-0000-0000-0000-0000000000a1' and source = 'low_stock' and done_at is null;
+  if n <> 1 then raise exception 'FAIL: the empty item should be back on the shopping list once, got %', n; end if;
+end $$;
+-- An outsider cannot undo.
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+do $$ begin
+  begin
+    perform public.undo_stock_take('44444444-0000-0000-0000-0000000000a3', '55555555-0000-0000-0000-0000000000a1');
+    raise exception 'FAIL: outsider undid a change';
+  exception when sqlstate 'FR005' then null; end;
+end $$;
+select pg_temp.as_user('cccccccc-0000-0000-0000-000000000003');
+-- Gone again, so the tests below see the fridge as before.
+select public.remove_item('44444444-0000-0000-0000-0000000000a5', '55555555-0000-0000-0000-0000000000a1', 'used_up');
+
 -- ---------------------------------------------------------------------------
 -- Milestone 3: confirming a scan
 -- ---------------------------------------------------------------------------

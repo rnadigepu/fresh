@@ -726,6 +726,7 @@ export type Database = {
       rename_item: { Args: { p_item: string; p_name: string }; Returns: string };
       revoke_device: { Args: { p_device: string }; Returns: undefined };
       sync_low_stock: { Args: { p_item: string }; Returns: undefined };
+      undo_stock_take: { Args: { p_entry_id: string; p_item: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

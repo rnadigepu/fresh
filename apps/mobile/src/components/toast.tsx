@@ -1,21 +1,27 @@
 // A short message that says something worked ("Milk updated"), then goes by itself. It never blocks a tap and never
-// asks anything; errors and questions keep their own pop-ups. Call `toast(...)` from anywhere; ToastHost draws it.
+// asks anything; errors and questions keep their own pop-ups. It may carry one button, such as Undo; it then stays
+// longer, and longer still with a screen reader on. Call `toast(...)` from anywhere; ToastHost draws it.
 // `celebrate(...)` is the bigger one, with Bao in confetti, for a moment worth it: food from a scan is saved.
 import { useEffect, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInUp, FadeOut, FadeOutUp, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, dockShadow, fonts, radii, space } from '@fresh/ui';
+import { colors, dockShadow, fonts, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { BaoClip } from '@/components/bao-clip';
 import { Icon, type IconName } from '@/components/icons';
+import { PressScale } from '@/components/press-scale';
 import { EASE_OUT, useReducedMotion } from '@/lib/motion';
 
 const SHOW_MS = 2400;
+/** With a button: time to read it and reach it. */
+const ACTION_MS = 6000;
+const ACTION_SCREEN_READER_MS = 20_000;
 /** Long enough for Bao's confetti to play once. */
 const CELEBRATE_MS = 3200;
 
-type Message = { id: number; text: string; icon: IconName | 'bao' };
+export type ToastAction = { label: string; accessibilityLabel: string; onPress: () => void };
+type Message = { id: number; text: string; icon: IconName | 'bao'; action?: ToastAction };
 let current: Message | null = null;
 let count = 0;
 const listeners = new Set<() => void>();
@@ -24,9 +30,9 @@ const set = (m: Message | null) => {
   listeners.forEach((l) => l());
 };
 
-export function toast(text: string, icon: IconName = 'check') {
+export function toast(text: string, icon: IconName = 'check', action?: ToastAction) {
   count += 1;
-  set({ id: count, text, icon });
+  set({ id: count, text, icon, action });
 }
 
 export function celebrate(text: string) {
@@ -59,14 +65,27 @@ export function ToastHost() {
   useEffect(() => {
     if (!m) return;
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(m.text);
-    const t = setTimeout(() => {
-      if (current?.id === m.id) set(null);
-    }, m.icon === 'bao' ? CELEBRATE_MS : SHOW_MS);
-    return () => clearTimeout(t);
+    const hideAfter = (ms: number) =>
+      setTimeout(() => {
+        if (current?.id === m.id) set(null);
+      }, ms);
+    let t = hideAfter(m.action ? ACTION_MS : m.icon === 'bao' ? CELEBRATE_MS : SHOW_MS);
+    let live = true;
+    if (m.action) {
+      void AccessibilityInfo.isScreenReaderEnabled().then((on) => {
+        if (!on || !live) return;
+        clearTimeout(t);
+        t = hideAfter(ACTION_SCREEN_READER_MS);
+      });
+    }
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
   }, [m]);
 
   return (
-    <View style={[styles.host, { top: insets.top + space.sm }]} pointerEvents="none" accessibilityLiveRegion="polite">
+    <View style={[styles.host, { top: insets.top + space.sm }]} pointerEvents={m?.action ? 'box-none' : 'none'} accessibilityLiveRegion="polite">
       {m ? (
         <Animated.View
           key={m.id}
@@ -85,10 +104,24 @@ export function ToastHost() {
             variant="small"
             color={m.icon === 'bao' ? 'ink' : 'onInk'}
             style={[styles.text, m.icon === 'bao' && styles.partyText]}
-            numberOfLines={2}
+            numberOfLines={m.action ? 3 : 2}
           >
             {m.text}
           </AppText>
+          {m.action ? (
+            <PressScale
+              accessibilityRole="button"
+              accessibilityLabel={m.action.accessibilityLabel}
+              onPress={() => {
+                // Gone at once, so a second tap cannot run it again.
+                if (current?.id === m.id) set(null);
+                m.action?.onPress();
+              }}
+              style={styles.action}
+            >
+              <AppText style={styles.actionLabel}>{m.action.label}</AppText>
+            </PressScale>
+          ) : null}
         </Animated.View>
       ) : null}
     </View>
@@ -129,4 +162,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.lime,
   },
   text: { flexShrink: 1, fontFamily: fonts.bodyBold },
+  action: { minHeight: minTouchTarget, justifyContent: 'center', paddingHorizontal: space.md },
+  actionLabel: { color: colors.lime, fontFamily: fonts.bodyBold },
 });

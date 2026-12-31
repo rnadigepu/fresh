@@ -57,6 +57,20 @@ export interface SavingsEntry {
   refId: string | null;
 }
 
+/**
+ * Leaves out changes that were undone, and the corrections that undid them, so food put back in the fridge counts as
+ * neither saved nor wasted. An undo is a correction whose refId is the entry it undoes (undo_stock_take).
+ */
+export function withoutUndone<T extends { id: string; reason: Reason; refId: string | null }>(
+  entries: readonly T[],
+): T[] {
+  const ids = new Set(entries.map((e) => e.id));
+  const undone = new Set(entries.flatMap((e) => (e.reason === 'correction' && e.refId ? [e.refId] : [])));
+  return entries.filter(
+    (e) => !undone.has(e.id) && !(e.reason === 'correction' && e.refId !== null && ids.has(e.refId)),
+  );
+}
+
 export interface PricedItem {
   id: string;
   dimension: Dimension;

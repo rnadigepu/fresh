@@ -1,6 +1,7 @@
 // Hold a food in the Home fridge to take it out (owner request 2026-12-10): choose "Bin it" (waste) or "Used up",
 // then how much (portionChoices in @fresh/domain), and for the bin a final "Are you sure?". All of it takes the food
-// off the list; part of it lowers the amount. Both go through the ledger, so savings and waste stay right.
+// off the list; part of it lowers the amount. Both go through the ledger, so savings and waste stay right. The
+// message afterwards has Undo.
 // A sheet inside the app rather than the phone's own pop-up, so it looks the same everywhere.
 import { useRef, useState } from 'react';
 import { portionChoices } from '@fresh/domain';
@@ -8,9 +9,9 @@ import { colors } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { BottomSheet, type SheetHandle } from '@/components/bottom-sheet';
 import { Button } from '@/components/button';
-import { toast } from '@/components/toast';
 import { quantityText } from '@/features/stock/presentation';
 import { useStock, type Item } from '@/features/stock/stock';
+import { toastWithUndo } from '@/features/stock/undo-toast';
 import { successHaptic } from '@/lib/motion';
 
 type Reason = 'thrown_away' | 'used_up';
@@ -33,11 +34,15 @@ export function BinSheet({ item, onClose }: { item: Item; onClose: () => void })
       const all = base >= item.balance;
       const binned = reason === 'thrown_away';
       const what = all ? item.name : `${amount(base)} of ${item.name}`; // some may be left, so say how much went
-      if (all) await s.removeItem(item.id, reason);
-      else await s.recordChange(item.id, -base, reason);
+      const entryId = all ? await s.removeItem(item.id, reason) : await s.recordChange(item.id, -base, reason);
       successHaptic();
       sheet.current?.close(() =>
-        toast(`${what} ${binned ? 'binned' : all ? 'used up' : 'used'}`, binned ? 'trash' : 'check'),
+        toastWithUndo(
+          `${what} ${binned ? 'binned' : all ? 'used up' : 'used'}`,
+          binned ? 'trash' : 'check',
+          what,
+          () => s.undoTake(item.id, entryId),
+        ),
       );
     } catch (e) {
       setProblem((e as Error).message);
