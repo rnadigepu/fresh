@@ -1,11 +1,11 @@
 // New screen (not in the prototype): minimal Settings for Milestone 1. Household, invites, people without
 // an account, editing allergies, sign out and in-app account deletion (required by Apple). Owner to review.
 import { useEffect, useState } from 'react';
-import { Alert, Linking, Share, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Image, Linking, Share, StyleSheet, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { formatInviteCode, normaliseDisplayName } from '@fresh/domain';
 import { appConfig } from '@fresh/config';
-import { colors, radii, space } from '@fresh/ui';
+import { colors, minTouchTarget, radii, space } from '@fresh/ui';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { DevicesCard } from '@/features/screen/devices-card';
@@ -14,6 +14,8 @@ import { StepScreen } from '@/components/step-screen';
 import { TextField } from '@/components/text-field';
 import { deleteAccount, signOut } from '@/lib/auth';
 import { useHousehold } from '@/features/household/household';
+
+const BAO = require('../../assets/mascot/bao-face.png');
 
 const WIDGET_ROWS = [
   { kind: 'eat', title: 'Eat me first', about: 'The food that goes off soonest' },
@@ -86,7 +88,16 @@ export default function Settings() {
   };
 
   return (
-    <StepScreen title="Settings">
+    <StepScreen
+      title="Settings"
+      headerRight={
+        // Bao's face from the app icon (owner request 2026-12-31): a picture only. It reaches down beside the title, so
+        // it takes no extra height, and the cards slide over it when scrolling.
+        <View style={styles.baoSlot} pointerEvents="none">
+          <Image source={BAO} style={styles.bao} resizeMode="contain" accessibilityIgnoresInvertColors />
+        </View>
+      }
+    >
       <View style={styles.card}>
         <AppText variant="title">{h.household?.name}</AppText>
         {h.people.map((p) => (
@@ -229,6 +240,8 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
+  baoSlot: { width: minTouchTarget, height: minTouchTarget - 4 },
+  bao: { position: 'absolute', top: 0, right: 0, width: 92, height: 92 },
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
