@@ -1,6 +1,6 @@
 // Fridge stock (Bento design): category buttons, what expires soon, then everything else. Each row shows the amount
 // with its expiry date right next to it (owner request 2026-12-03). Tapping a row updates that item.
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';

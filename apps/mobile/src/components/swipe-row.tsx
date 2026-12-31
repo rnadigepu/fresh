@@ -5,6 +5,7 @@
 // With `hint`, the row slides a little to the left once, showing an action, then settles back: a first-time tip that
 // rows can be swiped (owner request 2026-12-20). Skipped when the phone asks for reduced motion.
 // React Native's PanResponder is used, as in bottom-sheet.tsx, so no extra native library is needed.
+/* eslint-disable react-hooks/refs, react-hooks/purity -- the refs and the clock are read when a finger moves, not while drawing */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PanResponder, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 import Animated, {
@@ -186,7 +187,6 @@ export function SwipeRow<K extends string>({ actions, onAction, hint, onHintDone
       swell(true);
       leave(last, velocity);
     };
-    // eslint-disable-next-line react-hooks/refs -- the refs are read when a finger moves, not while drawing
     return PanResponder.create({
       // A touch on a row that is open or still moving takes hold of it. With another row open, it only closes that.
       onStartShouldSetPanResponderCapture: () => {
