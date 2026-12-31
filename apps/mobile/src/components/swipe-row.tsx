@@ -186,6 +186,7 @@ export function SwipeRow<K extends string>({ actions, onAction, hint, onHintDone
       swell(true);
       leave(last, velocity);
     };
+    // eslint-disable-next-line react-hooks/refs -- the refs are read when a finger moves, not while drawing
     return PanResponder.create({
       // A touch on a row that is open or still moving takes hold of it. With another row open, it only closes that.
       onStartShouldSetPanResponderCapture: () => {
