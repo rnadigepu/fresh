@@ -18,6 +18,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import Svg, { Path } from 'react-native-svg';
 import { router, useIsFocused } from 'expo-router';
 import {
   eggCount,
@@ -393,6 +394,21 @@ function FoodChip({
 }
 
 const SLOTS = 12;
+const EGG = { width: 18, height: 22 };
+
+/** One egg, narrow end up. An empty slot in the tray stays a round hollow. */
+function Egg() {
+  return (
+    <Svg width={EGG.width} height={EGG.height} viewBox="0 0 18 22">
+      <Path
+        d="M9 1C12.8 1 17 7.6 17 13C17 17.8 13.5 21 9 21C4.5 21 1 17.8 1 13C1 7.6 5.2 1 9 1Z"
+        fill={foodTints.cream}
+        stroke={colors.ink}
+        strokeWidth={1.5}
+      />
+    </Svg>
+  );
+}
 
 function EggTray({
   title,
@@ -435,7 +451,9 @@ function EggTray({
         >
           <View style={styles.slots}>
             {Array.from({ length: SLOTS }, (_, i) => (
-              <View key={i} style={[styles.slot, i < filled && styles.egg]} />
+              <View key={i} style={styles.slot}>
+                {i < filled ? <Egg /> : <View style={styles.hollow} />}
+              </View>
             ))}
           </View>
           <View style={styles.trayText}>
@@ -503,9 +521,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.tile,
     alignSelf: 'flex-start',
   },
-  slots: { width: 6 * 18 + 5 * 5, flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  slot: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.bar },
-  egg: { backgroundColor: foodTints.cream, borderWidth: 1.5, borderColor: colors.ink },
+  slots: { width: 6 * EGG.width + 5 * 5, flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  slot: { ...EGG, alignItems: 'center', justifyContent: 'center' },
+  hollow: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.bar },
   trayText: { alignItems: 'flex-start' },
   eggCount: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 32 },
   trayBadge: { position: 'absolute', top: -8, right: -6 },
