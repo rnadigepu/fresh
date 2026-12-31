@@ -13,13 +13,14 @@ import { AppText } from '@/components/app-text';
 import { bento, CheckBox, ListCard, rowStyle } from '@/components/bento';
 import { Button } from '@/components/button';
 import { EmptyState, ListSkeleton, Rise } from '@/components/motion';
-import { SwipeRow } from '@/components/swipe-row';
+import { closeSwipedRow, SwipeRow } from '@/components/swipe-row';
 import { TextField } from '@/components/text-field';
 import { quantityText } from '@/features/stock/presentation';
 import { tickHaptic } from '@/lib/motion';
 import { markSeen, seenBefore } from '@/lib/once';
 import { useStock, type ShoppingItem } from '@/features/stock/stock';
 
+const DELETE = [{ key: 'delete', label: 'Delete', icon: 'trash', background: 'danger', color: 'onInk' }] as const;
 const DAY = 24 * 60 * 60 * 1000;
 
 export default function Shopping() {
@@ -84,6 +85,16 @@ export default function Shopping() {
 
   const save = (change: Promise<void>) => void change.catch((e) => Alert.alert('Could not save', (e as Error).message));
 
+  // Resolves false if it could not be saved, so the row comes back.
+  const remove = (id: string) =>
+    s.removeShoppingItem(id).then(
+      () => true,
+      (e) => {
+        Alert.alert('Could not save', (e as Error).message);
+        return false;
+      },
+    );
+
   // Either answer clears what was ticked off: it is bought, whether the receipt is scanned now or later.
   const doneShop = () =>
     Alert.alert(
@@ -104,7 +115,11 @@ export default function Shopping() {
   return (
     <SafeAreaView style={bento.screen} edges={['top']}>
       <AppHeader back />
-      <ScrollView contentContainerStyle={bento.tabContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        onScrollBeginDrag={closeSwipedRow}
+        contentContainerStyle={bento.tabContent}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={bento.between}>
           <AppText variant="heading">Shopping list</AppText>
           <AppText variant="mono" color="muted">
@@ -149,7 +164,8 @@ export default function Shopping() {
             {shown.map((x, i) => (
               <Rise key={x.id} index={i} moves>
                 <SwipeRow
-                  onDelete={() => save(s.removeShoppingItem(x.id))}
+                  actions={DELETE}
+                  onAction={() => remove(x.id)}
                   hint={tip && i === 0}
                   onHintDone={tipDone}
                 >
