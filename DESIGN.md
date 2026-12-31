@@ -77,6 +77,9 @@ Add item, Cook, Fridge Mode) and a back arrow to Home in the header. Home has Sc
   updated") drop in at the top, and one with a button, such as Undo, rises at the bottom just above the floating
   buttons (owner 2026-12-31); loading shows soft placeholder rows; empty pages show Bao. Under 350 ms each
   (charts 500 ms), and nothing waits for it. Reduce Motion: fades only.
+- **Swiped rows** (owner 2026-12-31, 0035): the row stays under the finger and rests open on Used up (yellow) and Bin
+  (red), or Delete on the shopping list. A long swipe or flick does the last one: its colour fills the row and the
+  phone ticks first. One row open at a time.
 - **Leaving and coming back:** Bao sleeps on turquoise while the app is in the background; back after more than
   10 seconds, he waves and the page fades in. Not on paired fridge screens.
 - **Tour:** six slides (Fridge, Scan, Cook, List, Rescued, Fridge Mode); swipe, tap a bar or Next. People already set
