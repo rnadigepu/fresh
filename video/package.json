@@ -1,0 +1,18 @@
+{
+  "name": "fresh-opening-video",
+  "private": true,
+  "description": "6 s app-opening video: the fridge opens on its food sections. Not part of the pnpm workspace.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts FridgeOpen renders/fresh-opening.mp4 --codec h264 --crf 17"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.549",
+    "@remotion/google-fonts": "^4.0.549",
+    "@types/react": "^19.3.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549",
+    "typescript": "^7.0.2"
+  }
+}
