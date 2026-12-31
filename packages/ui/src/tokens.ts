@@ -111,5 +111,7 @@ export const radii = { sm: 10, md: 16, lg: 22, xl: 28, pill: 999 } as const;
 export const minTouchTarget = 48;
 export const minContrastRatio = 4.5;
 
+/** Height of the floating buttons at the bottom, so a message can sit just above them. */
+export const dockHeight = 58;
 /** The floating dock is the only thing with a shadow. */
 export const dockShadow = '0px 6px 18px rgba(12, 43, 42, 0.18)';

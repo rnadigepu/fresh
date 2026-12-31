@@ -8,7 +8,8 @@ The owner asked for a quick way to undo after binning or removing any item. The 
 
 ## Decision
 - The message after the change ("Whole Milk binned") carries an **Undo** button. It stays 6 seconds, or 20 with a
-  screen reader on. It shows after the hold-to-bin sheet, a swipe in Fridge stock, "Remove item from fridge", and an
+  screen reader on. It sits at the bottom, just above the floating buttons (owner, after seeing it at the top, where
+  it covered the name and the bell). It shows after the hold-to-bin sheet, a swipe in Fridge stock, "Remove item from fridge", and an
   Update stock save where food was used up or thrown away.
 - The server function `undo_stock_take` does it in one transaction: it adds a correction for the same amount, linked by
   `ref_id` to the entry it undoes, and brings a removed item back with its date, shelf and picture. Repeating it
