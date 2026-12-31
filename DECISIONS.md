@@ -45,6 +45,7 @@
 | 41 | Six of the owner's 12 Bao moods mark moments in the app (yum, celebrate, sad, sleeping, curious, surprised). One moving Bao at a time, twice, then he rests. Angry is left out | Owner request 2026-12-30. See `docs/decisions/0032-bao-moods.md` |
 | 42 | App icon: the owner's Bao bun face on the app's turquoise, no bubbles; the same face replaces the fridge tile in the app's header | Owner choice 2026-12-31. See `docs/decisions/0033-app-icon.md` |
 | 43 | Undo on the message after food is binned, used up or removed: a linked correction puts it back, and savings skip both entries | Owner request 2026-12-31. See `docs/decisions/0034-undo-bin.md` |
+| 45 | The + menu is one panel growing out of the button; press, slide and let go picks a choice | Owner request 2026-12-31. See `docs/decisions/0036-fluid-menu.md` |
 
 ## Open questions (do not guess; ask the owner)
 - ~~Final app name.~~ Decided 2026-12-24: **BaoFresh**. See `docs/decisions/0030-app-name.md`. A quick name check found no US trademark for it; still open: a professional check, and other countries.
