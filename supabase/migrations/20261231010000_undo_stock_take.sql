@@ -38,9 +38,17 @@ begin
 
   if it.archived_at is not null then
     update public.items set archived_at = null where id = p_item;
-    -- Removing ticked off its automatic shopping line at the same moment; reopen it.
+    -- Removing ticked off its automatic shopping line at the same moment; reopen it. One at most: an item may have
+    -- only one open automatic line.
     update public.shopping_items set done_at = null
-    where item_id = p_item and source = 'low_stock' and done_at = it.archived_at;
+    where id = (
+      select id from public.shopping_items
+      where item_id = p_item and source = 'low_stock' and done_at = it.archived_at
+      order by created_at desc, id limit 1
+    ) and not exists (
+      select 1 from public.shopping_items
+      where item_id = p_item and source = 'low_stock' and done_at is null
+    );
   end if;
   perform public.sync_low_stock(p_item);
 end;
